@@ -5,6 +5,7 @@
 import { aggregateFarm, BRL, NUM, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import {
   assessFields,
+  fieldsMissingYield,
   computeMetrics,
   computeScoreBreakdown,
   cropDependency,
@@ -104,7 +105,7 @@ export function ruleKeyOf(label: string): { key: string; display: string } | nul
   if (!label) return null;
   if (label === "Base inicial") return null;
   if (label.startsWith("Ajuste para")) return null;
-  if (label.startsWith("Observação") || label.startsWith("Talhões sem preço não entraram")) return null;
+  if (label.startsWith("Observação") || label.startsWith("Talhões sem preço")) return null;
   if (label.startsWith("Margem líquida")) return { key: "margem", display: "Margem líquida baixa" };
   if (label.startsWith("Dependência da cultura")) {
     const m = label.match(/Dependência da cultura (\S+)/);
@@ -122,6 +123,7 @@ export function ruleKeyOf(label: string): { key: string; display: string } | nul
   if (label.startsWith("Ponto de equilíbrio"))
     return { key: "breakeven", display: "Ponto de equilíbrio elevado" };
   if (label.startsWith("Falta de preço")) return { key: "missing_price", display: "Falta de preço cadastrado" };
+  if (label.startsWith("Falta de produtividade")) return { key: "missing_yield", display: "Falta de produtividade cadastrada" };
   if (label.startsWith("Falta de custo")) return { key: "missing_cost", display: "Falta de custo cadastrado" };
   if (label.startsWith("Todos os talhões lucrativos"))
     return { key: "all_profit", display: "Todos os talhões lucrativos" };
@@ -502,6 +504,19 @@ export function getPriorityAlerts(
       impact: "-15 pontos na nota",
       action: "Cadastre o preço por saca dessas culturas.",
       link: { label: "Atualizar preços", to: "/precos" },
+    });
+  }
+  const missingYield = fieldsMissingYield(farm);
+  if (missingYield.length > 0) {
+    alerts.push({
+      key: "missing_yield",
+      severity: "medium",
+      title: "Falta de produtividade cadastrada",
+      reason: "Sem a produtividade (sacas por hectare) a receita do talhão fica em zero e não dá para avaliar o lucro.",
+      metric: missingYield.map((f) => f.field.name).join(", "),
+      impact: "-15 pontos na nota",
+      action: "Informe a produtividade estimada ou real desses talhões.",
+      link: { label: "Atualizar talhões", to: "/talhoes" },
     });
   }
   const missingCost = farm.perField.filter((f) => f.totalCost <= 0);
