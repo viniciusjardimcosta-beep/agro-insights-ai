@@ -173,7 +173,7 @@ export function computeScoreBreakdown(
   // Margem alta pesa de verdade: uma fazenda com 75% de margem nunca fica abaixo de uma no prejuízo.
   if (pf.length === 0) {
     // Nenhum talhão com preço: não há receita, então a nota não pode ser "excelente".
-    if (farm.perField.length > 0) add("Nenhum talhão com receita calculável (falta preço ou produtividade): não dá para avaliar a fazenda", -40);
+    if (farm.perField.length > 0) add("Nenhum talhão com receita calculável (falta preço ou produtividade): não dá para avaliar a fazenda", -55);
   } else if (margin >= 50) add(`Margem líquida ${margin.toFixed(1)}% (acima de 50%)`, 15);
   else if (margin >= 35) add(`Margem líquida ${margin.toFixed(1)}% (35% a 50%)`, 8);
   else if (margin >= 20) add(`Margem líquida ${margin.toFixed(1)}% (20% a 35%)`, 0);
@@ -265,11 +265,13 @@ export function computeScoreBreakdown(
 
   const cropsInFields = Array.from(new Set(farm.perField.map((f) => f.field.crop)));
   const missingPrice = cropsInFields.filter((c) => !(farm.priceByCrop[c] > 0));
-  if (missingPrice.length > 0)
+  // Sem nenhuma receita calculável a nota já levou -55 por isso; não repetir a penalidade.
+  const noRevenue = pf.length === 0 && farm.perField.length > 0;
+  if (missingPrice.length > 0 && !noRevenue)
     add(`Falta de preço cadastrado (${missingPrice.join(", ")})`, -15);
 
   const missingYield = fieldsMissingYield(farm);
-  if (missingYield.length > 0)
+  if (missingYield.length > 0 && !noRevenue)
     add(`Falta de produtividade cadastrada (${missingYield.map((f) => f.field.name).join(", ")})`, -15);
 
   const missingCost = farm.perField.filter((f) => f.totalCost <= 0);
