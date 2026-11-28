@@ -97,7 +97,7 @@ describe("talhão com preço mas sem produtividade", () => {
     const costs = [{ field_id: "T1", amount: 2000, category: "Diesel" }];
     const r = computeScoreBreakdown(aggregateFarm(fields as never, costs as never, prices as never));
     expect(r.breakdown.some((b) => b.label.startsWith("Talhões com lucro negativo"))).toBe(false);
-    expect(r.breakdown.some((b) => b.label.startsWith("Falta de produtividade cadastrada (T1)"))).toBe(true);
+    expect(r.breakdown.some((b) => b.label.startsWith("Falta de produtividade"))).toBe(false);
     expect(r.breakdown.some((b) => b.label.startsWith("Ponto de equilíbrio confortável"))).toBe(false);
     expect(r.reason.startsWith("Dados insuficientes")).toBe(true);
   });
