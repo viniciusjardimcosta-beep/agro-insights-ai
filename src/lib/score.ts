@@ -39,9 +39,19 @@ export type FieldAssessment = {
 
 const RULE_ORDER: FieldRuleKind[] = ["neg", "be", "custoha", "custo_alto"];
 
-/** Talhões com preço cadastrado: só eles têm receita de verdade e entram nas comparações. */
+/** Talhão com receita calculável: tem preço E produtividade (estimada ou real). Sem um dos dois a receita é zero por falta de dado, não por prejuízo. */
+export function hasRevenueData(f: PerField): boolean {
+  return f.price > 0 && f.yieldBag > 0;
+}
+
+/** Talhões com receita calculável: só eles entram nas comparações (margem, prejuízo, dependência...). */
 export function pricedFields(farm: ReturnType<typeof aggregateFarm>): PerField[] {
-  return farm.perField.filter((f) => f.price > 0);
+  return farm.perField.filter(hasRevenueData);
+}
+
+/** Talhões com preço mas sem produtividade cadastrada. */
+export function fieldsMissingYield(farm: ReturnType<typeof aggregateFarm>): PerField[] {
+  return farm.perField.filter((f) => f.price > 0 && !(f.yieldBag > 0));
 }
 
 /**
@@ -144,7 +154,7 @@ export function computeScoreBreakdown(
   // Talhão sem preço cadastrado não tem receita de verdade: fica fora das comparações (margem, lucro negativo,
   // dependência de cultura...) para a mesma falta não ser punida várias vezes. A falta de preço é punida uma vez, mais abaixo.
   const pf = pricedFields(farm);
-  const unpriced = farm.perField.filter((f) => !(f.price > 0));
+  const unpriced = farm.perField.filter((f) => !hasRevenueData(f));
 
   const add = (label: string, points: number) => {
     if (points === 0) return;
@@ -154,7 +164,7 @@ export function computeScoreBreakdown(
   const note = (label: string) => breakdown.push({ label, points: 0 });
 
   if (unpriced.length > 0)
-    note(`Talhões sem preço não entraram no cálculo: ${unpriced.map((f) => f.field.name).join(", ")}`);
+    note(`Talhões sem preço ou produtividade não entraram no cálculo: ${unpriced.map((f) => f.field.name).join(", ")}`);
 
   const pricedRevenue = pf.reduce((a, f) => a + f.revenue, 0);
   const pricedProfit = pf.reduce((a, f) => a + f.profit, 0);
@@ -163,7 +173,7 @@ export function computeScoreBreakdown(
   // Margem alta pesa de verdade: uma fazenda com 75% de margem nunca fica abaixo de uma no prejuízo.
   if (pf.length === 0) {
     // Nenhum talhão com preço: não há receita, então a nota não pode ser "excelente".
-    if (farm.perField.length > 0) add("Nenhum talhão com preço cadastrado: sem receita não dá para avaliar a fazenda", -40);
+    if (farm.perField.length > 0) add("Nenhum talhão com receita calculável (falta preço ou produtividade): não dá para avaliar a fazenda", -40);
   } else if (margin >= 50) add(`Margem líquida ${margin.toFixed(1)}% (acima de 50%)`, 15);
   else if (margin >= 35) add(`Margem líquida ${margin.toFixed(1)}% (35% a 50%)`, 8);
   else if (margin >= 20) add(`Margem líquida ${margin.toFixed(1)}% (20% a 35%)`, 0);
@@ -258,6 +268,10 @@ export function computeScoreBreakdown(
   if (missingPrice.length > 0)
     add(`Falta de preço cadastrado (${missingPrice.join(", ")})`, -15);
 
+  const missingYield = fieldsMissingYield(farm);
+  if (missingYield.length > 0)
+    add(`Falta de produtividade cadastrada (${missingYield.map((f) => f.field.name).join(", ")})`, -15);
+
   const missingCost = farm.perField.filter((f) => f.totalCost <= 0);
   if (missingCost.length > 0)
     add(
@@ -282,7 +296,7 @@ export function computeScoreBreakdown(
 
   const reason =
     pf.length === 0 && farm.perField.length > 0
-      ? "Dados insuficientes: cadastre o preço das culturas para calcular receita, margem e a nota de verdade."
+      ? "Dados insuficientes: cadastre o preço e a produtividade dos talhões para calcular receita, margem e a nota de verdade."
       : score >= 85
       ? "Excelente saúde financeira: margem sólida e poucos riscos identificados."
       : score >= 70

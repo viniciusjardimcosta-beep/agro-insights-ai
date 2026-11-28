@@ -53,7 +53,7 @@ describe("nota: uma regra por talhão (Etapa 17)", () => {
 
   it("mostra talhões sem preço fora do cálculo, sem linha de piso", () => {
     const { breakdown } = computeScoreBreakdown(build());
-    expect(breakdown.some((b) => b.label.startsWith("Talhões sem preço não entraram no cálculo: Sj"))).toBe(true);
+    expect(breakdown.some((b) => b.label.startsWith("Talhões sem preço ou produtividade não entraram no cálculo: Sj"))).toBe(true);
     expect(breakdown.some((b) => b.label.startsWith("Ajuste para"))).toBe(false);
   });
 
@@ -86,6 +86,19 @@ describe("fazenda sem nenhum preço", () => {
     const costs = [{ field_id: "T1", amount: 2000, category: "Diesel" }];
     const r = computeScoreBreakdown(aggregateFarm(fields as never, costs as never, [] as never));
     expect(r.score < 50).toBe(true);
+    expect(r.reason.startsWith("Dados insuficientes")).toBe(true);
+  });
+});
+
+describe("talhão com preço mas sem produtividade", () => {
+  it("não vira prejuízo: fica fora das contas e pede a produtividade", () => {
+    const prices = [{ crop: "Soja", price_per_bag: 160, date: "2026-01-01", created_at: "2026-01-01" }];
+    const fields = [field("T1", "Soja", 100, { estimated_yield: 0 })];
+    const costs = [{ field_id: "T1", amount: 2000, category: "Diesel" }];
+    const r = computeScoreBreakdown(aggregateFarm(fields as never, costs as never, prices as never));
+    expect(r.breakdown.some((b) => b.label.startsWith("Talhões com lucro negativo"))).toBe(false);
+    expect(r.breakdown.some((b) => b.label.startsWith("Falta de produtividade cadastrada (T1)"))).toBe(true);
+    expect(r.breakdown.some((b) => b.label.startsWith("Ponto de equilíbrio confortável"))).toBe(false);
     expect(r.reason.startsWith("Dados insuficientes")).toBe(true);
   });
 });

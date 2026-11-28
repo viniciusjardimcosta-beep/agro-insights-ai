@@ -15,6 +15,7 @@ import {
   computeScoreBreakdown as _computeScoreBreakdown,
   computeMetrics as _computeMetrics,
   cropDependency,
+  hasRevenueData,
   pricedFields,
 } from "@/lib/score";
 
@@ -301,8 +302,8 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
       `Preços/saca: ${Object.entries(priceByCrop).map(([c, p]) => `${c} ${BRL.format(p)}`).join(", ") || "sem preços"}`,
       "Talhões:",
       ...farm.perField.map((f) =>
-        !(f.price > 0)
-          ? `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): SEM PREÇO CADASTRADO — receita e lucro não calculados; custo ${BRL.format(f.totalCost)} (${BRL.format(f.costPerHa)}/ha)`
+        !hasRevenueData(f)
+          ? `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): ${f.price > 0 ? "SEM PRODUTIVIDADE CADASTRADA" : "SEM PREÇO CADASTRADO"} — receita e lucro não calculados; custo ${BRL.format(f.totalCost)} (${BRL.format(f.costPerHa)}/ha)`
           : `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): yield ${NUM.format(f.yieldBag)} sc/ha, custo ${BRL.format(f.totalCost)} (${BRL.format(f.costPerHa)}/ha), receita ${BRL.format(f.revenue)}, lucro ${BRL.format(f.profit)} (${BRL.format(f.profitPerHa)}/ha)`,
       ),
     ].join("\n");
@@ -313,7 +314,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
 - risks: até 3 riscos curtos, concretos, quantificados quando possível (PT-BR).
 - opportunities: até 3 oportunidades curtas, concretas (PT-BR).
 - indicators: cultura/talhão mais e menos lucrativo (por lucro por hectare, em R$/ha), e % de dependência da maior cultura sobre o LUCRO das culturas com lucro (o sistema recalcula os indicadores; não gaste texto neles).
-- Talhões marcados SEM PREÇO CADASTRADO não têm receita nem lucro calculados: NUNCA diga que a receita é zero, que a produtividade é zero ou que há prejuízo por causa deles. Diga que falta cadastrar o preço e que, sem ele, não dá para avaliar a rentabilidade. Se NENHUM talhão tem preço, o diagnóstico é de dados insuficientes: o plano de ação deve começar por cadastrar os preços.
+- Talhões marcados SEM PREÇO CADASTRADO ou SEM PRODUTIVIDADE CADASTRADA não têm receita nem lucro calculados: NUNCA diga que a receita é zero, que a produtividade é zero, que houve perda total ou que há prejuízo por causa deles. Diga o que falta cadastrar (preço ou produtividade em sacas/ha) e que, sem isso, não dá para avaliar a rentabilidade. Se NENHUM talhão tem receita calculável, o diagnóstico é de dados insuficientes: o plano de ação deve começar por cadastrar o que falta.
 - actionPlan: EXATAMENTE 3 ações práticas priorizadas por impacto financeiro. NUNCA recomende aumentar área, trocar cultura ou alterar estratégia produtiva sem deixar claro que faltam dados agronômicos/climáticos. Priorize: custos, margem, comercialização, gestão financeira, eficiência operacional.
 - Clareza: ao citar dependência de cultura, diga se é sobre receita, lucro ou área (ex.: "milho concentra 70% do lucro"; o sistema mede dependência pelo lucro). Não misture culturas na mesma frase sem dizer qual é qual. Ao citar valores por hectare, diga a que talhão ou cultura se referem e use R$/ha.
 - Vocabulário: "lucro por hectare" é um valor em R$/ha (lucro ÷ área). "Margem" (ou "margem líquida") é um PERCENTUAL (lucro ÷ receita). Nunca chame um valor em R$ de "margem" nem um percentual de "lucro por hectare". Use "margem" só com %, e "lucro por hectare" ou "lucro/ha" só com R$/ha.
