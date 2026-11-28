@@ -257,18 +257,30 @@ function DiagnosticoPage() {
                 <CardTitle>💰 Resultado Atual</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Stat label="Receita estimada" value={BRL.format(report.finance.revenue)} />
-                <Stat label="Custos totais" value={BRL.format(report.finance.costs)} />
-                <Stat
-                  label="Lucro estimado"
-                  value={BRL.format(report.finance.profit)}
-                  tone={report.finance.profit < 0 ? "neg" : "pos"}
-                />
-                <Stat
-                  label="Lucro por hectare"
-                  value={BRL.format(report.finance.profitPerHa)}
-                  tone={report.finance.profitPerHa < 0 ? "neg" : "pos"}
-                />
+                {report.finance.revenue > 0 ? (
+                  <>
+                    <Stat label="Receita estimada" value={BRL.format(report.finance.revenue)} />
+                    <Stat label="Custos totais" value={BRL.format(report.finance.costs)} />
+                    <Stat
+                      label="Lucro estimado"
+                      value={BRL.format(report.finance.profit)}
+                      tone={report.finance.profit < 0 ? "neg" : "pos"}
+                    />
+                    <Stat
+                      label="Lucro por hectare"
+                      value={BRL.format(report.finance.profitPerHa)}
+                      tone={report.finance.profitPerHa < 0 ? "neg" : "pos"}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Stat label="Custos totais" value={BRL.format(report.finance.costs)} />
+                    <p className="text-sm text-muted-foreground sm:col-span-2">
+                      Receita e lucro ainda não podem ser calculados: cadastre o preço e a
+                      produtividade dos talhões.
+                    </p>
+                  </>
+                )}
               </CardContent>
             </Card>
 
