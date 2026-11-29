@@ -114,6 +114,8 @@ export function aggregateFarm(
     allCost: perField.reduce((s, x) => s + x.totalCost, 0),
     allArea: perField.reduce((s, x) => s + x.area, 0),
     /** custo mostrado no resumo: o dos talhões contados; se nenhum tem receita, o custo de todos */
+    /** impressão digital dos talhões, preços e produtividades: muda quando qualquer um deles muda */
+    signature: perField.map((x) => `${x.field.id}:${x.field.crop}:${x.area}:${x.price}:${x.yieldBag}`).sort().join("|"),
     costShown: counted.length > 0 ? totalCost : perField.reduce((s, x) => s + x.totalCost, 0),
   };
 }

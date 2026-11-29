@@ -64,21 +64,26 @@ function AlertCard({
   alert,
   onAck,
   acking,
+  farmName,
 }: {
   alert: AlertRow;
   onAck: (id: string) => void;
   acking: boolean;
+  farmName?: string | null;
 }) {
   const sev = SEV[(alert.severity as keyof typeof SEV) ?? "medium"] ?? SEV.medium;
   const resolved = alert.status === "resolved";
   // Dados que ainda faltam são "próximos passos", não problemas: tom neutro, sem número de pontos assustador.
   const alertKey = String((alert as { alert_key?: string }).alert_key ?? "");
-  const isNextStep = /^(missing_price|missing_cost):/.test(alertKey);
+  const isNextStep = /^(missing_price|missing_cost|missing_yield):/.test(alertKey);
   const stepCost = /^missing_cost:/.test(alertKey);
   return (
     <div className="space-y-2 rounded-lg border p-4 text-sm">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-semibold">{alert.title}</span>
+        <span className="font-semibold">
+          {alert.title}
+          {farmName ? <span className="font-normal text-muted-foreground"> · {farmName}</span> : null}
+        </span>
         <div className="flex items-center gap-2">
           {alert.status === "acknowledged" && <Badge variant="outline">Reconhecido</Badge>}
           {resolved && <Badge variant="outline">Resolvido</Badge>}
@@ -159,6 +164,13 @@ function List({
   onAck: (id: string) => void;
   acking: boolean;
 }) {
+  const { farms, selectedId } = useFarm();
+  // Com "Todas as fazendas" cada alerta diz de qual fazenda é.
+  const nameOf = (a: AlertRow) => {
+    if (farms.length < 2 || selectedId) return null;
+    const pid = (a as { property_id?: string | null }).property_id;
+    return farms.find((f) => f.id === pid)?.name ?? null;
+  };
   if (alerts.length === 0) {
     return (
       <div className="space-y-1 rounded-lg border border-primary/30 bg-primary/5 p-6 text-center">
@@ -172,7 +184,7 @@ function List({
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {alerts.map((a) => (
-        <AlertCard key={a.id} alert={a} onAck={onAck} acking={acking} />
+        <AlertCard key={a.id} alert={a} onAck={onAck} acking={acking} farmName={nameOf(a)} />
       ))}
     </div>
   );

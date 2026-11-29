@@ -102,3 +102,17 @@ describe("talhão com preço mas sem produtividade", () => {
     expect(r.reason.startsWith("Dados insuficientes")).toBe(true);
   });
 });
+
+describe("um talhão lucrativo + um sem produtividade", () => {
+  const prices = [{ crop: "Soja", price_per_bag: 160, date: "2026-01-01", created_at: "2026-01-01" }];
+  const fields = [field("T1", "Soja", 100), field("T2", "Soja", 50, { estimated_yield: 0 })];
+  const costs = [{ field_id: "T1", amount: 2000, category: "Diesel" }, { field_id: "T2", amount: 1000, category: "Diesel" }];
+  const r = computeScoreBreakdown(aggregateFarm(fields as never, costs as never, prices as never));
+  it("ganha o bônus 'todos lucrativos' (vale só para quem tem receita calculável)", () => {
+    expect(r.breakdown.some((b) => b.label.startsWith("Todos os talhões lucrativos"))).toBe(true);
+  });
+  it("o sem produtividade leva só a penalidade de produtividade, não a de custo", () => {
+    expect(r.breakdown.some((b) => b.label.startsWith("Falta de produtividade"))).toBe(true);
+    expect(r.breakdown.some((b) => b.label.startsWith("Falta de custo"))).toBe(false);
+  });
+});

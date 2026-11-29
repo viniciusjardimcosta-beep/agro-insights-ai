@@ -706,7 +706,7 @@ function ruleKey(label: string): { key: string; display: string } | null {
 
 function extractValue(label: string): string | null {
   const pctMatch = label.match(/(-?\d+[.,]?\d*)\s*%/);
-  if (pctMatch) return `${pctMatch[1].replace(",", ".")}%`;
+  if (pctMatch) return `${pctMatch[1].replace(".", ",")}%`;
   return null;
 }
 

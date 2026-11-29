@@ -41,6 +41,8 @@ const ReportSchema = z.object({
     profit: num,
     profitPerHa: num,
     /** talhões fora do cálculo (sem preço ou produtividade) e o custo deles */
+    /** impressão digital dos talhões/preços/produtividades usados (detecta mudança que não altera receita nem custo) */
+    signature: z.string().default(""),
     excluded: z.array(z.object({ name: z.string(), reason: z.string(), cost: num })).default([]),
   }),
   risks: z.array(z.string()).default([]),
@@ -192,6 +194,7 @@ function fallbackReport(
       profit: farm.totalProfit,
       profitPerHa: farm.profitPerHa,
       excluded: excludedList(farm),
+      signature: farm.signature,
     },
     risks: [
       farm.totalProfit < 0 ? "Resultado negativo no consolidado da fazenda." : "Margem apertada em parte dos talhões.",
@@ -402,6 +405,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
         profit: farm.totalProfit,
         profitPerHa: farm.profitPerHa,
         excluded: excludedList(farm),
+        signature: farm.signature,
       },
     };
 
