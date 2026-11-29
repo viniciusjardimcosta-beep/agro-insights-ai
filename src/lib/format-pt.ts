@@ -34,6 +34,13 @@ export function axisBRL(v: number): string {
   return `${sign}R$\u00a0${Math.round(abs).toLocaleString("pt-BR")}`;
 }
 
+/** Texto da cota de diagnósticos: "Restam 7 de 10…" ou "Limite atingido… Libera às 14:26." */
+export function quotaText(q: { used: number; remaining: number; limit: number; resetAt: string | null }): string {
+  if (q.remaining > 0) return `Restam ${q.remaining} de ${q.limit} diagnósticos nas próximas 24 horas.`;
+  const hora = q.resetAt ? new Date(q.resetAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : null;
+  return `Limite atingido: ${q.used} diagnósticos nas últimas 24 horas.${hora ? ` Libera às ${hora}.` : ""}`;
+}
+
 /** Data de hoje (AAAA-MM-DD) no horário do Brasil. `toISOString()` usa UTC e, depois das 21h, já devolve o dia seguinte. */
 export function todayBR(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

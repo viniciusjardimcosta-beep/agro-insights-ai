@@ -170,7 +170,7 @@ function AuthLayout() {
           <span className="hidden min-[400px]:inline">AgroIntel AI</span>
         </Link>
         <FarmSelector className="mx-2 min-w-0 flex-1" />
-        <Button variant="ghost" size="sm" onClick={logout}>
+        <Button variant="ghost" size="icon" aria-label="Sair" className="shrink-0" onClick={logout}>
           <LogOut className="h-4 w-4" />
         </Button>
       </header>

@@ -32,8 +32,17 @@ function Page() {
   const snapshot = snapshotOfFarm(data ?? { fields: [], costs: [], prices: [], properties: [] }, farmSel.selected?.id ?? null);
   const farm = aggregateFarm(snapshot.fields as never, snapshot.costs as never, snapshot.prices as never);
 
+  // Mesma regra do Custo / ha: só talhões com receita calculável (se nenhum tem, mostra tudo). Os de fora aparecem à parte.
+  const outIds = new Set(farm.hasRevenue ? farm.excluded.map((x) => x.field.id) : []);
   const byCategoryMap = new Map<string, number>();
+  const outsideByField = new Map<string, Map<string, number>>();
   for (const c of snapshot.costs) {
+    if (outIds.has(c.field_id)) {
+      const m = outsideByField.get(c.field_id) ?? new Map<string, number>();
+      m.set(c.category, (m.get(c.category) ?? 0) + Number(c.amount));
+      outsideByField.set(c.field_id, m);
+      continue;
+    }
     const v = byCategoryMap.get(c.category) ?? 0;
     byCategoryMap.set(c.category, v + Number(c.amount));
   }
@@ -76,16 +85,23 @@ function Page() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Custo total por categoria</CardTitle></CardHeader>
-          <CardContent className="h-72">
+          <CardContent>
+            <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={byCategory}>
+              <BarChart data={byCategory} margin={{ bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.92 0.02 130)" />
-                <XAxis dataKey="category" tick={{ fontSize: 12 }} />
+                <XAxis dataKey="category" tick={{ fontSize: 12 }} interval={0} angle={-35} textAnchor="end" height={64} />
                 <YAxis tick={{ fontSize: 12 }} width={78} tickFormatter={(v: number) => axisBRL(v)} />
                 <Tooltip formatter={(v: number) => BRL.format(v)} />
                 <Bar dataKey="amount" fill="oklch(0.52 0.14 145)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+            </div>
+            {outsideByField.size > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Fora do cálculo: {[...outsideByField.entries()].map(([id, m]) => `${farm.excluded.find((x) => x.field.id === id)?.field.name ?? "Talhão"} — ${[...m.entries()].map(([k, v]) => `${k} ${BRL.format(v)}`).join(", ")}`).join("; ")}
+              </p>
+            )}
           </CardContent>
         </Card>
 
