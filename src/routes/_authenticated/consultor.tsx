@@ -92,7 +92,7 @@ function Page() {
               </div>
               <button
                 onClick={(e) => onDelete(t.id, e)}
-                className="shrink-0 rounded-md p-3 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 aria-label="Excluir conversa"
               >
                 <Trash2 className="h-4 w-4" />

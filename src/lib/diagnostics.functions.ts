@@ -245,6 +245,13 @@ export const latestDiagnostic = createServerFn({ method: "GET" })
     return data;
   });
 
+export const diagnosticQuota = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { getDiagnosticQuota } = await import("@/lib/rate-limit.server");
+    return getDiagnosticQuota(context.supabase);
+  });
+
 export const generateDiagnostic = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -267,7 +274,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
     const ai = createAiModel();
     if ("error" in ai) throw new Error(ai.error);
 
-    const { checkRateLimit, DIAGNOSTIC_RATE_LIMIT_MESSAGE } = await import(
+    const { checkRateLimit, getDiagnosticQuota, diagnosticLimitMessage } = await import(
       "@/lib/rate-limit.server"
     );
 
@@ -303,7 +310,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
         code: ERROR_CODES.DIAGNOSTIC_RATE_LIMITED,
         status: 429,
         correlationId,
-        userMessage: DIAGNOSTIC_RATE_LIMIT_MESSAGE,
+        userMessage: diagnosticLimitMessage(await getDiagnosticQuota(context.supabase)),
       });
     }
 

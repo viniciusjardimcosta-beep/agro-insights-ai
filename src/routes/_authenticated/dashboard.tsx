@@ -52,10 +52,12 @@ function Dashboard() {
   const seed = useServerFn(seedDemoData);
   const [seeding, setSeeding] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
   const genDiag = useServerFn(generateDiagnostic);
   const navigate = useNavigate();
   async function generateNow() {
     setGenerating(true);
+    setGenError(null);
     try {
       await genDiag();
       await qc.invalidateQueries({ queryKey: ["diagnostics"] });
@@ -63,6 +65,8 @@ function Dashboard() {
       toast.success("Diagnóstico gerado!");
       await navigate({ to: "/diagnostico" });
     } catch (e) {
+      // Mensagem também na tela (não só no aviso que some): por ex. quando o limite de diagnósticos foi atingido.
+      setGenError((e as Error).message || "Não foi possível gerar o diagnóstico agora.");
       toast.error("Não foi possível gerar o diagnóstico", { description: (e as Error).message });
     } finally {
       setGenerating(false);
@@ -228,6 +232,9 @@ function Dashboard() {
           )}
         </CardHeader>
         <CardContent>
+          {genError && (
+            <p role="alert" className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{genError}</p>
+          )}
           {latestDiag && diagStale ? (
             <div className="space-y-2">
               <p className="text-sm font-medium">Dados mudaram — gerar novo diagnóstico</p>

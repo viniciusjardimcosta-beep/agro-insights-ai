@@ -77,6 +77,7 @@ function AlertCard({
   const alertKey = String((alert as { alert_key?: string }).alert_key ?? "");
   const isNextStep = /^(missing_price|missing_cost|missing_yield):/.test(alertKey);
   const stepCost = /^missing_cost:/.test(alertKey);
+  const stepYield = /^missing_yield:/.test(alertKey);
   return (
     <div className="space-y-2 rounded-lg border p-4 text-sm">
       <div className="flex items-start justify-between gap-2">
@@ -131,6 +132,8 @@ function AlertCard({
           <Button asChild size="sm">
             {stepCost ? (
               <Link to={"/custos" as never} search={{ acao: "falar" } as never}>Lançar custo</Link>
+            ) : stepYield ? (
+              <Link to={"/talhoes" as never}>Informar produtividade</Link>
             ) : (
               <Link to={"/precos" as never} search={{ acao: "novo" } as never}>Cadastrar preço</Link>
             )}
@@ -164,10 +167,10 @@ function List({
   onAck: (id: string) => void;
   acking: boolean;
 }) {
-  const { farms, selectedId } = useFarm();
+  const { farms, selected } = useFarm();
   // Com "Todas as fazendas" cada alerta diz de qual fazenda é.
   const nameOf = (a: AlertRow) => {
-    if (farms.length < 2 || selectedId) return null;
+    if (farms.length < 2 || selected) return null;
     const pid = (a as { property_id?: string | null }).property_id;
     return farms.find((f) => f.id === pid)?.name ?? null;
   };

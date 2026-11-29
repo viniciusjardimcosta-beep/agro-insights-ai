@@ -135,3 +135,36 @@ export function trimContext<T>(messages: T[], max = CHAT_LIMITS.maxContextMessag
 export function isMessageTooLong(text: string): boolean {
   return text.length > CHAT_LIMITS.maxUserMessageChars;
 }
+
+
+export type DiagnosticQuota = { limit: number; used: number; remaining: number; resetAt: string | null };
+
+/** Quanto resta do limite diário (janela de 24 h) e quando libera mais um. Função pura. */
+export function quotaFromRows(createdAts: string[], limit: number, now: number = Date.now()): DiagnosticQuota {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const live = createdAts.map((c) => new Date(c).getTime()).filter((t) => t > now - dayMs).sort((a, b) => a - b);
+  const used = live.length;
+  const remaining = Math.max(0, limit - used);
+  // Com o limite batido, libera quando o uso que fecha a conta sair da janela de 24 h.
+  const resetAt = remaining === 0 && used > 0 ? new Date(live[used - limit] + dayMs).toISOString() : null;
+  return { limit, used, remaining, resetAt };
+}
+
+/** "Você já gerou 10 diagnósticos nas últimas 24 horas. Libera às 23:10." (horário de Brasília) */
+export function diagnosticLimitMessage(q: DiagnosticQuota): string {
+  const when = q.resetAt
+    ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(q.resetAt))
+    : null;
+  return `Você já gerou ${q.used} diagnósticos nas últimas 24 horas (limite de ${q.limit}).${when ? ` Libera às ${when}.` : " Tente novamente mais tarde."}`;
+}
+
+export async function getDiagnosticQuota(supabase: AnySupabase): Promise<DiagnosticQuota> {
+  const limit = RATE_LIMITS.diagnostic_ai_generation.day;
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data } = await supabase
+    .from("usage_events")
+    .select("created_at")
+    .eq("event_type", "diagnostic_ai_generation")
+    .gte("created_at", since);
+  return quotaFromRows(((data ?? []) as { created_at: string }[]).map((r) => r.created_at), limit);
+}

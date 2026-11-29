@@ -14,12 +14,13 @@ import { addCattleCost } from "@/lib/cattle.functions";
 import { COST_CATEGORY_NAMES } from "@/lib/cost-import";
 import { cleanDescription, parseSpokenCost } from "@/lib/voice-parse";
 import { lastTarget, rememberLast } from "@/lib/last-used";
+import { useFarm } from "@/lib/farm-selection";
 import { BRL } from "@/lib/calc";
 import { createSubmitLock } from "@/lib/submit-lock";
 
 const submitLock = createSubmitLock();
 
-type FieldLite = { id: string; name: string };
+type FieldLite = { id: string; name: string; property_id?: string | null };
 
 // Reconhecimento de voz do próprio navegador (Chrome/Edge/Safari). O áudio é tratado pelo navegador; o app só recebe o texto.
 type Recognition = {
@@ -54,6 +55,12 @@ export function VoiceCostDialog({
   cattle?: boolean;
 }) {
   const noun = cattle ? "lote" : "talhão";
+  const farmCtx = useFarm();
+  // Com "Todas as fazendas" e 2+ fazendas, dividir só entre os talhões de UMA fazenda (nunca misturando).
+  const farmIds = [...new Set(fields.map((f) => f.property_id).filter(Boolean))] as string[];
+  const multiFarm = !cattle && !farmCtx.selected && farmIds.length > 1;
+  const farmOptions = multiFarm ? farmIds.map((id) => ({ id, name: farmCtx.farms.find((x) => x.id === id)?.name ?? "Fazenda" })) : [];
+  const splitTargets = multiFarm ? farmOptions.map((o) => `farm:${o.id}`) : ["all"];
   const addCattle = useServerFn(addCattleCost);
   const qc = useQueryClient();
   const save = useServerFn(upsertCost);
@@ -84,8 +91,9 @@ export function VoiceCostDialog({
     setAmount(p.amount !== null ? String(p.amount) : "");
     setDate(p.date);
     setCategory(p.category);
-    const remembered = !cattle && p.target === null && !p.issues.some((i) => i.startsWith("Não achei o talhão")) ? lastTarget(fields.map((f) => f.id)) : null;
-    setTarget(p.target ?? remembered ?? "");
+    const remembered = !cattle && p.target === null && !p.issues.some((i) => i.startsWith("Não achei o talhão")) ? lastTarget(fields.map((f) => f.id), splitTargets) : null;
+    const spokenAll = multiFarm && p.target === "all";
+    setTarget(spokenAll ? "" : p.target ?? remembered ?? "");
     setFromMemory(p.target === null && remembered !== null);
     setIssues(p.issues);
   }
@@ -168,8 +176,9 @@ export function VoiceCostDialog({
         if (again) reset(); else { reset(); onOpenChange(false); }
         return;
       }
-      if (target === "all") {
-        const r = await saveSplit({ data: { ...common, field_ids: fields.map((f) => f.id) } });
+      if (target === "all" || target.startsWith("farm:")) {
+        const ids = target === "all" ? fields.map((f) => f.id) : fields.filter((f) => f.property_id === target.slice(5)).map((f) => f.id);
+        const r = await saveSplit({ data: { ...common, field_ids: ids } });
         toast.success(`Custo dividido entre ${r.count} talhões`);
       } else {
         await save({ data: { ...common, field_id: target } });
@@ -248,9 +257,15 @@ export function VoiceCostDialog({
                       {f.name}
                     </Button>
                   ))}
-                  <Button type="button" size="sm" variant={target === "all" ? "default" : "outline"} onClick={() => { setTarget("all"); setFromMemory(false); }}>
-                    {cattle ? "Geral da fazenda" : "Todos (pela área)"}
-                  </Button>
+                  {multiFarm ? farmOptions.map((o) => (
+                    <Button key={o.id} type="button" size="sm" variant={target === `farm:${o.id}` ? "default" : "outline"} onClick={() => { setTarget(`farm:${o.id}`); setFromMemory(false); }}>
+                      Todos os talhões de {o.name}
+                    </Button>
+                  )) : (
+                    <Button type="button" size="sm" variant={target === "all" ? "default" : "outline"} onClick={() => { setTarget("all"); setFromMemory(false); }}>
+                      {cattle ? "Geral da fazenda" : "Todos (pela área)"}
+                    </Button>
+                  )}
                 </div>
               </div>
               {fromMemory && target !== "" && (
