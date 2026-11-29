@@ -246,7 +246,7 @@ function SimuladorPage() {
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["scenarios"] });
-      toast.success("Cenário salvo!");
+      toast.success("Cenário salvo!", { description: "Veja e exclua seus cenários em “Cenários salvos”, no fim desta página." });
     },
     onError: (e) => toast.error("Erro ao salvar", { description: (e as Error).message }),
   });
@@ -264,17 +264,46 @@ function SimuladorPage() {
     return <p className="text-sm text-muted-foreground">Carregando dados da fazenda...</p>;
   }
 
-  if (realFields.length === 0) {
-    return (
-      <Card className="border-dashed">
-        <CardContent className="py-12 text-center">
-          <FlaskConical className="mx-auto h-10 w-10 text-muted-foreground" />
-          <h3 className="mt-3 text-lg font-semibold">Sem talhões para simular</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre talhões, custos e preços para poder rodar simulações.
-          </p>
+  const historyCard = (
+      <Card>
+        <CardHeader>
+          <CardTitle>📚 Cenários salvos</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {scenarios.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum cenário salvo ainda.</p>
+          ) : (
+            <ul className="divide-y">
+              {scenarios.map((s) => (
+                <ScenarioHistoryRow
+                  key={s.id}
+                  row={s}
+                  currentRealScore={realScore.score}
+                  onDelete={() => { if (confirm(`Excluir o cenário "${s.name}"?`)) deleteMut.mutate(s.id); }}
+                  onUseAsBase={realFields.length > 0 ? () => loadScenarioAsBase(s) : undefined}
+                />
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
+  );
+
+  if (realFields.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Card className="border-dashed">
+          <CardContent className="py-12 text-center">
+            <FlaskConical className="mx-auto h-10 w-10 text-muted-foreground" />
+            <h3 className="mt-3 text-lg font-semibold">Sem talhões para simular</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Cadastre talhões, custos e preços para poder rodar simulações.
+            </p>
+          </CardContent>
+        </Card>
+        {/* Cenários já salvos continuam à vista (e podem ser excluídos) mesmo sem talhões. */}
+        {scenarios.length > 0 && historyCard}
+      </div>
     );
   }
 
@@ -432,29 +461,7 @@ function SimuladorPage() {
         </CardContent>
       </Card>
 
-      {/* Histórico */}
-      <Card>
-        <CardHeader>
-          <CardTitle>📚 Histórico de Cenários</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {scenarios.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum cenário salvo ainda.</p>
-          ) : (
-            <ul className="divide-y">
-              {scenarios.map((s) => (
-                <ScenarioHistoryRow
-                  key={s.id}
-                  row={s}
-                  currentRealScore={realScore.score}
-                  onDelete={() => deleteMut.mutate(s.id)}
-                  onUseAsBase={() => loadScenarioAsBase(s)}
-                />
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      {historyCard}
 
       {/* Comparar cenários salvos */}
       {scenarios.length >= 2 && (
@@ -908,8 +915,9 @@ function ScenarioHistoryRow({
   row: SimulatedScenarioRow;
   currentRealScore: number;
   onDelete: () => void;
-  onUseAsBase: () => void;
+  onUseAsBase?: () => void;
 }) {
+  const m = row.metrics_snapshot as { revenue?: number; profit?: number };
   const diff = row.simulated_score - currentRealScore;
   return (
     <li className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
@@ -919,7 +927,13 @@ function ScenarioHistoryRow({
           {new Date(row.created_at).toLocaleString("pt-BR")}
         </div>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        {typeof m?.revenue === "number" && typeof m?.profit === "number" && (
+          <div className="text-right">
+            <div className="text-xs text-muted-foreground">Receita · lucro</div>
+            <div className="text-sm font-semibold">{BRL.format(m.revenue)} · {BRL.format(m.profit)}</div>
+          </div>
+        )}
         <div className="text-right">
           <div className="text-xs text-muted-foreground">Nota simulada</div>
           <div className="font-bold">{row.simulated_score}/100</div>
@@ -934,10 +948,12 @@ function ScenarioHistoryRow({
             {diff > 0 ? `+${diff}` : diff} pts
           </div>
         </div>
-        <Button size="sm" variant="outline" onClick={onUseAsBase} title="Carregar para edição">
-          <Upload className="mr-1 h-4 w-4" /> Usar como base
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onDelete} title="Excluir cenário">
+        {onUseAsBase && (
+          <Button size="sm" variant="outline" onClick={onUseAsBase} title="Carregar os valores no simulador">
+            <Upload className="mr-1 h-4 w-4" /> Abrir
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Excluir cenário" title="Excluir cenário">
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </div>

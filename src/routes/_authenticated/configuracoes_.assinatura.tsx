@@ -117,7 +117,7 @@ function SubscriptionPage() {
             </p>
           )}
 
-          <BillingActions />
+          {access?.planCode !== "admin" && <BillingActions />}
         </CardContent>
       </Card>
 
