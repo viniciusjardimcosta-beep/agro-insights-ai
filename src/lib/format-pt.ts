@@ -29,9 +29,9 @@ export function axisBRL(v: number): string {
   const abs = Math.abs(v);
   const sign = v < 0 ? "−" : "";
   const nf = (x: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-  if (abs >= 1_000_000) return `${sign}R$ ${nf(abs / 1_000_000)} mi`;
-  if (abs >= 1000) return `${sign}R$ ${nf(abs / 1000)} mil`;
-  return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`;
+  if (abs >= 1_000_000) return `${sign}R$\u00a0${nf(abs / 1_000_000)}\u00a0mi`;
+  if (abs >= 1000) return `${sign}R$\u00a0${nf(abs / 1000)}\u00a0mil`;
+  return `${sign}R$\u00a0${Math.round(abs).toLocaleString("pt-BR")}`;
 }
 
 /** Data de hoje (AAAA-MM-DD) no horário do Brasil. `toISOString()` usa UTC e, depois das 21h, já devolve o dia seguinte. */

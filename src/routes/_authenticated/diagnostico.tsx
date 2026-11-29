@@ -22,6 +22,7 @@ import { describeChange, diagnosticFreshness } from "@/lib/diagnostic-freshness"
 import { ptPercentDecimals } from "@/lib/format-pt";
 import {
   deleteDiagnostic,
+  diagnosticQuota,
   generateDiagnostic,
   listDiagnostics,
   type DiagnosticReport,
@@ -69,6 +70,8 @@ function scoreLabel(score: number) {
 
 function DiagnosticoPage() {
   const { data: history = [], isLoading } = useQuery(listQuery);
+  const quotaFn = useServerFn(diagnosticQuota);
+  const { data: quota } = useQuery({ queryKey: ["diagnostic-quota"], queryFn: () => quotaFn(), staleTime: 30_000 });
   const { data: snapshot } = useQuery(snapshotQuery);
   const farmSel = useFarm();
   const qc = useQueryClient();
@@ -107,10 +110,12 @@ function DiagnosticoPage() {
       const created = await gen();
       await qc.invalidateQueries({ queryKey: ["diagnostics"] });
       await qc.invalidateQueries({ queryKey: ["latest-diagnostic"] });
+      await qc.invalidateQueries({ queryKey: ["diagnostic-quota"] });
       if (created?.id) setSelectedId(created.id);
       toast.success("Diagnóstico gerado!");
     } catch (e) {
       toast.error("Erro ao gerar diagnóstico", { description: (e as Error).message });
+      await qc.invalidateQueries({ queryKey: ["diagnostic-quota"] });
     } finally {
       setBusy(false);
     }
@@ -137,6 +142,14 @@ function DiagnosticoPage() {
           </Button>
         </div>
       </div>
+
+      {quota && (
+        <p className={`text-sm ${quota.remaining === 0 ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+          {quota.remaining === 0
+            ? `Limite atingido: ${quota.used} diagnósticos nas últimas 24 horas.${quota.resetAt ? ` Libera às ${new Date(quota.resetAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.` : ""}`
+            : `Restam ${quota.remaining} de ${quota.limit} diagnósticos nas próximas 24 horas.`}
+        </p>
+      )}
 
       {farmSel.selected && (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
@@ -384,7 +397,7 @@ function DiagnosticoPage() {
                   <div key={d.id} className={`flex items-center rounded-md transition-colors ${active ? "bg-accent" : "hover:bg-accent/50"}`}>
                     <button
                       onClick={() => setSelectedId(d.id)}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left text-sm"
+                      className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left text-sm"
                     >
                       <span>
                         {new Date(d.created_at).toLocaleString("pt-BR", {

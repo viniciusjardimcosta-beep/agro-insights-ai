@@ -116,7 +116,7 @@ function Page() {
             {best ? (
               <div>
                 <div className="text-xl font-bold">{best.field.name}</div>
-                <p className="text-sm text-muted-foreground capitalize">{best.field.crop} · {NUM.format(best.area)} ha</p>
+                <p className="text-sm text-muted-foreground"><span className="capitalize">{best.field.crop}</span> · {NUM.format(best.area)} ha</p>
                 <p className="mt-2 text-sm">Lucro/ha: <span className="font-medium text-primary">{BRL.format(best.profitPerHa)}</span></p>
               </div>
             ) : "—"}
@@ -128,7 +128,7 @@ function Page() {
             {worst ? (
               <div>
                 <div className="text-xl font-bold">{worst.field.name}</div>
-                <p className="text-sm text-muted-foreground capitalize">{worst.field.crop} · {NUM.format(worst.area)} ha</p>
+                <p className="text-sm text-muted-foreground"><span className="capitalize">{worst.field.crop}</span> · {NUM.format(worst.area)} ha</p>
                 <p className={`mt-2 text-sm font-medium ${worst.profitPerHa < 0 ? "text-destructive" : ""}`}>Lucro/ha: {BRL.format(worst.profitPerHa)}</p>
               </div>
             ) : "—"}

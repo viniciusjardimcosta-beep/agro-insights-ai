@@ -3,6 +3,8 @@ import {
   CHAT_LIMITS,
   RATE_LIMITS,
   checkRateLimit,
+  diagnosticLimitMessage,
+  quotaFromRows,
   evaluateLimit,
   isMessageTooLong,
   recordUsage,
@@ -181,5 +183,26 @@ describe("timeout", () => {
   it("timeout configurado é finito e razoável", () => {
     expect(CHAT_LIMITS.timeoutMs).toBeGreaterThan(5000);
     expect(CHAT_LIMITS.timeoutMs).toBeLessThanOrEqual(60_000);
+  });
+});
+
+describe("cota de diagnósticos (janela de 24 h)", () => {
+  const now = Date.parse("2026-11-28T20:00:00Z");
+  const iso = (h: number) => new Date(now - h * 3600_000).toISOString();
+  it("conta o que resta", () => {
+    const q = quotaFromRows([iso(1), iso(2)], 10, now);
+    expect(q.used).toBe(2);
+    expect(q.remaining).toBe(8);
+    expect(q.resetAt).toBeNull();
+  });
+  it("com o limite batido, libera quando o mais antigo sair das 24 h", () => {
+    const q = quotaFromRows([iso(23), iso(5), iso(1)], 3, now);
+    expect(q.remaining).toBe(0);
+    expect(q.resetAt).toBe(new Date(now - 23 * 3600_000 + 24 * 3600_000).toISOString());
+  });
+  it("ignora o que passou de 24 h e a mensagem traz o horário", () => {
+    expect(quotaFromRows([iso(30)], 3, now).used).toBe(0);
+    const m = diagnosticLimitMessage(quotaFromRows([iso(23), iso(5), iso(1)], 3, now));
+    expect(m.includes("Libera às 18:00")).toBe(true);
   });
 });
