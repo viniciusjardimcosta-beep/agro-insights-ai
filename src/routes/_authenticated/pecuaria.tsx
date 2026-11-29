@@ -265,8 +265,8 @@ function Page() {
                         </p>
                       </div>
                       <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Editar lote" onClick={() => { setEditing(lot); setLotOpen(true); }}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir lote" onClick={() => {
+                        <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Editar lote" onClick={() => { setEditing(lot); setLotOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir lote" onClick={() => {
                           if (confirm(`Excluir o lote "${lot.name}" com todos os custos e vendas dele? Isso não pode ser desfeito.`)) run(() => delLot({ data: { id: lot.id } }), "Lote excluído");
                         }}><Trash2 className="h-4 w-4" /></Button>
                       </div>
@@ -322,14 +322,14 @@ function Page() {
                           {lotLosses.map((x) => (
                             <li key={x.id} className="flex items-center justify-between gap-2">
                               <span>{fmtDate(x.date)} · Baixa de {x.head_count} cab.{x.cause ? ` · ${CAUSE_LABEL[x.cause] ?? x.cause}` : ""}{x.notes ? ` · ${x.notes}` : ""}</span>
-                              <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir baixa" onClick={() => { if (confirm("Excluir esta baixa?")) run(() => delLoss({ data: { id: x.id } }), "Baixa excluída"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                              <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir baixa" onClick={() => { if (confirm("Excluir esta baixa?")) run(() => delLoss({ data: { id: x.id } }), "Baixa excluída"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                             </li>
                           ))}
                           {lotSales.map((x) => (
                             <li key={x.id} className="flex items-center justify-between gap-2">
                               <span>{fmtDate(x.date)} · Venda de {x.head_count} cab.{x.arrobas ? ` · ${NUM.format(Number(x.arrobas))} @` : ""}</span>
                               <span className="flex items-center gap-1 font-medium">{BRL.format(Number(x.amount))}
-                                <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir venda" onClick={() => { if (confirm("Excluir esta venda?")) run(() => delSale({ data: { id: x.id } }), "Venda excluída"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir venda" onClick={() => { if (confirm("Excluir esta venda?")) run(() => delSale({ data: { id: x.id } }), "Venda excluída"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </span>
                             </li>
                           ))}
@@ -337,7 +337,7 @@ function Page() {
                             <li key={c.id} className="flex items-center justify-between gap-2">
                               <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}</span>
                               <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
-                                <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </span>
                             </li>
                           ))}
@@ -359,7 +359,7 @@ function Page() {
                     <li key={c.id} className="flex items-center justify-between gap-2">
                       <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}</span>
                       <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
-                        <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </span>
                     </li>
                   ))}
@@ -808,7 +808,10 @@ function LossDialog({ open, onOpenChange, lots, costs, sales, losses, initialLot
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="l-heads">Quantas cabeças</Label><Input id="l-heads" inputMode="numeric" value={heads} onChange={(e) => setHeads(e.target.value.replace(/\D/g, ""))} /></div>
-            <div><Label htmlFor="l-date">Data</Label><Input id="l-date" type="date" value={date} min={lots.find((l) => l.id === lotId)?.entry_date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></div>
+            <div><Label htmlFor="l-date">Data</Label><Input id="l-date" type="date" value={date} min={lots.find((l) => l.id === lotId)?.entry_date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+              {lotId !== "" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < (lots.find((l) => l.id === lotId)?.entry_date ?? "") && (
+                <p role="alert" className="mt-1 text-sm font-medium text-amber-700">A data não pode ser antes da entrada do lote ({(lots.find((l) => l.id === lotId)?.entry_date ?? "").split("-").reverse().join("/")}).</p>
+              )}</div>
           </div>
           <div>
             <Label>O que foi? (opcional)</Label>

@@ -26,13 +26,18 @@ function messageText(m: UIMessage): string {
 type Body = { messages?: unknown; threadId?: string; farmId?: string | null };
 
 /** "Custos por categoria: Fertilizantes R$ 12.600,00 (37%); ..." — ordenado do maior para o menor. */
-function costsByCategoryText(costs: { category: string; amount: number }[]): string {
+function costsByCategoryText(costs: { category: string; amount: number }[], outside: { name: string; costs: { category: string; amount: number }[] }[] = []): string {
   const by = new Map<string, number>();
   for (const c of costs) by.set(c.category, (by.get(c.category) ?? 0) + Number(c.amount || 0));
   const total = [...by.values()].reduce((a, b) => a + b, 0);
   if (total <= 0) return "Custos por categoria: nenhum custo lançado.";
   const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([cat, v]) => `${cat} ${BRL.format(v)} (${Math.round((v / total) * 100)}%)`);
-  return `Custos por categoria (total ${BRL.format(total)}): ${rows.join("; ")}`;
+  const out = outside.filter((o) => o.costs.length > 0).map((o) => {
+    const m = new Map<string, number>();
+    for (const c of o.costs) m.set(c.category, (m.get(c.category) ?? 0) + Number(c.amount || 0));
+    return `${o.name} (${[...m.entries()].map(([k, v]) => `${k} ${BRL.format(v)}`).join(", ")})`;
+  });
+  return `Custos por categoria, só dos talhões dentro do cálculo (total ${BRL.format(total)}): ${rows.join("; ")}${out.length ? `. Fora do cálculo, NÃO incluídos nos percentuais: ${out.join("; ")}` : ""}`;
 }
 
 export const Route = createFileRoute("/api/public/chat")({
@@ -207,7 +212,15 @@ export const Route = createFileRoute("/api/public/chat")({
           cropsWithoutPrice.length > 0
             ? `ATENÇÃO: sem preço cadastrado para: ${cropsWithoutPrice.join(", ")}. Esses talhões ficam FORA do cálculo de receita e lucro (não são prejuízo). Avise o produtor e peça o cadastro do preço.`
             : "Todas as culturas têm preço cadastrado.",
-          costsByCategoryText(scopedCosts as { category: string; amount: number }[]),
+          (() => {
+            const all = scopedCosts as { field_id: string; category: string; amount: number }[];
+            if (!farm.hasRevenue) return costsByCategoryText(all);
+            const outIds = new Set(farm.excluded.map((f) => f.field.id));
+            return costsByCategoryText(
+              all.filter((c) => !outIds.has(c.field_id)),
+              farm.excluded.map((f) => ({ name: f.field.name, costs: all.filter((c) => c.field_id === f.field.id) })),
+            );
+          })(),
           "Talhões:",
           ...farm.perField.map((f) =>
             !hasRevenueFields(f)
@@ -245,7 +258,7 @@ Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: 
 
 ## Custos por categoria
 - Se a pergunta for sobre CATEGORIA de custo (ex.: "em que categoria gasto mais?", "quanto gasto com adubo?"), responda POR CATEGORIA usando a linha "Custos por categoria" (ex.: "Fertilizantes R$ 12.600,00, 37% dos custos"), nunca por talhão.
-- Valores negativos: escreva "prejuízo de R$ 4.000,00" ou "-R$ 4.000,00". NUNCA escreva "R$ -4.000,00".
+- Valores negativos: escreva "prejuízo de R$ 4.000,00" ou "-R$ 4.000,00". NUNCA escreva "R$ -4.000,00" nem "Prejuízo acumulado de -R$ 27.000": depois da palavra "prejuízo" o valor vai SEM sinal ("prejuízo acumulado de R$ 27.000,00").
 
 ## Regras de recomendação (OBRIGATÓRIAS)
 

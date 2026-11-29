@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFarmSnapshot } from "@/lib/data.functions";
-import { generateDiagnostic, latestDiagnostic } from "@/lib/diagnostics.functions";
+import { diagnosticQuota, generateDiagnostic, latestDiagnostic } from "@/lib/diagnostics.functions";
+import { quotaText } from "@/lib/format-pt";
 import { seedDemoData } from "@/lib/demo.functions";
 import { aggregateFarm, BRL, cropsMissingPrice, excludedReason, NUM } from "@/lib/calc";
 import { ExecutiveReportButton } from "@/components/executive-report-button";
@@ -54,6 +55,9 @@ function Dashboard() {
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const genDiag = useServerFn(generateDiagnostic);
+  const quotaFn = useServerFn(diagnosticQuota);
+  const { data: quota } = useQuery({ queryKey: ["diagnostic-quota"], queryFn: () => quotaFn(), staleTime: 30_000 });
+  const limitReached = !!quota && quota.remaining === 0;
   const navigate = useNavigate();
   async function generateNow() {
     setGenerating(true);
@@ -62,10 +66,12 @@ function Dashboard() {
       await genDiag();
       await qc.invalidateQueries({ queryKey: ["diagnostics"] });
       await qc.invalidateQueries({ queryKey: ["latest-diagnostic"] });
+      await qc.invalidateQueries({ queryKey: ["diagnostic-quota"] });
       toast.success("Diagnóstico gerado!");
       await navigate({ to: "/diagnostico" });
     } catch (e) {
       // Mensagem também na tela (não só no aviso que some): por ex. quando o limite de diagnósticos foi atingido.
+      void qc.invalidateQueries({ queryKey: ["diagnostic-quota"] });
       setGenError((e as Error).message || "Não foi possível gerar o diagnóstico agora.");
       toast.error("Não foi possível gerar o diagnóstico", { description: (e as Error).message });
     } finally {
@@ -225,13 +231,16 @@ function Dashboard() {
               </Link>
             </Button>
           ) : (
-            <Button size="sm" className="min-h-11" onClick={generateNow} disabled={generating}>
+            <Button size="sm" className="min-h-11" onClick={generateNow} disabled={generating || limitReached}>
               <Sparkles className="mr-1 h-3 w-3" />
               {generating ? "Gerando…" : latestDiag ? "Gerar novo diagnóstico" : "Gerar diagnóstico"}
             </Button>
           )}
         </CardHeader>
         <CardContent>
+          {quota && (
+            <p className={`mb-3 text-sm ${limitReached ? "font-medium text-destructive" : "text-muted-foreground"}`}>{quotaText(quota)}</p>
+          )}
           {genError && (
             <p role="alert" className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{genError}</p>
           )}
@@ -252,7 +261,7 @@ function Dashboard() {
                 {new Date(latestDiag.created_at).toLocaleDateString("pt-BR")}
               </div>
             </div>
-          ) : (
+          ) : limitReached ? null : (
             <p className="text-sm text-muted-foreground">
               Gere seu primeiro diagnóstico para ver a nota de saúde financeira da fazenda.
             </p>

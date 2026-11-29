@@ -36,7 +36,7 @@ export function FarmSelector({ className = "" }: { className?: string }) {
   return (
     <div className={className}>
       <Select value={selectedId} onValueChange={setSelectedId}>
-        <SelectTrigger aria-label="Fazenda" className="h-9 w-full gap-2">
+        <SelectTrigger aria-label="Fazenda" className="h-11 w-full gap-2 md:h-9">
           <Store className="h-4 w-4 shrink-0 text-muted-foreground" />
           <SelectValue />
         </SelectTrigger>

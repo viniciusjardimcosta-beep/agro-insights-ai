@@ -273,7 +273,7 @@ export function VoiceCostDialog({
               )}
               {(unknownIssues.length > 0 || target === "") && (
                 <p className="text-sm font-medium text-amber-700">
-                  {[...unknownIssues, ...(target === "" && !unknownIssues.some((i) => i.startsWith("Não achei o talhão")) ? [`Escolha o ${noun}`] : [])].join(" · ")}
+                  {[...unknownIssues, ...(target === "" && !unknownIssues.some((i) => i.startsWith("Não achei o talhão")) ? [multiFarm ? "Escolha de qual fazenda: Todos os talhões de …" : `Escolha o ${noun}`] : [])].join(" · ")}
                 </p>
               )}
               {issues.includes("Categoria não reconhecida") && category === "Outros" && (

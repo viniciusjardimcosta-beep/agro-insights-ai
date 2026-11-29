@@ -19,7 +19,7 @@ import { aggregateFarm, BRL } from "@/lib/calc";
 import { getFarmSnapshot } from "@/lib/data.functions";
 import { useFarm } from "@/lib/farm-selection";
 import { describeChange, diagnosticFreshness } from "@/lib/diagnostic-freshness";
-import { ptPercentDecimals } from "@/lib/format-pt";
+import { ptPercentDecimals, quotaText } from "@/lib/format-pt";
 import {
   deleteDiagnostic,
   diagnosticQuota,
@@ -145,9 +145,7 @@ function DiagnosticoPage() {
 
       {quota && (
         <p className={`text-sm ${quota.remaining === 0 ? "font-medium text-destructive" : "text-muted-foreground"}`}>
-          {quota.remaining === 0
-            ? `Limite atingido: ${quota.used} diagnósticos nas últimas 24 horas.${quota.resetAt ? ` Libera às ${new Date(quota.resetAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.` : ""}`
-            : `Restam ${quota.remaining} de ${quota.limit} diagnósticos nas próximas 24 horas.`}
+          {quotaText(quota)}
         </p>
       )}
 
