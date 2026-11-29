@@ -4,7 +4,7 @@ import { axisBRL } from "@/lib/format-pt";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFarmSnapshot } from "@/lib/data.functions";
-import { aggregateFarm, BRL, NUM } from "@/lib/calc";
+import { aggregateFarm, BRL, excludedReason, hasRevenueFields, NUM } from "@/lib/calc";
 import { useFarm } from "@/lib/farm-selection";
 import { snapshotOfFarm } from "@/lib/farms";
 import { PremiumRouteGuard } from "@/components/premium-route-guard";
@@ -39,7 +39,9 @@ function Page() {
   }
   const byCategory = [...byCategoryMap.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
 
-  const fieldsRanked = [...farm.perField].sort((a, b) => b.profitPerHa - a.profitPerHa);
+  // Só talhões com receita calculável entram na comparação e no gráfico; os outros aparecem à parte.
+  const ranked = farm.perField.filter(hasRevenueFields);
+  const fieldsRanked = [...ranked].sort((a, b) => b.profitPerHa - a.profitPerHa);
   const best = fieldsRanked[0];
   const worst = fieldsRanked[fieldsRanked.length - 1];
 
@@ -58,6 +60,12 @@ function Page() {
         <h1 className="text-3xl font-bold">Relatórios</h1>
         <p className="text-sm text-muted-foreground">Análise comparativa dos seus talhões.</p>
       </div>
+
+      {farm.excluded.length > 0 && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Fora do cálculo: {farm.excluded.map((f) => `${f.field.name} — ${excludedReason(f)}`).join("; ")}. Informe o que falta em Preços ou Talhões para entrar nos relatórios.
+        </p>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Custo / ha</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{BRL.format(farm.costPerHa)}</div></CardContent></Card>
@@ -85,13 +93,13 @@ function Page() {
           <CardHeader><CardTitle>Lucro / ha por talhão</CardTitle></CardHeader>
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={farm.perField.map((f) => ({ name: f.field.name, lucro: Math.round(f.profitPerHa) }))}>
+              <BarChart data={ranked.map((f) => ({ name: f.field.name, lucro: Math.round(f.profitPerHa) }))}>
                 <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.92 0.02 130)" />
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} allowDecimals={false} width={78} tickFormatter={(v: number) => axisBRL(v)} />
                 <Tooltip formatter={(v: number) => BRL.format(v)} />
                 <Bar dataKey="lucro" radius={[4, 4, 0, 0]}>
-                  {farm.perField.map((f, i) => (
+                  {ranked.map((f, i) => (
                     <Cell key={i} fill={f.profitPerHa < 0 ? "oklch(0.58 0.22 27)" : "oklch(0.52 0.14 145)"} />
                   ))}
                 </Bar>

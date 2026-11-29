@@ -153,3 +153,21 @@ describe("vocabulário: margem x lucro por hectare", () => {
     );
   });
 });
+
+describe("talhão fora do cálculo não é 'resultado negativo'", () => {
+  const mk = (name: string, price: number, yieldBag: number, cost: number) => {
+    const area = 100;
+    const revenue = area * yieldBag * price;
+    return { field: { name, crop: "soja" }, area, yieldBag, price, totalCost: cost, revenue, profit: revenue - cost, costPerHa: cost / area, profitPerHa: (revenue - cost) / area, breakevenBagPerHa: 0 };
+  };
+  const perField = [mk("Talhão 1", 160, 60, 2000), mk("TESTE L2", 160, 0, 2000)];
+  const farm = { totalArea: 100, totalCost: 2000, totalRevenue: 960000, totalProfit: 958000, costPerHa: 20, profitPerHa: 9580, perField };
+  it("lista à parte e não entra em resultado negativo", () => {
+    const facts = buildFacts(farm as never);
+    expect(facts.excluded.length).toBe(1);
+    expect(facts.fields.length).toBe(1);
+    const r = factualItems(facts).risks.join(" | ");
+    expect(r.includes("Resultado negativo")).toBe(false);
+    expect(r.includes("Sem produtividade: TESTE L2 — informe para calcular.")).toBe(true);
+  });
+});
