@@ -33,3 +33,8 @@ export function axisBRL(v: number): string {
   if (abs >= 1000) return `${sign}R$ ${nf(abs / 1000)} mil`;
   return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`;
 }
+
+/** Data de hoje (AAAA-MM-DD) no horário do Brasil. `toISOString()` usa UTC e, depois das 21h, já devolve o dia seguinte. */
+export function todayBR(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}

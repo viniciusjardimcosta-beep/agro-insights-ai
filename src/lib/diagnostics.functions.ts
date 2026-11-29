@@ -9,7 +9,7 @@ import {
 } from "@/lib/audit.server";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { createAiModel } from "@/lib/ai-model.server";
-import { aggregateFarm, BRL, NUM, latestPriceByCrop } from "@/lib/calc";
+import { aggregateFarm, BRL, excludedReason, NUM, latestPriceByCrop } from "@/lib/calc";
 import { buildFacts, factualItems, sanitizeItems } from "@/lib/report-facts";
 import {
   computeScoreBreakdown as _computeScoreBreakdown,
@@ -40,6 +40,8 @@ const ReportSchema = z.object({
     costs: num,
     profit: num,
     profitPerHa: num,
+    /** talhões fora do cálculo (sem preço ou produtividade) e o custo deles */
+    excluded: z.array(z.object({ name: z.string(), reason: z.string(), cost: num })).default([]),
   }),
   risks: z.array(z.string()).default([]),
   opportunities: z.array(z.string()).default([]),
@@ -164,6 +166,10 @@ function computeIndicators(farm: ReturnType<typeof aggregateFarm>): DiagnosticRe
   };
 }
 
+function excludedList(farm: ReturnType<typeof aggregateFarm>) {
+  return farm.hasRevenue ? farm.excluded.map((f) => ({ name: f.field.name, reason: excludedReason(f), cost: f.totalCost })) : [];
+}
+
 function fallbackReport(
   farm: ReturnType<typeof aggregateFarm>,
   textNote?: string,
@@ -182,9 +188,10 @@ function fallbackReport(
     metrics: computeMetrics(farm),
     finance: {
       revenue: farm.totalRevenue,
-      costs: farm.totalCost,
+      costs: farm.costShown,
       profit: farm.totalProfit,
       profitPerHa: farm.profitPerHa,
+      excluded: excludedList(farm),
     },
     risks: [
       farm.totalProfit < 0 ? "Resultado negativo no consolidado da fazenda." : "Margem apertada em parte dos talhões.",
@@ -298,7 +305,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
 
     const summary = [
       `Propriedades: ${(props.data ?? []).map((p) => `${p.name} (${p.city ?? "-"}/${p.state ?? "-"}, ${p.total_area} ha)`).join("; ") || "nenhuma"}`,
-      `Total: área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita ${BRL.format(farm.totalRevenue)} | lucro ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
+      `Total (só talhões com preço e produtividade; os demais ficam fora): área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita ${BRL.format(farm.totalRevenue)} | lucro ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
       `Preços/saca: ${Object.entries(priceByCrop).map(([c, p]) => `${c} ${BRL.format(p)}`).join(", ") || "sem preços"}`,
       "Talhões:",
       ...farm.perField.map((f) =>
@@ -388,6 +395,14 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
       scoreReason: computed.reason,
       metrics,
       indicators: computeIndicators(farm),
+      // Números do resumo sempre do sistema (mesmos do Dashboard), não do que a IA devolveu.
+      finance: {
+        revenue: farm.totalRevenue,
+        costs: farm.costShown,
+        profit: farm.totalProfit,
+        profitPerHa: farm.profitPerHa,
+        excluded: excludedList(farm),
+      },
     };
 
     const { data: inserted, error: insertError } = await context.supabase

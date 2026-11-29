@@ -5,7 +5,7 @@
  * Função pura — sem rede, sem banco.
  */
 export type SavedFinance = { revenue?: unknown; costs?: unknown } | null | undefined;
-export type LiveTotals = { totalRevenue: number; totalCost: number };
+export type LiveTotals = { totalRevenue: number; totalCost: number; costShown?: number };
 
 export type FreshnessChange = { label: string; saved: number; live: number };
 export type Freshness = { stale: boolean; changes: FreshnessChange[] };
@@ -25,8 +25,8 @@ export function diagnosticFreshness(saved: SavedFinance, live: LiveTotals): Fres
   if (savedRevenue !== null && Math.abs(savedRevenue - live.totalRevenue) > TOLERANCE) {
     changes.push({ label: "Receita", saved: savedRevenue, live: live.totalRevenue });
   }
-  if (savedCosts !== null && Math.abs(savedCosts - live.totalCost) > TOLERANCE) {
-    changes.push({ label: "Custos", saved: savedCosts, live: live.totalCost });
+  if (savedCosts !== null && Math.abs(savedCosts - (live.costShown ?? live.totalCost)) > TOLERANCE) {
+    changes.push({ label: "Custos", saved: savedCosts, live: live.costShown ?? live.totalCost });
   }
   return { stale: changes.length > 0, changes };
 }

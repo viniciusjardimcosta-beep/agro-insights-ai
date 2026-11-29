@@ -77,6 +77,11 @@ export function weightedCostPerHa(
   return withArea.reduce((s, f) => s + f.totalCost, 0) / area;
 }
 
+/** Talhão com receita calculável = tem preço E produtividade. Os outros ficam fora de receita, custo, lucro e área. */
+export function hasRevenueFields(f: { price: number; yieldBag: number }): boolean {
+  return f.price > 0 && f.yieldBag > 0;
+}
+
 export function aggregateFarm(
   fields: FieldRow[],
   costs: CostRow[],
@@ -84,9 +89,12 @@ export function aggregateFarm(
 ) {
   const priceByCrop = latestPriceByCrop(prices);
   const perField = fields.map((f) => ({ field: f, ...fieldMetrics(f, costs, priceByCrop) }));
-  const totalArea = perField.reduce((s, x) => s + x.area, 0);
-  const totalCost = perField.reduce((s, x) => s + x.totalCost, 0);
-  const totalRevenue = perField.reduce((s, x) => s + x.revenue, 0);
+  // Os totais valem só para os talhões com receita calculável (mesma regra da nota). Os demais aparecem à parte.
+  const counted = perField.filter(hasRevenueFields);
+  const excluded = perField.filter((x) => !hasRevenueFields(x));
+  const totalArea = counted.reduce((s, x) => s + x.area, 0);
+  const totalCost = counted.reduce((s, x) => s + x.totalCost, 0);
+  const totalRevenue = counted.reduce((s, x) => s + x.revenue, 0);
   const totalProfit = totalRevenue - totalCost;
   return {
     totalArea,
@@ -97,7 +105,22 @@ export function aggregateFarm(
     profitPerHa: totalArea > 0 ? totalProfit / totalArea : 0,
     perField,
     priceByCrop,
+    /** true se pelo menos um talhão tem receita calculável */
+    hasRevenue: counted.length > 0,
+    excluded,
+    excludedCost: excluded.reduce((s, x) => s + x.totalCost, 0),
+    excludedArea: excluded.reduce((s, x) => s + x.area, 0),
+    /** custo e área de TODOS os talhões (inclusive os fora do cálculo) */
+    allCost: perField.reduce((s, x) => s + x.totalCost, 0),
+    allArea: perField.reduce((s, x) => s + x.area, 0),
+    /** custo mostrado no resumo: o dos talhões contados; se nenhum tem receita, o custo de todos */
+    costShown: counted.length > 0 ? totalCost : perField.reduce((s, x) => s + x.totalCost, 0),
   };
+}
+
+/** "Talhão 1 (sem produtividade)" — por que o talhão ficou fora do cálculo. */
+export function excludedReason(f: { price: number; yieldBag: number }): string {
+  return f.price > 0 ? "sem produtividade" : f.yieldBag > 0 ? "sem preço" : "sem preço e sem produtividade";
 }
 
 export const CROPS = ["soja", "milho", "trigo", "arroz", "outra"] as const;

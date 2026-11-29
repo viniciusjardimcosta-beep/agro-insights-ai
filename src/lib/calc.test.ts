@@ -131,3 +131,28 @@ describe("weightedCostPerHa", () => {
     expect(weightedCostPerHa([{ area: 10, totalCost: 1000 }, { area: 0, totalCost: 999 }])).toBe(100);
   });
 });
+
+describe("talhão sem receita calculável fica fora dos totais", () => {
+  const fields = [
+    { id: "a", name: "Talhão A", area: 100, crop: "soja", estimated_yield: 60, real_yield: null },
+    { id: "b", name: "Talhão B", area: 100, crop: "soja", estimated_yield: null, real_yield: null },
+  ];
+  const costs = [{ field_id: "a", category: "Diesel", amount: 2000 }, { field_id: "b", category: "Diesel", amount: 2000 }];
+  const prices = [{ crop: "soja", price_per_bag: 160, date: "2026-01-01" }];
+  it("totais só com o talhão que tem preço e produtividade", () => {
+    const f = aggregateFarm(fields, costs, prices);
+    expect(f.totalArea).toBe(100);
+    expect(f.totalCost).toBe(2000);
+    expect(f.totalProfit).toBe(958000);
+    expect(f.profitPerHa).toBe(9580);
+    expect(f.excluded.length).toBe(1);
+    expect(f.excludedCost).toBe(2000);
+    expect(f.allCost).toBe(4000);
+  });
+  it("nenhum talhão com receita: totais zerados e custo mostrado = custo de todos", () => {
+    const f = aggregateFarm([fields[1]], [costs[1]], prices);
+    expect(f.hasRevenue).toBe(false);
+    expect(f.totalProfit).toBe(0);
+    expect(f.costShown).toBe(2000);
+  });
+});

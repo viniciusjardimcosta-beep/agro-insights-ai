@@ -271,6 +271,12 @@ function DiagnosticoPage() {
                       value={BRL.format(report.finance.profitPerHa)}
                       tone={report.finance.profitPerHa < 0 ? "neg" : "pos"}
                     />
+                    {(report.finance.excluded ?? []).length > 0 && (
+                      <p className="text-sm text-muted-foreground sm:col-span-2">
+                        Fora do cálculo:{" "}
+                        {(report.finance.excluded ?? []).map((e) => `${e.name} (${e.reason}) — custos ${BRL.format(e.cost)}`).join("; ")}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>

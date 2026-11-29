@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -361,7 +362,7 @@ export const quickStartFarm = createServerFn({ method: "POST" })
 
     if (data.price_per_bag && data.price_per_bag > 0) {
       const { error: prErr } = await context.supabase.from("prices").insert({
-        user_id: context.userId, crop: data.crop, price_per_bag: data.price_per_bag, date: new Date().toISOString().slice(0, 10),
+        user_id: context.userId, crop: data.crop, price_per_bag: data.price_per_bag, date: todayBR(),
       });
       if (prErr) throw dbError(prErr);
       await audit(context, "price_created", { entityType: "price", entityId: null, propertyId: prop.id });
