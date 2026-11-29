@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -119,7 +120,7 @@ function editsToRows(edits: FieldEdit[]) {
   // Give each crop its own price (use today's date), latest wins.
   const seen = new Set<string>();
   const prices: PriceRow[] = [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBR();
   for (const e of edits) {
     if (seen.has(e.crop)) continue;
     seen.add(e.crop);

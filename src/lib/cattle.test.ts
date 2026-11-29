@@ -98,6 +98,16 @@ describe("baixas (animais que morreram)", () => {
     expect(f.activeHeads).toBe(6);
     expect(f.investedInActive).toBe(24000);
   });
+  it("baixa registrada depois da venda não muda o resultado, mesmo com data anterior", () => {
+    const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 3, arrobas: 45, amount: 15000, created_at: "2026-10-01T10:00:00Z" }];
+    const late: CattleLoss[] = [{ id: "b1", lot_id: "L1", date: "2026-08-01", head_count: 1, created_at: "2026-11-01T10:00:00Z" }];
+    expect(summarizeLot(lot, costs, sales, "2026-11-11", late).result).toBe(4200); // 15.000 - 36.000 * 3/10
+  });
+  it("baixa registrada antes da venda entra na conta da venda", () => {
+    const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 3, arrobas: 45, amount: 15000, created_at: "2026-10-01T10:00:00Z" }];
+    const early: CattleLoss[] = [{ id: "b1", lot_id: "L1", date: "2026-08-01", head_count: 1, created_at: "2026-08-01T10:00:00Z" }];
+    expect(summarizeLot(lot, costs, sales, "2026-11-11", early).result).toBe(3000);
+  });
   it("se todas morreram, o prejuízo é o investido inteiro", () => {
     const all: CattleLoss[] = [{ id: "b1", lot_id: "L1", date: "2026-08-01", head_count: 10 }];
     const s = summarizeLot(lot, costs, [], "2026-11-11", all);

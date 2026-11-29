@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { formatDateBR } from "@/lib/format-pt";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -78,7 +79,7 @@ function Page() {
     toast.success("Excluído");
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBR();
 
   return (
     <div className="space-y-6">

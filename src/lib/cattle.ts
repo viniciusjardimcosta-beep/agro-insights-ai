@@ -32,12 +32,12 @@ export type Lot = {
 };
 export type CattleSex = "macho" | "femea";
 export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string };
-export type CattleSale = { id: string; lot_id: string; date: string; head_count: number; arrobas: number | null; amount: number };
+export type CattleSale = { id: string; lot_id: string; date: string; head_count: number; arrobas: number | null; amount: number; created_at?: string | null };
 
 /** Baixa = animal que morreu ou se perdeu. O dinheiro já gasto fica no lote: quem sobra "carrega" o custo. */
 export const LOSS_CAUSES = ["morte", "roubo", "sumico", "outro"] as const;
 export type LossCause = (typeof LOSS_CAUSES)[number];
-export type CattleLoss = { id: string; lot_id: string; date: string; head_count: number; notes?: string | null; cause?: LossCause | null };
+export type CattleLoss = { id: string; lot_id: string; date: string; head_count: number; notes?: string | null; cause?: LossCause | null; created_at?: string | null };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 const sum = (xs: number[]) => cents(xs.reduce((a, b) => a + b, 0));
@@ -85,7 +85,10 @@ export function summarizeLot(lot: Lot, costs: CattleCost[], sales: CattleSale[],
   // Cada venda leva o custo por cabeça de quando aconteceu: uma baixa depois da venda não muda o resultado dela
   // (o custo do animal que morreu fica com os que ainda estão na fazenda). Lote todo vendido: fecha com o investido inteiro.
   const perSale = mine.reduce((a, s) => {
-    const lostBefore = Math.min(lot.head_count, lostRows.filter((l) => l.date <= s.date).reduce((x, l) => x + l.head_count, 0));
+    // "Antes da venda" = registrada antes dela. Uma baixa lançada depois nunca muda o resultado de uma venda já feita
+    // (mesmo que a data da baixa seja anterior). Sem horário de registro, vale a data.
+    const before = (l: CattleLoss) => (l.created_at && s.created_at ? l.created_at <= s.created_at : l.date <= s.date);
+    const lostBefore = Math.min(lot.head_count, lostRows.filter(before).reduce((x, l) => x + l.head_count, 0));
     const aliveAt = Math.max(1, lot.head_count - lostBefore);
     return a + invested * Math.min(1, s.head_count / aliveAt);
   }, 0);

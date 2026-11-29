@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFarmSnapshot } from "@/lib/data.functions";
 import { latestDiagnostic } from "@/lib/diagnostics.functions";
 import { seedDemoData } from "@/lib/demo.functions";
-import { aggregateFarm, BRL, cropsMissingPrice, NUM } from "@/lib/calc";
+import { aggregateFarm, BRL, cropsMissingPrice, excludedReason, NUM } from "@/lib/calc";
 import { ExecutiveReportButton } from "@/components/executive-report-button";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { PecuariaInviteCard } from "@/components/pecuaria-invite-card";
@@ -74,6 +74,7 @@ function Dashboard() {
     ? diagnosticFreshness((latestDiag as { report?: { finance?: { revenue?: unknown; costs?: unknown } } }).report?.finance, {
         totalRevenue: accountFarm.totalRevenue,
         totalCost: accountFarm.totalCost,
+        costShown: accountFarm.costShown,
       }).stale
     : false;
 
@@ -93,14 +94,14 @@ function Dashboard() {
   const isEmpty = snapshot.fields.length === 0;
   const farmHasNoFields = !isEmpty && shownFields.length === 0;
   const alerts: { tone: "warn" | "info"; text: string }[] = [];
-  if (farm.totalArea > 0) {
+  if (shownFields.length > 0) {
     const noPrice = cropsMissingPrice(shownFields as never, farm.priceByCrop);
     if (noPrice.length > 0)
       alerts.push({
         tone: "warn",
-        text: `Sem preço cadastrado para: ${noPrice.join(", ")}. A receita e o lucro desses talhões aparecem zerados — cadastre o preço em "Preços".`,
+        text: `Sem preço cadastrado para: ${noPrice.join(", ")}. Esses talhões ficam fora da receita e do lucro — cadastre o preço em "Preços".`,
       });
-    if (farm.profitPerHa < 0)
+    if (farm.hasRevenue && farm.profitPerHa < 0)
       alerts.push({ tone: "warn", text: `Atenção: lucro/ha negativo (${BRL.format(farm.profitPerHa)}). Reveja custos ou preços.` });
     const overruns = areaOverruns((snapshot.properties ?? []) as never[], shownFields as never[]).filter((o) => !farmSel.selected || o.id === farmSel.selected.id);
     for (const o of overruns) alerts.push({ tone: "warn", text: areaOverrunText(o, overruns.length > 1) });
@@ -114,15 +115,23 @@ function Dashboard() {
     });
   }
 
-  const cards = [
-    { label: farmSel.selected ? "Área da fazenda" : "Área das fazendas", value: `${NUM.format(farmsArea)} ha`, icon: MapPinned },
-    { label: "Área plantada", value: `${NUM.format(farm.totalArea)} ha`, icon: Sprout },
-    { label: "Custo total", value: BRL.format(farm.totalCost), icon: Banknote },
-    { label: "Receita estimada", value: BRL.format(farm.totalRevenue), icon: TrendingUp },
-    { label: "Lucro estimado", value: BRL.format(farm.totalProfit), icon: Coins, tone: farm.totalProfit < 0 ? "neg" : "pos" },
-    { label: "Lucro por hectare", value: BRL.format(farm.profitPerHa), icon: BarChart3, tone: farm.profitPerHa < 0 ? "neg" : "pos" },
-    { label: "Talhões", value: String(shownFields.length), icon: Sprout },
-  ];
+  // Talhão sem preço ou produtividade fica fora de receita, custo, lucro e área (igual à nota); aparece à parte.
+  const noRevenueAtAll = shownFields.length > 0 && !farm.hasRevenue;
+  const cards = noRevenueAtAll
+    ? [
+        { label: farmSel.selected ? "Área da fazenda" : "Área das fazendas", value: `${NUM.format(farmsArea)} ha`, icon: MapPinned },
+        { label: "Custo total", value: BRL.format(farm.costShown), icon: Banknote },
+        { label: "Talhões", value: String(shownFields.length), icon: Sprout },
+      ]
+    : [
+        { label: farmSel.selected ? "Área da fazenda" : "Área das fazendas", value: `${NUM.format(farmsArea)} ha`, icon: MapPinned },
+        { label: "Área plantada", value: `${NUM.format(farm.totalArea)} ha`, icon: Sprout },
+        { label: "Custo total", value: BRL.format(farm.totalCost), icon: Banknote },
+        { label: "Receita estimada", value: BRL.format(farm.totalRevenue), icon: TrendingUp },
+        { label: "Lucro estimado", value: BRL.format(farm.totalProfit), icon: Coins, tone: farm.totalProfit < 0 ? "neg" : "pos" },
+        { label: "Lucro por hectare", value: BRL.format(farm.profitPerHa), icon: BarChart3, tone: farm.profitPerHa < 0 ? "neg" : "pos" },
+        { label: "Talhões", value: String(shownFields.length), icon: Sprout },
+      ];
 
   return (
     <div className="space-y-6">
@@ -149,6 +158,17 @@ function Dashboard() {
       {farmHasNoFields && (
         <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
           Esta fazenda ainda não tem talhões. <Link to="/talhoes" className="text-primary underline">Cadastre o talhão</Link> para ver os números dela aqui.
+        </div>
+      )}
+
+      {noRevenueAtAll && (
+        <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+          Cadastre o preço e a produtividade dos talhões para ver receita e lucro. Custos já lançados: {BRL.format(farm.costShown)}.
+        </div>
+      )}
+      {farm.hasRevenue && farm.excluded.length > 0 && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Fora do cálculo: {farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos {BRL.format(farm.excludedCost)}. Informe o que falta em <Link to="/precos" className="underline">Preços</Link> ou <Link to="/talhoes" className="underline">Talhões</Link>.
         </div>
       )}
 

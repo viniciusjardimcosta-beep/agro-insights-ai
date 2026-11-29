@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dbError } from "@/lib/db-utils";
@@ -32,7 +33,7 @@ export const seedDemoData = createServerFn({ method: "POST" })
       .single();
     if (propErr) throw dbError(propErr);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayBR();
     const season = "2025/2026";
 
     // Fields

@@ -5,7 +5,7 @@
 // upstream.
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { BRL, NUM, aggregateFarm, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
+import { BRL, NUM, aggregateFarm, excludedReason, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import type { DiagnosticReport } from "@/lib/diagnostics.functions";
 import type { SimulatedScenarioRow } from "@/lib/scenarios.functions";
 import { FEATURES, type SubscriptionAccess } from "@/lib/entitlements";
@@ -169,11 +169,14 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
 
   const summary: [string, string][] = [
     ["Receita total", BRL.format(farm.totalRevenue)],
-    ["Custos totais", BRL.format(farm.totalCost)],
+    ["Custos totais", BRL.format(farm.costShown)],
     ["Lucro", BRL.format(farm.totalProfit)],
     ["Margem líquida", PCT(margin_pct)],
     ["Lucro por hectare", BRL.format(farm.profitPerHa)],
     ["Área cultivada", `${NUM.format(farm.totalArea)} ha`],
+    ...(farm.hasRevenue && farm.excluded.length > 0
+      ? [["Fora do cálculo", `${farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos ${BRL.format(farm.excludedCost)}`]]
+      : []),
     ["Número de talhões", String(input.fields.length)],
   ];
   if (topCrop && topCrop !== "-") summary.push(["Maior cultura (receita)", topCrop]);

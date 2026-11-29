@@ -361,7 +361,7 @@ export function computeMetrics(
   return {
     margin,
     revenue: farm.totalRevenue,
-    costs: farm.totalCost,
+    costs: farm.costShown,
     profit: farm.totalProfit,
     profitPerHa: farm.profitPerHa,
     costPerHa: farm.costPerHa,

@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
@@ -176,7 +177,7 @@ export const Route = createFileRoute("/api/public/chat")({
         const scopedCSales = farmId ? cSales.filter((c) => lotIds.has((c as { lot_id: string }).lot_id)) : cSales;
         const scopedCLosses = farmId ? cLosses.filter((c) => lotIds.has((c as { lot_id: string }).lot_id)) : cLosses;
         const scopeName = farmId ? ((scopedProps[0] as { name?: string } | undefined)?.name ?? "fazenda selecionada") : null;
-        const cattleText = cattleSummaryText(scopedLots as never, scopedCCosts as never, scopedCSales as never, scopedCLosses as never, new Date().toISOString().slice(0, 10));
+        const cattleText = cattleSummaryText(scopedLots as never, scopedCCosts as never, scopedCSales as never, scopedCLosses as never, todayBR());
 
         const farm = aggregateFarm(
           scopedFields as never,
@@ -191,7 +192,7 @@ export const Route = createFileRoute("/api/public/chat")({
             ? `Analisando SÓ a fazenda "${scopeName}" (escolhida pelo produtor). Não comente nem some dados de outras fazendas.`
             : "Analisando TODAS as fazendas do produtor juntas.",
           `Propriedades: ${scopedProps.map((p) => `${p.name} (${p.city ?? "-"}/${p.state ?? "-"}, ${p.total_area} ha)`).join("; ") || "nenhuma cadastrada"}`,
-          `Total: área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita estimada ${BRL.format(farm.totalRevenue)} | lucro estimado ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
+          `Total (só talhões com preço e produtividade${farm.excluded.length ? `; FORA do cálculo: ${farm.excluded.map((f) => f.field.name).join(", ")}, custos ${BRL.format(farm.excludedCost)}` : ""}): área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita estimada ${BRL.format(farm.totalRevenue)} | lucro estimado ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
           `Preços atuais por saca: ${Object.entries(priceByCrop).map(([c, p]) => `${c} ${BRL.format(p)}`).join(", ") || "sem preços cadastrados"}`,
           cropsWithoutPrice.length > 0
             ? `ATENÇÃO: sem preço cadastrado para: ${cropsWithoutPrice.join(", ")}. A receita e o lucro desses talhões aparecem como R$ 0 / negativos por falta de preço, não por resultado real. Avise o produtor e peça o cadastro do preço.`

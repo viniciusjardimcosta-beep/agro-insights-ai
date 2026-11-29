@@ -1,3 +1,4 @@
+import { todayBR } from "@/lib/format-pt";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -209,7 +210,7 @@ export function PhotoCostDialog({
                     <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
                       <Input className="col-span-2 sm:col-span-4" value={r.description} onChange={(e) => patch(i, { description: e.target.value })} placeholder="Descrição" />
                       <Input inputMode="decimal" value={r.amountStr} onChange={(e) => patch(i, { amountStr: e.target.value })} aria-label="Valor" />
-                      <Input type="date" value={r.date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => patch(i, { date: e.target.value, dateFound: true })} aria-label="Data" />
+                      <Input type="date" value={r.date} max={todayBR()} onChange={(e) => patch(i, { date: e.target.value, dateFound: true })} aria-label="Data" />
                       <div className="col-span-2">
                         <Select value={r.category} onValueChange={(v) => patch(i, { category: v, categoryConfident: true })}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
