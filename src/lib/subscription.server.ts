@@ -8,6 +8,7 @@
 //   para não consumir quota de IA quando o recurso já está bloqueado.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  adminAccess,
   computeAccess,
   hasEntitlement,
   blockedMessage,
@@ -51,8 +52,18 @@ export async function getSubscriptionRow(supabase: AnySupabase): Promise<Subscri
   return (data ?? null) as SubscriptionRow | null;
 }
 
-/** Estado de acesso do usuário autenticado, calculado com o relógio do servidor. */
+/**
+ * O usuário autenticado é administrador? Consulta com o client DO USUÁRIO: a RLS de `user_roles`
+ * só devolve o próprio papel, então não há como "ver" o papel de outra pessoa.
+ */
+export async function isCurrentUserAdmin(supabase: AnySupabase): Promise<boolean> {
+  const { data, error } = await supabase.from("user_roles").select("role").eq("role", "admin").limit(1);
+  return !error && Array.isArray(data) && data.length > 0;
+}
+
+/** Estado de acesso do usuário autenticado, calculado com o relógio do servidor. Administrador: acesso total. */
 export async function getSubscriptionAccess(supabase: AnySupabase): Promise<SubscriptionAccess> {
+  if (await isCurrentUserAdmin(supabase)) return adminAccess(new Date());
   return computeAccess(await getSubscriptionRow(supabase), new Date());
 }
 

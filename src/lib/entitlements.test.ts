@@ -7,6 +7,7 @@ import {
   TRIAL_DAYS,
   blockedMessage,
   blockedReason,
+  adminAccess,
   computeAccess,
   hasEntitlement,
   type SubscriptionRow,
@@ -148,5 +149,13 @@ describe("matriz de entitlement", () => {
     const keys = Object.keys(access).join(",");
     expect(keys).not.toContain("provider");
     expect(access.serverNow).toBe(NOW.toISOString());
+  });
+});
+
+describe("conta de administração", () => {
+  it("tem acesso total a todos os recursos, sem assinatura", () => {
+    const a = adminAccess(new Date("2026-11-29T12:00:00Z"));
+    expect(a.accessLevel).toBe("full");
+    for (const f of [...BASELINE_FEATURES, ...PREMIUM_FEATURES]) expect(hasEntitlement(a, f)).toBe(true);
   });
 });

@@ -169,6 +169,8 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   y = drawH1(doc, "Resumo Executivo", margin, y);
 
   const topCrop = (report?.metrics?.topCrop || report?.indicators?.mostProfitableCrop || "").trim();
+  // Diagnóstico do conjunto num PDF de uma fazenda só: deixa claro de onde vêm o risco e a oportunidade.
+  const fromAll = input.scopedFarmName ? "Do diagnóstico de todas as fazendas: " : "";
   const topRisk = (report?.risks?.[0] ?? "").trim();
   const topOpp = (report?.opportunities?.[0] ?? "").trim();
 
@@ -214,10 +216,10 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   }
   // Sem diagnóstico não há risco/oportunidade — nada de placeholders "-".
   if (report && topRisk && topRisk !== "-") {
-    y = drawLabelBlock(doc, "Maior risco identificado", topRisk, margin, y, pageW - margin * 2, DANGER);
+    y = drawLabelBlock(doc, "Maior risco identificado", `${fromAll}${topRisk}`, margin, y, pageW - margin * 2, DANGER);
   }
   if (report && topOpp && topOpp !== "-") {
-    y = drawLabelBlock(doc, "Maior oportunidade", topOpp, margin, y, pageW - margin * 2, PRIMARY);
+    y = drawLabelBlock(doc, "Maior oportunidade", `${fromAll}${topOpp}`, margin, y, pageW - margin * 2, PRIMARY);
   }
 
   // Página — Diagnóstico Financeiro (omitida quando não há diagnóstico)
@@ -282,8 +284,10 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
 
     // Composição da nota
     const bd = Array.isArray(report.scoreBreakdown) ? report.scoreBreakdown : [];
-    const penalties = bd.filter((b) => b.points < 0);
-    const bonuses = bd.filter((b) => b.points > 0);
+    // A base (100) já está na tabela "Composição da Nota"; não é bônus nem penalidade.
+    const isBase = (b: { label: string }) => /^base\b/i.test(b.label.trim());
+    const penalties = bd.filter((b) => b.points < 0 && !isBase(b));
+    const bonuses = bd.filter((b) => b.points > 0 && !isBase(b));
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
@@ -345,7 +349,8 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     const blocks: [string, string[], [number, number, number]][] = [
       ["Riscos", report.risks ?? [], DANGER],
       ["Oportunidades", report.opportunities ?? [], PRIMARY],
-      ["Plano de ação", report.actionPlan ?? [], DARK],
+      // Até 3 itens o plano já aparece inteiro em "Prioridades" (última página): não repete numa página quase vazia.
+      ["Plano de ação", (report.actionPlan?.length ?? 0) > 3 ? report.actionPlan ?? [] : [], DARK],
     ].filter((b) => (b[1] as string[]).length > 0) as [string, string[], [number, number, number]][];
     for (const [title, items, color] of blocks) {
       const h = measureList(doc, items, fullW);
@@ -361,7 +366,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(...MUTED);
-    const il = doc.splitTextToSize(`Os gráficos abaixo não incluem os talhões fora do cálculo. ${outsideText}`, pageW - margin * 2) as string[];
+    const il = doc.splitTextToSize(`${farm.hasRevenue ? "Os gráficos abaixo não incluem os talhões fora do cálculo." : "Os gráficos por talhão não incluem os talhões fora do cálculo; o custo por categoria inclui todos os talhões."} ${outsideText}`, pageW - margin * 2) as string[];
     il.forEach((l, i) => doc.text(l, margin, y + i * 12));
     y += il.length * 12 + 8;
   }
@@ -1028,7 +1033,7 @@ function derivePriorities(
   if (depPct >= 60) {
     push(
       "Reduzir dependência de uma única cultura",
-      `Dependência atual de ${depPct.toFixed(1)}% do lucro. Planeje diversificação gradual sem alterar estratégia produtiva sem dados agronômicos/climáticos.`,
+      `Dependência atual de ${depPct.toFixed(1).replace(".", ",")}% do lucro. Planeje diversificação gradual sem alterar estratégia produtiva sem dados agronômicos/climáticos.`,
     );
   }
 

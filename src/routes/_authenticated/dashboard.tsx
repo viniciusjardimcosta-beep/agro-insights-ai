@@ -2,13 +2,15 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Activity, AlertTriangle, Banknote, BarChart3, Coins, Database, MapPinned, Sparkles, Sprout, TrendingUp } from "lucide-react";
+import { Lock, Activity, AlertTriangle, Banknote, BarChart3, Coins, Database, MapPinned, Sparkles, Sprout, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFarmSnapshot } from "@/lib/data.functions";
 import { diagnosticQuota, generateDiagnostic, latestDiagnostic } from "@/lib/diagnostics.functions";
 import { quotaText } from "@/lib/format-pt";
+import { useSubscription } from "@/hooks/use-subscription";
+import { FEATURES } from "@/lib/entitlements";
 import { seedDemoData } from "@/lib/demo.functions";
 import { aggregateFarm, BRL, cropsMissingPrice, excludedReason, NUM } from "@/lib/calc";
 import { ExecutiveReportButton } from "@/components/executive-report-button";
@@ -57,7 +59,9 @@ function Dashboard() {
   const genDiag = useServerFn(generateDiagnostic);
   const quotaFn = useServerFn(diagnosticQuota);
   const { data: quota } = useQuery({ queryKey: ["diagnostic-quota"], queryFn: () => quotaFn(), staleTime: 30_000 });
-  const limitReached = !!quota && quota.remaining === 0;
+  const { access: subAccess, can } = useSubscription();
+  const diagLocked = !!subAccess && !can(FEATURES.DIAGNOSTIC);
+  const limitReached = !diagLocked && !!quota && quota.remaining === 0;
   const navigate = useNavigate();
   async function generateNow() {
     setGenerating(true);
@@ -223,7 +227,14 @@ function Dashboard() {
             <Activity className="h-4 w-4 text-primary" />
             Saúde Financeira
           </CardTitle>
-          {latestDiag && !diagStale ? (
+          {diagLocked ? (
+            <Button asChild size="sm" variant="outline" className="min-h-11">
+              <Link to="/configuracoes/assinatura">
+                <Lock className="mr-1 h-3 w-3" />
+                Ver planos
+              </Link>
+            </Button>
+          ) : latestDiag && !diagStale ? (
             <Button asChild size="sm" variant="outline" className="min-h-11">
               <Link to="/diagnostico">
                 <Sparkles className="mr-1 h-3 w-3" />
@@ -238,13 +249,16 @@ function Dashboard() {
           )}
         </CardHeader>
         <CardContent>
-          {quota && (
+          {diagLocked && (
+            <p className="mb-3 text-sm text-muted-foreground">Disponível no plano completo.</p>
+          )}
+          {!diagLocked && quota && (
             <p className={`mb-3 text-sm ${limitReached ? "font-medium text-destructive" : "text-muted-foreground"}`}>{quotaText(quota)}</p>
           )}
           {genError && (
             <p role="alert" className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{genError}</p>
           )}
-          {latestDiag && diagStale ? (
+          {diagLocked ? null : latestDiag && diagStale ? (
             <div className="space-y-2">
               <p className="text-sm font-medium">Dados mudaram — gerar novo diagnóstico</p>
               <p className="text-sm text-muted-foreground">

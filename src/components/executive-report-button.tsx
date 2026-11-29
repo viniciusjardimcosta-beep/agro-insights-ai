@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { FileDown, Loader2 } from "lucide-react";
+import { FileDown, Loader2, Lock } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { useSubscription } from "@/hooks/use-subscription";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,6 +31,9 @@ type Props = {
 export function ExecutiveReportButton({ size = "default", variant = "outline", className }: Props) {
   const qc = useQueryClient();
   const farmSel = useFarm();
+  const navigate = useNavigate();
+  const { access: myAccess, can } = useSubscription();
+  const locked = !!myAccess && !can(FEATURES.EXECUTIVE_REPORT);
   const getSnapshot = useServerFn(getFarmSnapshot);
   const getLatest = useServerFn(latestDiagnostic);
   const getScenarios = useServerFn(listScenarios);
@@ -43,8 +48,19 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
     };
   }, []);
 
+  function showBlocked(message: string) {
+    toast.error(message, {
+      duration: 12000,
+      action: { label: "Ver assinatura", onClick: () => void navigate({ to: "/configuracoes/assinatura" }) },
+    });
+  }
+
   async function run() {
     if (busy) return;
+    if (locked) {
+      showBlocked("Seu plano não inclui o Relatório Executivo. Escolha um plano para baixar o relatório.");
+      return;
+    }
     setBusy(true);
     const correlationId = crypto.randomUUID();
     const startedAt = Date.now();
@@ -138,7 +154,9 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
           metadata: { error_code: ERROR_CODES.REPORT_FAILED, duration_ms: Date.now() - startedAt },
         },
       }).catch(() => {});
-      toast.error("Erro ao gerar relatório", { description: toUserMessage(e) });
+      const msg = toUserMessage(e);
+      if ((e as { status?: number })?.status === 402) showBlocked(msg);
+      else toast.error("Erro ao gerar relatório", { description: msg });
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -146,7 +164,7 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
 
   return (
     <Button onClick={run} disabled={busy} size={size} variant={variant} className={className}>
-      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : locked ? <Lock className="mr-2 h-4 w-4" /> : <FileDown className="mr-2 h-4 w-4" />}
       {busy ? "Gerando..." : "Gerar Relatório Executivo"}
     </Button>
   );
