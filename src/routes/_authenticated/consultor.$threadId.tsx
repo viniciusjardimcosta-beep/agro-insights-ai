@@ -12,6 +12,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { getThreadMessages } from "@/lib/threads.functions";
 import { useFarm } from "@/lib/farm-selection";
 
+const RANCH_SUGGESTIONS = [
+  "Quanto deu meu último lote?",
+  "Qual a arroba mínima?",
+  "Quantas cabeças tenho?",
+  "Qual lote está dando mais resultado?",
+  "Quanto gastei com o gado este mês?",
+];
+
 const SUGGESTIONS = [
   "Estou tendo lucro?",
   "Qual talhão está dando prejuízo?",
@@ -80,6 +88,8 @@ function Chat({ threadId, initialMessages }: { threadId: string; initialMessages
 
   const farmSel = useFarm();
   const farmId = farmSel.selected?.id ?? null;
+  // Fazenda só de pecuária: sugestões e texto de gado, não de soja.
+  const onlyRanch = farmSel.flags.pecuaria && !farmSel.flags.lavoura;
   const scopeLabel = farmSel.selected ? farmSel.selected.name : farmSel.farms.length > 1 ? "Todas as fazendas" : null;
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -120,9 +130,9 @@ function Chat({ threadId, initialMessages }: { threadId: string; initialMessages
         {messages.length === 0 && (
           <div className="mx-auto max-w-md space-y-4 py-8 text-center">
             <Bot className="mx-auto h-10 w-10 text-primary" />
-            <p className="text-sm text-muted-foreground">Pergunte algo sobre sua safra — ou comece com uma sugestão:</p>
+            <p className="text-sm text-muted-foreground">{onlyRanch ? "Pergunte algo sobre seu rebanho" : "Pergunte algo sobre sua safra"} — ou comece com uma sugestão:</p>
             <div className="flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {(onlyRanch ? RANCH_SUGGESTIONS : SUGGESTIONS).map((s) => (
                 <button key={s} onClick={() => send(s)} className="rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-accent">
                   {s}
                 </button>

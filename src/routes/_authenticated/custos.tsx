@@ -75,10 +75,19 @@ function Page() {
     navigate({ search: {}, replace: true });
   }, [acao, loadingFields, fields.length, navigate]);
 
+  // Dividir pela área só entre talhões de UMA fazenda: com "Todas as fazendas" e mais de uma fazenda, a pessoa escolhe qual.
+  const farmIdsInFields = [...new Set(fields.map((f) => (f as { property_id?: string }).property_id).filter(Boolean))] as string[];
+  const multiFarm = !farm.selected && farmIdsInFields.length > 1;
+  const farmOptions = multiFarm ? farmIdsInFields.map((id) => ({ id, name: farm.farms.find((x) => x.id === id)?.name ?? "Fazenda" })) : [];
+  const cropsWithMany = multiFarm ? [] : [...new Set(fields.map((f) => f.crop))].filter((c) => fields.filter((f) => f.crop === c).length >= 2);
+  const splitTargets = multiFarm
+    ? farmOptions.map((o) => `farm:${o.id}`)
+    : ["all", ...cropsWithMany.map((c) => `crop:${c}`)];
+
   function openNew() {
     if (fields.length === 0) { toast.error("Cadastre um talhão primeiro"); return; }
     setEditing(null); setTemplate(null);
-    setTarget(lastTarget(fields.map((f) => f.id)) ?? fields[0].id);
+    setTarget(lastTarget(fields.map((f) => f.id), splitTargets) ?? fields[0].id);
     setCategory(lastCategory(COST_CATEGORIES) ?? COST_CATEGORIES[0]);
     setAmountStr(""); setFormKey((k) => k + 1); setOpen(true);
   }
@@ -91,13 +100,18 @@ function Page() {
   if (costsError || fieldsError) return <p className="text-sm text-destructive">{(costsError ?? fieldsError)?.message}</p>;
 
   // Rateio: só em lançamento novo e quando o destino é "todos" ou "todos de uma cultura".
-  const isSplit = !editing && (target === "all" || target.startsWith("crop:"));
-  const splitFields = !isSplit ? [] : target === "all" ? fields : fields.filter((f) => `crop:${f.crop}` === target);
+  const isSplit = !editing && (target === "all" || target.startsWith("crop:") || target.startsWith("farm:"));
+  const splitFields = !isSplit
+    ? []
+    : target === "all"
+      ? fields
+      : target.startsWith("farm:")
+        ? fields.filter((f) => (f as { property_id?: string }).property_id === target.slice(5))
+        : fields.filter((f) => `crop:${f.crop}` === target);
   const preview = isSplit
     ? splitByArea(Number(amountStr) || 0, splitFields.map((f) => ({ id: f.id, area: Number(f.area) })))
     : [];
   const withoutArea = splitFields.filter((f) => !(Number(f.area) > 0)).length;
-  const cropsWithMany = [...new Set(fields.map((f) => f.crop))].filter((c) => fields.filter((f) => f.crop === c).length >= 2);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -279,7 +293,9 @@ function Page() {
                 <SelectContent>
                   {!editing && fields.length > 1 && (
                     <>
-                      <SelectItem value="all">Todos os talhões (dividir pela área)</SelectItem>
+                      {multiFarm
+                        ? farmOptions.map((o) => <SelectItem key={o.id} value={`farm:${o.id}`}>Todos os talhões de {o.name} (dividir pela área)</SelectItem>)
+                        : <SelectItem value="all">Todos os talhões (dividir pela área)</SelectItem>}
                       {cropsWithMany.map((c) => (
                         <SelectItem key={c} value={`crop:${c}`}>Todos de {c} (dividir pela área)</SelectItem>
                       ))}

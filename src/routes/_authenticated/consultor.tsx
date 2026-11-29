@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { createThread, deleteThread, listThreads } from "@/lib/threads.functions";
 import { PremiumRouteGuard } from "@/components/premium-route-guard";
 import { FEATURES } from "@/lib/entitlements";
+import { useFarm } from "@/lib/farm-selection";
 
 const q = queryOptions({ queryKey: ["threads"], queryFn: () => listThreads() });
 
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/consultor")({
 });
 
 function Page() {
+  const farmFlags = useFarm().flags;
+  const ranch = farmFlags.pecuaria && !farmFlags.lavoura;
   const isChild = useRouterState({
     select: (s) => s.location.pathname !== "/consultor" && s.location.pathname !== "/consultor/",
   });
@@ -67,7 +70,7 @@ function Page() {
           <CardContent className="py-16 text-center">
             <Bot className="mx-auto h-10 w-10 text-muted-foreground" />
             <h3 className="mt-3 text-lg font-semibold">Comece uma conversa</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Pergunte “Estou tendo lucro?”, “Qual talhão dá prejuízo?”, “Se a soja cair 10%, quanto eu perco?”.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{ranch ? "Pergunte “Quanto deu meu último lote?”, “Qual a arroba mínima?”, “Quantas cabeças tenho?”." : "Pergunte “Estou tendo lucro?”, “Qual talhão dá prejuízo?”, “Se a soja cair 10%, quanto eu perco?”."}</p>
             <Button className="mt-4" onClick={newThread}><Plus className="mr-2 h-4 w-4" />Nova conversa</Button>
           </CardContent>
         </Card>

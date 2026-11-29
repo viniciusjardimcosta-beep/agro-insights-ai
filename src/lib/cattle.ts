@@ -255,7 +255,7 @@ export function offspringBySire(lots: Lot[], costs: CattleCost[], sales: CattleS
 /** Resumo do rebanho em texto, para o Consultor IA responder sobre pecuária com os números reais. */
 export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: CattleSale[], losses: CattleLoss[], todayIso: string): string {
   if (lots.length === 0) return "Pecuária: nenhum lote cadastrado.";
-  const brl = (n: number) => `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const brl = (n: number) => `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const farm = summarizeFarm(lots, costs, sales, todayIso, losses);
   const lines = [
     `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes com venda ${brl(farm.lotsResult)}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
