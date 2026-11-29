@@ -34,7 +34,7 @@ export function RanchHome() {
   const cards = [
     { label: "Na fazenda agora", value: `${NUM.format(farm.activeHeads)} ${farm.activeHeads === 1 ? "cabeça" : "cabeças"}`, hint: `${BRL.format(farm.investedInActive)} investidos nelas` },
     { label: "Vendido", value: BRL.format(farm.soldAmount), hint: "" },
-    { label: "Resultado dos lotes encerrados", value: farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult), hint: "", tone: farm.lotsResult < 0 ? "neg" : "pos" },
+    { label: "Resultado dos lotes encerrados", value: farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult), hint: farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : "", tone: farm.lotsResult < 0 ? "neg" : "pos" },
     { label: "Custos gerais da fazenda", value: BRL.format(farm.generalCosts), hint: "Cerca, trator, roçada..." },
   ];
 

@@ -172,15 +172,16 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   const topRisk = (report?.risks?.[0] ?? "").trim();
   const topOpp = (report?.opportunities?.[0] ?? "").trim();
 
+  const DASH = "—";
   const summary: [string, string][] = [
-    ["Receita total", BRL.format(farm.totalRevenue)],
+    ["Receita total", farm.hasRevenue ? BRL.format(farm.totalRevenue) : DASH],
     ["Custos totais", BRL.format(farm.costShown)],
-    ["Lucro", BRL.format(farm.totalProfit)],
-    ["Margem líquida", PCT(margin_pct)],
-    ["Lucro por hectare", BRL.format(farm.profitPerHa)],
-    ["Área cultivada", `${NUM.format(farm.totalArea)} ha`],
+    ["Lucro", farm.hasRevenue ? BRL.format(farm.totalProfit) : DASH],
+    ["Margem líquida", farm.hasRevenue ? PCT(margin_pct) : DASH],
+    ["Lucro por hectare", farm.hasRevenue ? BRL.format(farm.profitPerHa) : DASH],
+    ["Área cultivada", farm.hasRevenue ? `${NUM.format(farm.totalArea)} ha` : DASH],
     ...(farm.hasRevenue && farm.excluded.length > 0
-      ? [["Fora do cálculo", `${farm.excluded.length} ${farm.excluded.length === 1 ? "talhão" : "talhões"} · ${BRL.format(farm.excludedCost)}`]]
+      ? [["Fora do cálculo", `${farm.excluded.length} ${farm.excluded.length === 1 ? "talhão" : "talhões"}`]]
       : []),
     ["Número de talhões", String(input.fields.length)],
   ];
@@ -188,8 +189,8 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   y = drawKpiGrid(doc, summary, margin, y, pageW - margin * 2);
   // Talhões fora do cálculo (sem preço ou sem produtividade): lista completa, com quebra de linha, abaixo dos cartões.
   const outsideText =
-    farm.hasRevenue && farm.excluded.length > 0
-      ? `Fora do cálculo: ${farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos ${BRL.format(farm.excludedCost)}. Informe o que falta para entrarem nos números.`
+    farm.excluded.length > 0
+      ? `${farm.hasRevenue ? "" : "Cadastre preço e produtividade para ver receita e lucro. "}Fora do cálculo: ${farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos ${BRL.format(farm.excludedCost)}. Informe o que falta para entrarem nos números.`
       : "";
   if (outsideText) {
     doc.setFont("helvetica", "normal");

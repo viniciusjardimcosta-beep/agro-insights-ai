@@ -262,6 +262,8 @@ Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: 
 
 - Quando a palavra já indica perda (perda, prejuízo, baixa, queda), escreva o valor SEM sinal: "Perda do lote C: R$ 36.000,00", nunca "Perdas (Lote C): - R$ 36.000,00".
 
+- Ao resumir os lotes encerrados, se existir a linha "Vendas parciais de lotes abertos", cite em uma frase à parte (ex.: "Vendas parciais de lotes abertos: R$ 4.200 (lote A, ainda na fazenda)"), sem somar ao resultado dos encerrados.
+
 ## Regras de recomendação (OBRIGATÓRIAS)
 
 - **NUNCA** recomende aumentar área, trocar cultura ou alterar estratégia produtiva sem deixar CLARO que a decisão depende de informações adicionais não disponíveis no sistema.
