@@ -79,7 +79,8 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
       // Aviso (não bloqueia): diagnóstico gerado antes das últimas alterações nos dados.
       const latestRow = latest as { report?: { finance?: unknown } } | null;
       if (latestRow?.report?.finance) {
-        const live = aggregateFarm(snap.fields, snap.costs, snap.prices);
+        const all = snapshot as unknown as Snap;
+        const live = aggregateFarm(all.fields, all.costs, all.prices);
         if (diagnosticFreshness(latestRow.report.finance as never, live).stale) {
           toast.warning("Diagnóstico desatualizado", {
             description:
@@ -109,6 +110,7 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
         scenarios: (scenarios as SimulatedScenarioRow[]) ?? [],
         producerName,
         allFarms,
+        scopedFarmName: farmSel.selected && (snapshot as { properties?: unknown[] }).properties && ((snapshot as { properties: unknown[] }).properties.length > 1) ? farmSel.selected.name : null,
         access,
       });
       void logClientAuditEvent({

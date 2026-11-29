@@ -39,6 +39,8 @@ export type ExecutiveReportInput = {
   producerName?: string | null;
   /** true quando o relatório cobre todas as fazendas (sem uma fazenda escolhida e com mais de uma cadastrada) */
   allFarms?: boolean;
+  /** nome da fazenda escolhida quando há mais de uma: o diagnóstico guardado analisa todas juntas */
+  scopedFarmName?: string | null;
   /**
    * Estado da assinatura vindo do servidor. Obrigatório: qualquer chamada
    * programática deste gerador passa pelo mesmo guard comercial do botão.
@@ -222,7 +224,21 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     y = newContentPage();
     y = drawH1(doc, "Diagnóstico Financeiro", margin, y);
     // Aviso quando o diagnóstico foi gerado com dados anteriores às alterações atuais.
-    const fresh = diagnosticFreshness(report.finance, farm);
+    // Com uma fazenda escolhida, o diagnóstico (que cobre todas) não é comparável com os números dela: avisa em vez de comparar.
+    const scoped = !!input.scopedFarmName;
+    if (scoped) {
+      const note = `Este diagnóstico analisa todas as suas fazendas juntas, não só ${input.scopedFarmName}. A nota e os textos desta seção valem para o conjunto; os números do resumo e dos gráficos deste relatório são só de ${input.scopedFarmName}.`;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      const nl = doc.splitTextToSize(note, pageW - margin * 2 - 20) as string[];
+      const nh = nl.length * 12 + 14;
+      doc.setFillColor(...LIGHT);
+      doc.roundedRect(margin, y, pageW - margin * 2, nh, 4, 4, "F");
+      doc.setTextColor(...DARK);
+      doc.text(nl, margin + 10, y + 16);
+      y += nh + 12;
+    }
+    const fresh = scoped ? { stale: false, changes: [] as never[] } : diagnosticFreshness(report.finance, farm);
     if (fresh.stale) {
       const when = diag ? new Date(diag.created_at).toLocaleString("pt-BR") : "";
       const warnText =
