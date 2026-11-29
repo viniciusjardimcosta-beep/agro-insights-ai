@@ -52,6 +52,8 @@ export type LotSummary = {
   invested: number; // compra + custos do lote
   lotCosts: number;
   costPerHead: number;
+  /** custo que sobra nas cabeças que ainda estão na fazenda (investido − parte já levada pelas vendas); 0 se não sobrou nenhuma */
+  investedLeft: number;
   headsSold: number;
   headsLost: number;
   headsLeft: number;
@@ -93,13 +95,16 @@ export function summarizeLot(lot: Lot, costs: CattleCost[], sales: CattleSale[],
     return a + invested * Math.min(1, s.head_count / aliveAt);
   }, 0);
   const investedSold = cents(fullySold || mine.length === 0 ? invested * share : Math.min(invested, perSale));
+  const investedLeft = fullySold ? 0 : cents(Math.max(0, invested - investedSold));
   // Sem venda nenhuma o resultado fica em aberto; se todas morreram, o prejuízo é o investido inteiro.
   const result = mine.length > 0 || alive <= 0 ? cents(soldAmount - investedSold) : null;
   const lastEvent = fullySold ? [...mine.map((s) => s.date), ...lostRows.map((l) => l.date)].sort().at(-1) ?? null : null;
   return {
     invested,
     lotCosts,
-    costPerHead: alive > 0 ? cents(invested / alive) : 0,
+    // Com cabeças ainda na fazenda, o custo por cabeça é o que SOBRA (a venda já feita fica fixa); lote vendido mostra o histórico.
+    costPerHead: headsLeft > 0 ? cents(investedLeft / headsLeft) : alive > 0 ? cents(invested / alive) : 0,
+    investedLeft,
     headsSold,
     headsLost,
     headsLeft,
@@ -150,7 +155,7 @@ export function summarizeFarm(lots: Lot[], costs: CattleCost[], sales: CattleSal
     const s = summarizeLot(lot, costs, sales, todayIso, losses);
     const alive = lot.head_count - s.headsLost;
     activeHeads += s.headsLeft;
-    investedInActive += alive > 0 ? s.invested * (s.headsLeft / alive) : 0;
+    investedInActive += s.investedLeft;
     soldAmount += s.soldAmount;
     lotsResult += s.result ?? 0;
   }
@@ -258,7 +263,7 @@ export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: Cattl
   const brl = (n: number) => `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const farm = summarizeFarm(lots, costs, sales, todayIso, losses);
   const lines = [
-    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes com venda ${brl(farm.lotsResult)}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
+    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? "(prejuízo) " : ""}${brl(farm.lotsResult)}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
     "Lotes:",
   ];
   for (const lot of lots) {
@@ -267,7 +272,10 @@ export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: Cattl
     const be = arrobas ? breakEvenPerArroba(s, arrobas) : null;
     lines.push(
       `- ${lot.name} (${lot.phase}, entrada ${lot.entry_date}): entraram ${lot.head_count} cab.; ${s.headsLeft} na fazenda, ${s.headsSold} vendida(s), ${s.headsLost} baixa(s); investido ${brl(s.invested)} (${brl(s.costPerHead)}/cab.); vendido ${brl(s.soldAmount)}` +
-        (s.result !== null ? `; resultado ${brl(s.result)}${s.returnPct !== null ? ` (${s.returnPct}% sobre o investido)` : ""}` : "; sem venda ainda") +
+        (s.result !== null
+          ? `; ${s.result < 0 ? `prejuízo de ${brl(Math.abs(s.result))}` : `resultado ${brl(s.result)}`}${s.marginPct !== null ? `; margem ${s.marginPct}% sobre a venda` : ""}${s.returnPct !== null ? `; retorno ${s.returnPct}% sobre o investido` : ""}`
+          : "; sem venda ainda") +
+        (s.headsSold > 0 && s.headsLeft > 0 ? `; custo que sobra nas ${s.headsLeft} cabeça(s) que ficaram ${brl(s.investedLeft)} (${brl(s.costPerHead)}/cab.)` : "") +
         (s.pricePerArroba ? `; arroba recebida ${brl(s.pricePerArroba)}` : "") +
         (be !== null && s.headsLeft > 0 ? `; preço mínimo da arroba para as que sobraram ${brl(be)}` : "") +
         ".",
