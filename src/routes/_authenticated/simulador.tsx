@@ -894,7 +894,7 @@ function NumInput({
         const n = Number(e.target.value);
         onChange(Number.isFinite(n) ? n : 0);
       }}
-      className="h-8 w-28 text-sm"
+      className="h-11 w-28 text-sm md:h-8"
     />
   );
 }
@@ -966,7 +966,7 @@ function ScenarioPicker({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 rounded-md border bg-background px-2 text-sm"
+        className="h-11 rounded-md border bg-background px-2 text-sm md:h-9"
       >
         {scenarios.map((s) => (
           <option key={s.id} value={s.id}>

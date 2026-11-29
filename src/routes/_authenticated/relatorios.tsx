@@ -77,9 +77,10 @@ function Page() {
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Custo / ha</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{BRL.format(farm.costPerHa)}</div></CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Receita estimada / ha</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{BRL.format(farm.totalArea > 0 ? farm.totalRevenue / farm.totalArea : 0)}</div></CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Lucro / ha</CardTitle></CardHeader><CardContent><div className={`text-2xl font-bold ${farm.profitPerHa < 0 ? "text-destructive" : "text-primary"}`}>{BRL.format(farm.profitPerHa)}</div></CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Custo / ha</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{farm.hasRevenue ? BRL.format(farm.costPerHa) : "—"}</div></CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Receita estimada / ha</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{farm.hasRevenue ? BRL.format(farm.totalArea > 0 ? farm.totalRevenue / farm.totalArea : 0) : "—"}</div></CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-sm text-muted-foreground">Lucro / ha</CardTitle></CardHeader><CardContent><div className={`text-2xl font-bold ${!farm.hasRevenue ? "" : farm.profitPerHa < 0 ? "text-destructive" : "text-primary"}`}>{farm.hasRevenue ? BRL.format(farm.profitPerHa) : "—"}</div></CardContent></Card>
+        {!farm.hasRevenue && <p className="text-sm text-muted-foreground md:col-span-3">Cadastre preço e produtividade para ver estes números.</p>}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
