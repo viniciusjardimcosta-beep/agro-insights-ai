@@ -164,8 +164,8 @@ function Page() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Na fazenda agora" value={headsLabel(farm.activeHeads)} hint={`${BRL.format(farm.investedInActive)} investidos nelas`} />
             <Stat label="Vendido" value={BRL.format(farm.soldAmount)} />
-            <Stat label="Resultado dos lotes vendidos" value={BRL.format(farm.lotsResult)} tone={farm.lotsResult} />
-            <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? "Só aparecem em “Todas as fazendas”" : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
+            <Stat label="Resultado dos lotes encerrados" value={BRL.format(farm.lotsResult)} tone={farm.lotsResult} />
+            <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? "São da conta toda (cerca, trator…), não de uma fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
           </div>
 
           {activeLots.length > 0 && (
@@ -274,14 +274,16 @@ function Page() {
 
                     <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                       <Line label="Investido (compra + custos)" value={BRL.format(s.invested)} />
-                      {!totalLoss && <Line label="Custo por cabeça" value={BRL.format(s.costPerHead)} />}
+                      {!totalLoss && (s.headsSold > 0 && s.headsLeft > 0
+                        ? <Line label={`Custo que sobra nas ${s.headsLeft} cabeças`} value={`${BRL.format(s.investedLeft)} (${BRL.format(s.costPerHead)} por cabeça)`} />
+                        : <Line label="Custo por cabeça" value={BRL.format(s.costPerHead)} />)}
                       {s.headsSold > 0 && <Line label={`Vendido (${s.headsSold} cab.)`} value={BRL.format(s.soldAmount)} />}
                       {s.pricePerArroba !== null && <Line label="Preço médio da arroba" value={BRL.format(s.pricePerArroba)} />}
                       {s.costPerArroba !== null && <Line label="Custo por arroba vendida" value={BRL.format(s.costPerArroba)} />}
                       {s.result !== null && (
                         <Line
                           label={totalLoss ? "Prejuízo do lote" : s.fullySold ? "Resultado do lote" : "Resultado das cabeças vendidas"}
-                          value={`${BRL.format(s.result)}${s.marginPct !== null ? ` · margem ${NUM.format(s.marginPct)}%` : ""}${s.returnPct !== null ? ` · ${s.returnPct >= 0 ? "+" : "−"}${NUM.format(Math.abs(s.returnPct))}% sobre o investido` : ""}`}
+                          value={`${BRL.format(totalLoss ? Math.abs(s.result) : s.result)}${s.marginPct !== null ? ` · margem ${NUM.format(s.marginPct)}%` : ""}${s.returnPct !== null ? ` · ${s.returnPct >= 0 ? "+" : "−"}${NUM.format(Math.abs(s.returnPct))}% sobre o investido` : ""}`}
                           tone={s.result}
                         />
                       )}
@@ -775,7 +777,7 @@ function LossDialog({ open, onOpenChange, lots, costs, sales, losses, initialLot
   }
 
   const headsN = Number.parseInt(heads, 10);
-  const valid = lotId !== "" && headsN > 0 && headsN <= left(lotId) && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const valid = lotId !== "" && headsN > 0 && headsN <= left(lotId) && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= (lots.find((l) => l.id === lotId)?.entry_date ?? "");
 
   async function submit() {
     if (!valid) return;
@@ -806,7 +808,7 @@ function LossDialog({ open, onOpenChange, lots, costs, sales, losses, initialLot
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="l-heads">Quantas cabeças</Label><Input id="l-heads" inputMode="numeric" value={heads} onChange={(e) => setHeads(e.target.value.replace(/\D/g, ""))} /></div>
-            <div><Label htmlFor="l-date">Data</Label><Input id="l-date" type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></div>
+            <div><Label htmlFor="l-date">Data</Label><Input id="l-date" type="date" value={date} min={lots.find((l) => l.id === lotId)?.entry_date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></div>
           </div>
           <div>
             <Label>O que foi? (opcional)</Label>

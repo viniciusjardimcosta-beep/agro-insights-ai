@@ -261,3 +261,27 @@ describe("percentual do lote sobre o investido (Etapa 18)", () => {
     expect(s.costPerArroba).toBe(188.89);
   });
 });
+
+describe("custo que sobra depois de venda e baixa", () => {
+  const sale: CattleSale = { id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 3, arrobas: 45, amount: 15000, created_at: "2026-10-01T10:00:00Z" };
+  const loss: CattleLoss = { id: "b1", lot_id: "L1", date: "2026-10-20", head_count: 1, created_at: "2026-10-20T10:00:00Z" };
+  it("venda de 3 fica fixa (R$ 4.200) e as 6 vivas carregam R$ 25.200 (R$ 4.200 por cabeça)", () => {
+    const s = summarizeLot(lot, costs, [sale], "2026-11-11", [loss]);
+    expect(s.result).toBe(4200);
+    expect(s.headsLeft).toBe(6);
+    expect(s.investedLeft).toBe(25200);
+    expect(s.costPerHead).toBe(4200);
+    expect(summarizeFarm([lot], costs, [sale], "2026-11-11", [loss]).investedInActive).toBe(25200);
+  });
+  it("vender as 6 por R$ 30.000 fecha o lote em R$ 9.000", () => {
+    const sale2: CattleSale = { id: "s2", lot_id: "L1", date: "2026-11-01", head_count: 6, arrobas: 90, amount: 30000, created_at: "2026-11-01T10:00:00Z" };
+    expect(summarizeLot(lot, costs, [sale, sale2], "2026-11-11", [loss]).result).toBe(9000);
+  });
+  it("texto do Consultor: prejuízo sem 'R$ -' e retorno x margem separados", () => {
+    const all: CattleLoss[] = [{ id: "b9", lot_id: "L1", date: "2026-08-01", head_count: 10 }];
+    expect(cattleSummaryText([lot], costs, [], all, "2026-11-11").includes("prejuízo de R$ 36.000,00")).toBe(true);
+    const t = cattleSummaryText([lot], costs, [{ ...sale, head_count: 10, arrobas: 150, amount: 45000 }], [], "2026-11-11");
+    expect(t.includes("margem 20% sobre a venda")).toBe(true);
+    expect(t.includes("retorno 25% sobre o investido")).toBe(true);
+  });
+});
