@@ -112,3 +112,18 @@ describe("ruído de reconhecimento", () => {
     expect(cleanDescription("São 1200 geral")).toBe("");
   });
 });
+
+describe("nomes de talhão com hífen, espaço ou número falado", () => {
+  const fs = [{ id: "ra", name: "R-A" }, { id: "rb", name: "R-B" }, { id: "t1", name: "Talhão 1" }];
+  it("R-A, R A e 'r a' são o mesmo talhão", () => {
+    expect(parseSpokenCost("diesel 450 reais R-A", fs, now).target).toBe("ra");
+    expect(parseSpokenCost("diesel 450 reais r a", fs, now).target).toBe("ra");
+    expect(parseSpokenCost("diesel 450 reais talhão R B", fs, now).target).toBe("rb");
+  });
+  it("talhão um = Talhão 1", () => {
+    expect(parseSpokenCost("adubo 300 talhão um", fs, now).target).toBe("t1");
+  });
+  it("data com barra não é afetada", () => {
+    expect(parseSpokenCost("diesel 450 talhão 1 dia 05/11", fs, now).date).toBe("2026-11-05");
+  });
+});

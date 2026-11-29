@@ -10,15 +10,15 @@ function write(key: string, value: string) {
 }
 
 /** Devolve o último destino só se ele ainda existir ("all" ou um talhão atual). */
-export function lastTarget(validFieldIds: string[]): string | null {
+export function lastTarget(validFieldIds: string[], otherValid: string[] = ["all"]): string | null {
   const v = read(KEY_TARGET);
-  return v && (v === "all" || validFieldIds.includes(v)) ? v : null;
+  return v && (otherValid.includes(v) || validFieldIds.includes(v)) ? v : null;
 }
 export function lastCategory(validCategories: readonly string[]): string | null {
   const v = read(KEY_CATEGORY);
   return v && validCategories.includes(v) ? v : null;
 }
 export function rememberLast(target: string, category: string) {
-  if (target === "all" || /^[0-9a-f-]{36}$/i.test(target)) write(KEY_TARGET, target);
+  if (target === "all" || /^(crop|farm):/.test(target) || /^[0-9a-f-]{36}$/i.test(target)) write(KEY_TARGET, target);
   if (category) write(KEY_CATEGORY, category);
 }

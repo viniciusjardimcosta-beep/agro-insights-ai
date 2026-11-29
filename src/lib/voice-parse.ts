@@ -170,12 +170,19 @@ export function parseSpokenCost(input: string, fields: SpokenField[], now: Date 
 
   // Talhão: nome exato (maior primeiro) ou "talhão N", ou "todos".
   let target: string | null = null;
+  // Nome do talhão sem hífen/ponto ("R-A" = "R A" = "RA"): compara por palavras, com espaço opcional entre elas.
+  const flat = (x: string) => norm(x).replace(/[-_./]+/g, " ").replace(/\s+/g, " ").trim();
+  t = t.replace(/(?<=[a-z])[-_/](?=[a-z])/g, " ").replace(/\s+/g, " ");
   const sorted = [...fields].sort((a, b) => b.name.length - a.name.length);
   for (const f of sorted) {
-    const n = norm(f.name);
-    if (n && new RegExp(`(^| )${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`).test(t)) {
+    const n = flat(f.name);
+    if (!n) continue;
+    const pat = n.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(" ?");
+    const re = new RegExp(`(^| )${pat}( |$)`);
+    const hit = re.exec(t);
+    if (hit) {
       target = f.id;
-      t = t.replace(n, " ").replace(/\s+/g, " ");
+      t = t.replace(re, " ").replace(/\s+/g, " ");
       break;
     }
   }
@@ -184,7 +191,7 @@ export function parseSpokenCost(input: string, fields: SpokenField[], now: Date 
     const m = /\b(?:ta[lr][hi]a?o(?:es|s)?|talhado|talhau|tailao|gleba|lote) (\w+)/.exec(t);
     if (m) {
       const num = m[1] in UNITS ? String(UNITS[m[1]]) : m[1];
-      const hit = fields.find((f) => norm(f.name).split(" ").pop() === num);
+      const hit = fields.find((f) => flat(f.name).split(" ").pop() === num);
       if (hit) { target = hit.id; t = t.replace(m[0], " ").replace(/\s+/g, " "); }
       else { issues.push(`Não achei o talhão "${m[1]}"`); t = t.replace(m[0], " ").replace(/\s+/g, " "); }
     }

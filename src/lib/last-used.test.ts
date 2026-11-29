@@ -30,7 +30,14 @@ describe("last-used", () => {
   });
   it("não grava valores estranhos como talhão", () => {
     rememberLast(ID2, "Diesel");
-    rememberLast("crop:Soja", "Diesel");
+    rememberLast("lixo", "Diesel");
     expect(lastTarget([ID2])).toBe(ID2);
+  });
+  it("lembra 'todos de uma cultura' e 'todos de uma fazenda' só se ainda existirem", () => {
+    rememberLast("crop:Soja", "Diesel");
+    expect(lastTarget([ID2])).toBeNull();
+    expect(lastTarget([ID2], ["all", "crop:Soja"])).toBe("crop:Soja");
+    rememberLast("farm:abc", "Diesel");
+    expect(lastTarget([ID2], ["farm:abc"])).toBe("farm:abc");
   });
 });

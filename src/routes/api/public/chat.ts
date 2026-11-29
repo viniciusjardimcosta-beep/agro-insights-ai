@@ -25,6 +25,16 @@ function messageText(m: UIMessage): string {
 
 type Body = { messages?: unknown; threadId?: string; farmId?: string | null };
 
+/** "Custos por categoria: Fertilizantes R$ 12.600,00 (37%); ..." — ordenado do maior para o menor. */
+function costsByCategoryText(costs: { category: string; amount: number }[]): string {
+  const by = new Map<string, number>();
+  for (const c of costs) by.set(c.category, (by.get(c.category) ?? 0) + Number(c.amount || 0));
+  const total = [...by.values()].reduce((a, b) => a + b, 0);
+  if (total <= 0) return "Custos por categoria: nenhum custo lançado.";
+  const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([cat, v]) => `${cat} ${BRL.format(v)} (${Math.round((v / total) * 100)}%)`);
+  return `Custos por categoria (total ${BRL.format(total)}): ${rows.join("; ")}`;
+}
+
 export const Route = createFileRoute("/api/public/chat")({
   server: {
     handlers: {
@@ -197,6 +207,7 @@ export const Route = createFileRoute("/api/public/chat")({
           cropsWithoutPrice.length > 0
             ? `ATENÇÃO: sem preço cadastrado para: ${cropsWithoutPrice.join(", ")}. A receita e o lucro desses talhões aparecem como R$ 0 / negativos por falta de preço, não por resultado real. Avise o produtor e peça o cadastro do preço.`
             : "Todas as culturas têm preço cadastrado.",
+          costsByCategoryText(scopedCosts as { category: string; amount: number }[]),
           "Talhões:",
           ...farm.perField.map(
             (f) =>
@@ -227,6 +238,10 @@ Liste 2–4 oportunidades concretas (ex.: talhão X é o mais rentável — repl
 
 ### ✅ Recomendações
 Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: "Renegociar fertilizante do talhão X — representa 38% do custo", "Aumentar área de milho safrinha em 50 ha", "Cadastrar preço atual da soja para refinar a projeção"). Use verbos no infinitivo. Nada genérico.
+
+## Custos por categoria
+- Se a pergunta for sobre CATEGORIA de custo (ex.: "em que categoria gasto mais?", "quanto gasto com adubo?"), responda POR CATEGORIA usando a linha "Custos por categoria" (ex.: "Fertilizantes R$ 12.600,00, 37% dos custos"), nunca por talhão.
+- Valores negativos: escreva "prejuízo de R$ 4.000,00" ou "-R$ 4.000,00". NUNCA escreva "R$ -4.000,00".
 
 ## Regras de recomendação (OBRIGATÓRIAS)
 
