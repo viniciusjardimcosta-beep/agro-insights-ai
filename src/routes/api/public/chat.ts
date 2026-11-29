@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createAiModel } from "@/lib/ai-model.server";
 import { cattleSummaryText } from "@/lib/cattle";
-import { aggregateFarm, BRL, NUM, cropsMissingPrice, latestPriceByCrop } from "@/lib/calc";
+import { aggregateFarm, BRL, NUM, cropsMissingPrice, excludedReason, hasRevenueFields, latestPriceByCrop } from "@/lib/calc";
 import {
   AI_TIMEOUT_MESSAGE,
   CHAT_LIMITS,
@@ -205,13 +205,14 @@ export const Route = createFileRoute("/api/public/chat")({
           `Total (só talhões com preço e produtividade${farm.excluded.length ? `; FORA do cálculo: ${farm.excluded.map((f) => f.field.name).join(", ")}, custos ${BRL.format(farm.excludedCost)}` : ""}): área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita estimada ${BRL.format(farm.totalRevenue)} | lucro estimado ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
           `Preços atuais por saca: ${Object.entries(priceByCrop).map(([c, p]) => `${c} ${BRL.format(p)}`).join(", ") || "sem preços cadastrados"}`,
           cropsWithoutPrice.length > 0
-            ? `ATENÇÃO: sem preço cadastrado para: ${cropsWithoutPrice.join(", ")}. A receita e o lucro desses talhões aparecem como R$ 0 / negativos por falta de preço, não por resultado real. Avise o produtor e peça o cadastro do preço.`
+            ? `ATENÇÃO: sem preço cadastrado para: ${cropsWithoutPrice.join(", ")}. Esses talhões ficam FORA do cálculo de receita e lucro (não são prejuízo). Avise o produtor e peça o cadastro do preço.`
             : "Todas as culturas têm preço cadastrado.",
           costsByCategoryText(scopedCosts as { category: string; amount: number }[]),
           "Talhões:",
-          ...farm.perField.map(
-            (f) =>
-              `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): yield ${NUM.format(f.yieldBag)} sc/ha, custo ${BRL.format(f.totalCost)} (${BRL.format(f.costPerHa)}/ha), receita estimada ${BRL.format(f.revenue)}, lucro ${BRL.format(f.profit)} (${BRL.format(f.profitPerHa)}/ha), ponto de equilíbrio ${NUM.format(f.breakevenBagPerHa)} sc/ha`,
+          ...farm.perField.map((f) =>
+            !hasRevenueFields(f)
+              ? `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): FORA DO CÁLCULO (${excludedReason(f)}) — custos ${BRL.format(f.totalCost)}; receita e lucro não calculados. NÃO é prejuízo.`
+              : `- ${f.field.name} (${f.field.crop}, ${NUM.format(f.area)} ha): yield ${NUM.format(f.yieldBag)} sc/ha, custo ${BRL.format(f.totalCost)} (${BRL.format(f.costPerHa)}/ha), receita estimada ${BRL.format(f.revenue)}, lucro ${BRL.format(f.profit)} (${BRL.format(f.profitPerHa)}/ha), ponto de equilíbrio ${NUM.format(f.breakevenBagPerHa)} sc/ha`,
           ),
           cattleText,
         ].join("\n");
@@ -238,6 +239,9 @@ Liste 2–4 oportunidades concretas (ex.: talhão X é o mais rentável — repl
 
 ### ✅ Recomendações
 Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: "Renegociar fertilizante do talhão X — representa 38% do custo", "Aumentar área de milho safrinha em 50 ha", "Cadastrar preço atual da soja para refinar a projeção"). Use verbos no infinitivo. Nada genérico.
+
+## Talhões fora do cálculo
+- Talhão marcado "FORA DO CÁLCULO" (sem preço ou sem produtividade) NUNCA é prejuízo nem lucro: não some a área, a receita ou o lucro dele; diga "está fora do cálculo (sem produtividade) — custos R$ X" e peça para informar o que falta. Os totais da linha "Total" já excluem esses talhões: use-os como estão (são os mesmos do Dashboard).
 
 ## Custos por categoria
 - Se a pergunta for sobre CATEGORIA de custo (ex.: "em que categoria gasto mais?", "quanto gasto com adubo?"), responda POR CATEGORIA usando a linha "Custos por categoria" (ex.: "Fertilizantes R$ 12.600,00, 37% dos custos"), nunca por talhão.

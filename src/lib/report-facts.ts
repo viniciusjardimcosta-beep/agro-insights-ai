@@ -51,6 +51,8 @@ export type Facts = {
     profitSharePct: number | null;
   }[];
   cropPairDiffs: { best: string; worst: string; pct: number }[];
+  /** talhões fora do cálculo (sem preço ou sem produtividade): não entram em lucro, comparação nem 'resultado negativo' */
+  excluded: { name: string; reason: "sem preço" | "sem produtividade" | "sem preço e sem produtividade" }[];
 };
 
 const safeDiv = (a: number, b: number) => (b > 0 ? a / b : null);
@@ -76,8 +78,14 @@ export function buildFacts(
   const crops = new Map<string, Ent>();
   const ents: Ent[] = [];
   const fieldsOut: Facts["fields"] = [];
+  const excludedOut: Facts["excluded"] = [];
 
   for (const f of farm.perField.slice(0, 40)) {
+    if (!(f.price > 0 && f.yieldBag > 0)) {
+      addM(f.totalCost);
+      excludedOut.push({ name: f.field.name, reason: f.price > 0 ? "sem produtividade" : f.yieldBag > 0 ? "sem preço" : "sem preço e sem produtividade" });
+      continue;
+    }
     [f.totalCost, f.revenue, f.profit, f.costPerHa, f.profitPerHa, f.price].forEach(addM);
     const margin = safeDiv(f.profit, f.revenue);
     addP(margin == null ? null : margin * 100);
@@ -167,6 +175,7 @@ export function buildFacts(
     fields: fieldsOut,
     crops: cropsOut,
     cropPairDiffs,
+    excluded: excludedOut,
   };
 }
 
@@ -284,6 +293,11 @@ export function factualItems(facts: Facts): { risks: string[]; opportunities: st
 
   const negative = facts.fields.filter((f) => f.profit < 0).map((f) => f.name);
   if (negative.length) risks.push(`Resultado negativo em: ${negative.join(", ")}.`);
+  // Talhão sem preço/produtividade não é prejuízo: está fora do cálculo até a pessoa informar o que falta.
+  for (const reason of ["sem produtividade", "sem preço", "sem preço e sem produtividade"] as const) {
+    const names = facts.excluded.filter((e) => e.reason === reason).map((e) => e.name);
+    if (names.length) risks.push(`${cap(reason)}: ${names.join(", ")} — informe para calcular.`);
+  }
 
   const top = [...facts.crops]
     .filter((c) => c.profitSharePct != null)

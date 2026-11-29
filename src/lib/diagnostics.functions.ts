@@ -9,6 +9,7 @@ import {
 } from "@/lib/audit.server";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { createAiModel } from "@/lib/ai-model.server";
+import { farmFlags } from "@/lib/farms";
 import { aggregateFarm, BRL, excludedReason, NUM, latestPriceByCrop } from "@/lib/calc";
 import { buildFacts, factualItems, sanitizeItems } from "@/lib/report-facts";
 import {
@@ -271,7 +272,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
     );
 
     const [props, fields, costs, prices] = await Promise.all([
-      context.supabase.from("properties").select("name, city, state, total_area"),
+      context.supabase.from("properties").select("name, city, state, total_area, activity"),
       context.supabase.from("fields").select("*"),
       context.supabase.from("costs").select("field_id, category, amount, date, description"),
       context.supabase.from("prices").select("crop, price_per_bag, date"),
@@ -307,7 +308,7 @@ export const generateDiagnostic = createServerFn({ method: "POST" })
     }
 
     const summary = [
-      `Propriedades: ${(props.data ?? []).map((p) => `${p.name} (${p.city ?? "-"}/${p.state ?? "-"}, ${p.total_area} ha)`).join("; ") || "nenhuma"}`,
+      `Propriedades com lavoura (área de fazenda só de pecuária não conta como área de lavoura): ${(props.data ?? []).filter((p) => farmFlags((p as { activity?: unknown }).activity, { lavoura: true, pecuaria: true }).lavoura).map((p) => `${p.name} (${p.city ?? "-"}/${p.state ?? "-"}, ${p.total_area} ha)`).join("; ") || "nenhuma"}`,
       `Total (só talhões com preço e produtividade; os demais ficam fora): área ${NUM.format(farm.totalArea)} ha | custo ${BRL.format(farm.totalCost)} | receita ${BRL.format(farm.totalRevenue)} | lucro ${BRL.format(farm.totalProfit)} | lucro/ha ${BRL.format(farm.profitPerHa)}`,
       `Preços/saca: ${Object.entries(priceByCrop).map(([c, p]) => `${c} ${BRL.format(p)}`).join(", ") || "sem preços"}`,
       "Talhões:",
