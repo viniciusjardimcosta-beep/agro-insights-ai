@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { aggregateFarm, BRL } from "@/lib/calc";
 import { getFarmSnapshot } from "@/lib/data.functions";
 import { useFarm } from "@/lib/farm-selection";
-import { diagnosticFreshness } from "@/lib/diagnostic-freshness";
+import { describeChange, diagnosticFreshness } from "@/lib/diagnostic-freshness";
 import { ptPercentDecimals } from "@/lib/format-pt";
 import {
   deleteDiagnostic,
@@ -173,7 +173,7 @@ function DiagnosticoPage() {
               })}
               . Seus dados mudaram desde então (
               {freshness.changes
-                .map((c) => `${c.label.toLowerCase()}: ${BRL.format(c.saved)} → ${BRL.format(c.live)}`)
+                .map((c) => describeChange(c, BRL.format))
                 .join("; ")}
               ). A nota e a análise abaixo usam os valores antigos. Gere um novo diagnóstico para atualizar.
             </p>
@@ -498,6 +498,7 @@ function Evolution({
       return { key: "be_confort", display: "Ponto de equilíbrio confortável em todos os talhões" };
     if (label.startsWith("Todos os talhões lucrativos"))
       return { key: "all_profit", display: "Todos os talhões lucrativos" };
+    if (label.startsWith("Falta de produtividade")) return { key: "missing_yield", display: "Falta de produtividade cadastrada" };
     if (label.startsWith("Falta de preço")) return { key: "missing_price", display: "Falta de preço cadastrado" };
     if (label.startsWith("Falta de custo")) return { key: "missing_cost", display: "Falta de custo cadastrado" };
     return { key: `outro:${label}`, display: label };
@@ -506,7 +507,7 @@ function Evolution({
   // Extract a human-readable value from a label (first percent or "X sc/ha")
   function extractValue(label: string): string | null {
     const pctMatch = label.match(/(-?\d+[.,]?\d*)\s*%/);
-    if (pctMatch) return `${pctMatch[1].replace(",", ".")}%`;
+    if (pctMatch) return `${pctMatch[1].replace(".", ",")}%`;
     return null;
   }
 

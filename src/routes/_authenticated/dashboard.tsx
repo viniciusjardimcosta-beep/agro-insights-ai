@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Activity, AlertTriangle, Banknote, BarChart3, Coins, Database, MapPinned, Sparkles, Sprout, TrendingUp } from "lucide-react";
@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFarmSnapshot } from "@/lib/data.functions";
-import { latestDiagnostic } from "@/lib/diagnostics.functions";
+import { generateDiagnostic, latestDiagnostic } from "@/lib/diagnostics.functions";
 import { seedDemoData } from "@/lib/demo.functions";
 import { aggregateFarm, BRL, cropsMissingPrice, excludedReason, NUM } from "@/lib/calc";
 import { ExecutiveReportButton } from "@/components/executive-report-button";
@@ -51,6 +51,23 @@ function Dashboard() {
   const qc = useQueryClient();
   const seed = useServerFn(seedDemoData);
   const [seeding, setSeeding] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const genDiag = useServerFn(generateDiagnostic);
+  const navigate = useNavigate();
+  async function generateNow() {
+    setGenerating(true);
+    try {
+      await genDiag();
+      await qc.invalidateQueries({ queryKey: ["diagnostics"] });
+      await qc.invalidateQueries({ queryKey: ["latest-diagnostic"] });
+      toast.success("Diagnóstico gerado!");
+      await navigate({ to: "/diagnostico" });
+    } catch (e) {
+      toast.error("Não foi possível gerar o diagnóstico", { description: (e as Error).message });
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   // Quem só cria gado vê o resumo do rebanho, não os números de lavoura.
   if (!farmSel.flags.lavoura) return <RanchHome />;
@@ -71,10 +88,11 @@ function Dashboard() {
   // O diagnóstico é da conta toda: compara com os totais de todas as fazendas, não só da que está escolhida.
   const accountFarm = aggregateFarm(snapshot.fields as never, snapshot.costs as never, snapshot.prices as never);
   const diagStale = latestDiag
-    ? diagnosticFreshness((latestDiag as { report?: { finance?: { revenue?: unknown; costs?: unknown } } }).report?.finance, {
+    ? diagnosticFreshness((latestDiag as { report?: { finance?: { revenue?: unknown; costs?: unknown; signature?: unknown } } }).report?.finance, {
         totalRevenue: accountFarm.totalRevenue,
         totalCost: accountFarm.totalCost,
         costShown: accountFarm.costShown,
+        signature: accountFarm.signature,
       }).stale
     : false;
 
@@ -195,12 +213,19 @@ function Dashboard() {
             <Activity className="h-4 w-4 text-primary" />
             Saúde Financeira
           </CardTitle>
-          <Button asChild size="sm" variant={latestDiag && !diagStale ? "outline" : "default"}>
-            <Link to="/diagnostico">
+          {latestDiag && !diagStale ? (
+            <Button asChild size="sm" variant="outline" className="min-h-11">
+              <Link to="/diagnostico">
+                <Sparkles className="mr-1 h-3 w-3" />
+                Ver diagnóstico
+              </Link>
+            </Button>
+          ) : (
+            <Button size="sm" className="min-h-11" onClick={generateNow} disabled={generating}>
               <Sparkles className="mr-1 h-3 w-3" />
-              {latestDiag ? (diagStale ? "Gerar novo diagnóstico" : "Ver diagnóstico") : "Gerar diagnóstico"}
-            </Link>
-          </Button>
+              {generating ? "Gerando…" : latestDiag ? "Gerar novo diagnóstico" : "Gerar diagnóstico"}
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {latestDiag && diagStale ? (

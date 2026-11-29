@@ -300,7 +300,7 @@ export function factualItems(facts: Facts): { risks: string[]; opportunities: st
   }
 
   const lowMargin = facts.fields.filter((f) => f.margin != null).sort((a, b) => (a.margin ?? 0) - (b.margin ?? 0))[0];
-  if (facts.fields.length > 1 && lowMargin && lowMargin.margin != null)
+  if (facts.fields.filter((f) => f.margin != null).length > 1 && lowMargin && lowMargin.margin != null)
     risks.push(`${lowMargin.name} tem a menor margem líquida da fazenda: ${fmt(lowMargin.margin, 1)}%.`);
 
   const d = facts.cropPairDiffs[0];

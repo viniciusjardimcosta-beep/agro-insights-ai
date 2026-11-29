@@ -61,3 +61,15 @@ describe("formatDateBR", () => {
     expect(formatDateBR("ontem")).toBe("ontem");
   });
 });
+
+describe("talhões, preços e produtividades", () => {
+  it("avisa quando a impressão digital muda mesmo com receita e custo iguais", () => {
+    const r = diagnosticFreshness({ revenue: 100, costs: 50, signature: "a:soja:10:160:60" }, { totalRevenue: 100, totalCost: 50, signature: "a:soja:10:160:60|b:soja:5:0:0" });
+    expect(r.stale).toBe(true);
+    expect(r.changes[0].note !== undefined).toBe(true);
+  });
+  it("não avisa quando é igual", () => {
+    const r = diagnosticFreshness({ revenue: 100, costs: 50, signature: "x" }, { totalRevenue: 100, totalCost: 50, signature: "x" });
+    expect(r.stale).toBe(false);
+  });
+});

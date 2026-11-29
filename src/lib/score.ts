@@ -274,14 +274,16 @@ export function computeScoreBreakdown(
   if (missingYield.length > 0 && !noRevenue)
     add(`Falta de produtividade cadastrada (${missingYield.map((f) => f.field.name).join(", ")})`, -15);
 
-  const missingCost = farm.perField.filter((f) => f.totalCost <= 0);
+  // Talhão fora do cálculo (sem preço/produtividade) já foi penalizado por isso; não pune de novo por falta de custo.
+  const missingCost = pf.filter((f) => f.totalCost <= 0);
   if (missingCost.length > 0)
     add(
       `Falta de custo cadastrado (${missingCost.map((f) => f.field.name).join(", ")})`,
       -15,
     );
 
-  if (pf.length > 0 && pf.length === farm.perField.length && pf.every((f) => f.profit > 0))
+  // Vale para os talhões com receita calculável (o que está sem preço/produtividade já tem a própria penalidade).
+  if (pf.length > 0 && pf.every((f) => f.profit > 0))
     add("Todos os talhões lucrativos", 5);
   const allBEUnder60 =
     pf.length > 0 &&

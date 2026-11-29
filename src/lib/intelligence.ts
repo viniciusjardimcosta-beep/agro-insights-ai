@@ -2,7 +2,7 @@
 // It NEVER computes new financial formulas or scores: it only reads the
 // existing farm aggregation (calc.ts), the existing score engine (score.ts),
 // saved diagnostics and saved simulated scenarios, and ranks what matters.
-import { aggregateFarm, BRL, NUM, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
+import { aggregateFarm, BRL, hasRevenueFields, NUM, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import {
   assessFields,
   fieldsMissingYield,
@@ -512,14 +512,15 @@ export function getPriorityAlerts(
       key: "missing_yield",
       severity: "medium",
       title: "Falta de produtividade cadastrada",
-      reason: "Sem a produtividade (sacas por hectare) a receita do talhão fica em zero e não dá para avaliar o lucro.",
+      reason: "Sem a produtividade (sacas por hectare) o talhão fica fora do cálculo até você informar a produtividade.",
       metric: missingYield.map((f) => f.field.name).join(", "),
       impact: "-15 pontos na nota",
       action: "Informe a produtividade estimada ou real desses talhões.",
       link: { label: "Atualizar talhões", to: "/talhoes" },
     });
   }
-  const missingCost = farm.perField.filter((f) => f.totalCost <= 0);
+  // Só talhões com receita calculável (os outros já têm a própria pendência).
+  const missingCost = farm.perField.filter((f) => hasRevenueFields(f) && f.totalCost <= 0);
   if (missingCost.length > 0) {
     alerts.push({
       key: "missing_cost",

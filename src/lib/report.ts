@@ -10,7 +10,7 @@ import type { DiagnosticReport } from "@/lib/diagnostics.functions";
 import type { SimulatedScenarioRow } from "@/lib/scenarios.functions";
 import { FEATURES, type SubscriptionAccess } from "@/lib/entitlements";
 import { assertEntitlement } from "@/lib/premium-guard";
-import { diagnosticFreshness } from "@/lib/diagnostic-freshness";
+import { describeChange, diagnosticFreshness } from "@/lib/diagnostic-freshness";
 import { ptPercentDecimals } from "@/lib/format-pt";
 
 export const REPORT_VERSION = "1.0";
@@ -211,7 +211,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
       const when = diag ? new Date(diag.created_at).toLocaleString("pt-BR") : "";
       const warnText =
         `Atenção: este diagnóstico foi gerado em ${when} com dados anteriores às alterações mais recentes ` +
-        `(${fresh.changes.map((c) => `${c.label.toLowerCase()}: ${BRL.format(c.saved)} para ${BRL.format(c.live)}`).join("; ")}). ` +
+        `(${fresh.changes.map((c) => describeChange(c, BRL.format, "para")).join("; ")}). ` +
         `A nota e a análise desta seção podem divergir do Resumo Executivo. Gere um novo diagnóstico antes de compartilhar.`;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
