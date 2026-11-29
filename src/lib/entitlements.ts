@@ -206,6 +206,26 @@ export function computeAccess(
   };
 }
 
+/**
+ * Conta de administração: acesso total, independente de assinatura ou teste.
+ * Quem decide que a conta é admin é o servidor (papel em `user_roles`), nunca o navegador.
+ */
+export function adminAccess(now: Date = new Date()): SubscriptionAccess {
+  return {
+    planCode: "admin",
+    status: SUBSCRIPTION_STATUS.ACTIVE,
+    effectiveStatus: SUBSCRIPTION_STATUS.ACTIVE,
+    accessLevel: "full",
+    isTrial: false,
+    trialEndsAt: null,
+    currentPeriodEndsAt: null,
+    cancelAtPeriodEnd: false,
+    trialDaysRemaining: 0,
+    features: ENTITLEMENT_MATRIX.full,
+    serverNow: now.toISOString(),
+  };
+}
+
 /** O acesso derivado permite usar a funcionalidade? */
 export function hasEntitlement(access: SubscriptionAccess, feature: Feature): boolean {
   return access.features.includes(feature);

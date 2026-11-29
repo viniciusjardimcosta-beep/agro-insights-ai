@@ -173,7 +173,9 @@ function SubscriptionSummaryCard() {
   const { access, isLoading } = useSubscription();
   const label = !access
     ? "Carregando…"
-    : access.isTrial
+    : access.planCode === "admin"
+      ? "Administrador — acesso total"
+      : access.isTrial
       ? `Teste gratuito — ${access.trialDaysRemaining === 1 ? "1 dia restante" : `${access.trialDaysRemaining} dias restantes`}`
       : access.accessLevel === "full"
         ? "Plano Pro — ativo"

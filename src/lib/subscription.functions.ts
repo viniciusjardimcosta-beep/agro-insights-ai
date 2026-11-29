@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { computeAccess, type SubscriptionAccess } from "@/lib/entitlements";
+import { adminAccess, computeAccess, type SubscriptionAccess } from "@/lib/entitlements";
 
 /**
  * Server functions da assinatura.
@@ -27,6 +27,8 @@ export const ensureMySubscription = createServerFn({ method: "POST" })
         metadata: { source: "app_entry" },
       });
     }
+    const { isCurrentUserAdmin } = await import("@/lib/subscription.server");
+    if (await isCurrentUserAdmin(context.supabase)) return adminAccess(new Date());
     const access = computeAccess(row, new Date());
     if (!created && row && access.effectiveStatus === "expired" && row.status === "trialing") {
       await recordAuditEvent(context.supabase, {
