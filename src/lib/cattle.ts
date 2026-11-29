@@ -265,8 +265,13 @@ export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: Cattl
   if (lots.length === 0) return "Pecuária: nenhum lote cadastrado.";
   const brl = (n: number) => `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const farm = summarizeFarm(lots, costs, sales, todayIso, losses);
+  const openWithSales = lots
+    .map((l) => ({ l, s: summarizeLot(l, costs, sales, todayIso, losses) }))
+    .filter((x) => x.s.headsLeft > 0 && x.s.result !== null)
+    .map((x) => `${x.l.name} ${x.s.result! < 0 ? `prejuízo de ${brl(Math.abs(x.s.result!))}` : brl(x.s.result!)}, ainda na fazenda`);
   const lines = [
     `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? `prejuízo de ${brl(Math.abs(farm.lotsResult))}` : brl(farm.lotsResult)}${farm.openSalesResult !== 0 ? `; vendas parciais de lotes abertos ${farm.openSalesResult < 0 ? `prejuízo de ${brl(Math.abs(farm.openSalesResult))}` : brl(farm.openSalesResult)}` : ""}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
+    ...(openWithSales.length ? [`Vendas parciais de lotes abertos (NÃO entram no resultado dos encerrados; cite à parte quando falar dos lotes encerrados): ${openWithSales.join("; ")}.`] : []),
     "Lotes:",
   ];
   for (const lot of lots) {
