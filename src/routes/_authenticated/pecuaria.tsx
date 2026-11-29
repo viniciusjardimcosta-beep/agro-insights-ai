@@ -245,6 +245,8 @@ function Page() {
               const lotCosts = costs.filter((c) => c.lot_id === lot.id);
               const lotSales = sales.filter((x) => x.lot_id === lot.id);
               const lotLosses = losses.filter((x) => x.lot_id === lot.id);
+              // Todas as cabeças morreram e nenhuma foi vendida: lote encerrado por perda total, não "Vendido".
+              const totalLoss = s.headsLost >= lot.head_count && s.headsSold === 0;
               return (
                 <Card key={lot.id}>
                   <CardContent className="space-y-3 p-4">
@@ -255,7 +257,7 @@ function Page() {
                           <Badge variant="outline">{PHASE_LABEL[lot.phase] ?? lot.phase}</Badge>
                           {lot.born_here && <Badge variant="outline">Nascido aqui{lot.sire_name ? ` · Pai: ${lot.sire_name}` : ""}</Badge>}
                           {lot.sex && <Badge variant="outline">{SEX_LABEL[lot.sex]}{ageMonthsNow(lot, today) !== null ? ` · ${ageMonthsNow(lot, today)} ${ageMonthsNow(lot, today) === 1 ? "mês" : "meses"}` : ""}</Badge>}
-                          <Badge variant={s.fullySold ? "secondary" : "default"}>{s.fullySold ? "Vendido" : "Na fazenda"}</Badge>
+                          <Badge variant={s.fullySold ? "secondary" : "default"}>{totalLoss ? "Encerrado (perda total)" : s.fullySold ? "Vendido" : "Na fazenda"}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
                           {s.headsSold > 0 || s.headsLost > 0 ? `${headsLabel(s.headsLeft)} agora (entraram ${lot.head_count}${s.headsSold > 0 ? `, ${s.headsSold} vendida${s.headsSold > 1 ? "s" : ""}` : ""}${s.headsLost > 0 ? `, ${s.headsLost} baixa${s.headsLost > 1 ? "s" : ""}` : ""})` : headsLabel(lot.head_count)} · entrada {fmtDate(lot.entry_date)}
@@ -263,8 +265,8 @@ function Page() {
                         </p>
                       </div>
                       <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" aria-label="Editar lote" onClick={() => { setEditing(lot); setLotOpen(true); }}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" aria-label="Excluir lote" onClick={() => {
+                        <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Editar lote" onClick={() => { setEditing(lot); setLotOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Excluir lote" onClick={() => {
                           if (confirm(`Excluir o lote "${lot.name}" com todos os custos e vendas dele? Isso não pode ser desfeito.`)) run(() => delLot({ data: { id: lot.id } }), "Lote excluído");
                         }}><Trash2 className="h-4 w-4" /></Button>
                       </div>
@@ -272,14 +274,14 @@ function Page() {
 
                     <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                       <Line label="Investido (compra + custos)" value={BRL.format(s.invested)} />
-                      <Line label="Custo por cabeça" value={BRL.format(s.costPerHead)} />
+                      {!totalLoss && <Line label="Custo por cabeça" value={BRL.format(s.costPerHead)} />}
                       {s.headsSold > 0 && <Line label={`Vendido (${s.headsSold} cab.)`} value={BRL.format(s.soldAmount)} />}
                       {s.pricePerArroba !== null && <Line label="Preço médio da arroba" value={BRL.format(s.pricePerArroba)} />}
                       {s.costPerArroba !== null && <Line label="Custo por arroba vendida" value={BRL.format(s.costPerArroba)} />}
                       {s.result !== null && (
                         <Line
-                          label={s.fullySold ? "Resultado do lote" : "Resultado das cabeças vendidas"}
-                          value={`${BRL.format(s.result)}${s.returnPct !== null ? ` · ${s.returnPct >= 0 ? "+" : "−"}${NUM.format(Math.abs(s.returnPct))}% sobre o investido` : ""}`}
+                          label={totalLoss ? "Prejuízo do lote" : s.fullySold ? "Resultado do lote" : "Resultado das cabeças vendidas"}
+                          value={`${BRL.format(s.result)}${s.marginPct !== null ? ` · margem ${NUM.format(s.marginPct)}%` : ""}${s.returnPct !== null ? ` · ${s.returnPct >= 0 ? "+" : "−"}${NUM.format(Math.abs(s.returnPct))}% sobre o investido` : ""}`}
                           tone={s.result}
                         />
                       )}
