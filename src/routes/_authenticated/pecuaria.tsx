@@ -164,7 +164,7 @@ function Page() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Na fazenda agora" value={headsLabel(farm.activeHeads)} hint={`${BRL.format(farm.investedInActive)} investidos nelas`} />
             <Stat label="Vendido" value={BRL.format(farm.soldAmount)} />
-            <Stat label="Resultado dos lotes encerrados" value={BRL.format(farm.lotsResult)} tone={farm.lotsResult} />
+            <Stat label="Resultado dos lotes encerrados" value={farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult)} tone={farm.lotsResult} hint={farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : undefined} />
             <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? "São da conta toda (cerca, trator…), não de uma fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
           </div>
 

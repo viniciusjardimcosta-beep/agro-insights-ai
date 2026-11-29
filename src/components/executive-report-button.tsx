@@ -12,6 +12,8 @@ import { generateExecutiveReport } from "@/lib/report";
 import { getMySubscription } from "@/lib/subscription.functions";
 import { FEATURES } from "@/lib/entitlements";
 import { assertEntitlement } from "@/lib/premium-guard";
+import { useFarm } from "@/lib/farm-selection";
+import { snapshotOfFarm } from "@/lib/farms";
 import { aggregateFarm, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import { diagnosticFreshness } from "@/lib/diagnostic-freshness";
 import { logClientAuditEvent } from "@/lib/audit.functions";
@@ -26,6 +28,7 @@ type Props = {
 
 export function ExecutiveReportButton({ size = "default", variant = "outline", className }: Props) {
   const qc = useQueryClient();
+  const farmSel = useFarm();
   const getSnapshot = useServerFn(getFarmSnapshot);
   const getLatest = useServerFn(latestDiagnostic);
   const getScenarios = useServerFn(listScenarios);
@@ -58,12 +61,15 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
         supabase.auth.getUser(),
       ]);
 
-      const snap = snapshot as {
-        properties: { name?: string; city?: string; state?: string; total_area?: number }[];
+      type Snap = {
+        properties: { id?: string; name?: string; city?: string; state?: string; total_area?: number }[];
         fields: FieldRow[];
         costs: CostRow[];
         prices: PriceRow[];
       };
+      // Só a fazenda escolhida no topo (ou todas, quando "Todas as fazendas").
+      const snap = snapshotOfFarm(snapshot as unknown as Snap & { fields: (FieldRow & { property_id?: string | null })[] }, farmSel.selected?.id ?? null) as Snap;
+      const allFarms = !farmSel.selected && (snap.properties?.length ?? 0) > 1;
 
       if (!snap.fields || snap.fields.length === 0) {
         toast.error("Cadastre talhões, custos e preços antes de gerar o relatório.");
@@ -102,6 +108,7 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
         latestDiagnostic: (latest as never) ?? null,
         scenarios: (scenarios as SimulatedScenarioRow[]) ?? [],
         producerName,
+        allFarms,
         access,
       });
       void logClientAuditEvent({

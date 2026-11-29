@@ -5,7 +5,7 @@
 // upstream.
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { BRL, NUM, aggregateFarm, excludedReason, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
+import { BRL, NUM, aggregateFarm, excludedReason, hasRevenueFields, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import type { DiagnosticReport } from "@/lib/diagnostics.functions";
 import type { SimulatedScenarioRow } from "@/lib/scenarios.functions";
 import { FEATURES, type SubscriptionAccess } from "@/lib/entitlements";
@@ -37,6 +37,8 @@ export type ExecutiveReportInput = {
   latestDiagnostic?: DiagnosticRow | null;
   scenarios?: SimulatedScenarioRow[];
   producerName?: string | null;
+  /** true quando o relatório cobre todas as fazendas (sem uma fazenda escolhida e com mais de uma cadastrada) */
+  allFarms?: boolean;
   /**
    * Estado da assinatura vindo do servidor. Obrigatório: qualquer chamada
    * programática deste gerador passa pelo mesmo guard comercial do botão.
@@ -96,9 +98,10 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   const margin = 40;
 
   const property = input.properties[0] ?? {};
-  const propertyName = property.name || "Propriedade sem nome";
-  const propertyLoc =
-    [property.city, property.state].filter(Boolean).join(" / ") || "-";
+  const propertyName = input.allFarms ? "Todas as fazendas" : property.name || "Propriedade sem nome";
+  const propertyLoc = input.allFarms
+    ? `${input.properties.length} fazendas`
+    : [property.city, property.state].filter(Boolean).join(" / ") || "-";
   const producer = (input.producerName ?? "").trim() || "Não informado";
   const now = new Date();
   const dateLabel = now.toLocaleDateString("pt-BR");
@@ -175,12 +178,25 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     ["Lucro por hectare", BRL.format(farm.profitPerHa)],
     ["Área cultivada", `${NUM.format(farm.totalArea)} ha`],
     ...(farm.hasRevenue && farm.excluded.length > 0
-      ? [["Fora do cálculo", `${farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos ${BRL.format(farm.excludedCost)}`]]
+      ? [["Fora do cálculo", `${farm.excluded.length} ${farm.excluded.length === 1 ? "talhão" : "talhões"} · ${BRL.format(farm.excludedCost)}`]]
       : []),
     ["Número de talhões", String(input.fields.length)],
   ];
   if (topCrop && topCrop !== "-") summary.push(["Maior cultura (receita)", topCrop]);
   y = drawKpiGrid(doc, summary, margin, y, pageW - margin * 2);
+  // Talhões fora do cálculo (sem preço ou sem produtividade): lista completa, com quebra de linha, abaixo dos cartões.
+  const outsideText =
+    farm.hasRevenue && farm.excluded.length > 0
+      ? `Fora do cálculo: ${farm.excluded.map((f) => `${f.field.name} (${excludedReason(f)})`).join(", ")} — custos ${BRL.format(farm.excludedCost)}. Informe o que falta para entrarem nos números.`
+      : "";
+  if (outsideText) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    const ol = doc.splitTextToSize(outsideText, pageW - margin * 2) as string[];
+    ol.forEach((l, i) => doc.text(l, margin, y + i * 12));
+    y += ol.length * 12 + 4;
+  }
 
   y += 12;
   const notes: string[] = [];
@@ -324,10 +340,22 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   // Página — Indicadores Visuais (gráficos vetoriais)
   y = newContentPage();
   y = drawH1(doc, "Indicadores Visuais", margin, y);
+  if (outsideText) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    const il = doc.splitTextToSize(`Os gráficos abaixo não incluem os talhões fora do cálculo. ${outsideText}`, pageW - margin * 2) as string[];
+    il.forEach((l, i) => doc.text(l, margin, y + i * 12));
+    y += il.length * 12 + 8;
+  }
 
   // Cost by category
   const costByCat: Record<string, number> = {};
+  // Mesma regra do resumo: só talhões dentro do cálculo (se nenhum tem receita, todos).
+  const outsideIds = new Set(farm.hasRevenue ? farm.excluded.map((f) => f.field.id) : []);
+  const ranked = farm.hasRevenue ? farm.perField.filter(hasRevenueFields) : [];
   for (const c of input.costs) {
+    if (outsideIds.has(c.field_id)) continue;
     costByCat[c.category] = (costByCat[c.category] ?? 0) + Number(c.amount || 0);
   }
   const costCatEntries = Object.entries(costByCat).sort((a, b) => b[1] - a[1]);
@@ -394,14 +422,14 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
 
   drawFieldChart(
     "Lucro por talhão (R$)",
-    farm.perField.map((f) => ({ label: f.field.name, value: f.profit })),
+    ranked.map((f) => ({ label: f.field.name, value: f.profit })),
     PRIMARY,
     (v) => BRL.format(v),
     "Lucro por talhão indisponível: os dados financeiros ainda não estão completos.",
   );
   drawFieldChart(
     "Margem por talhão (%)",
-    farm.perField.map((f) => ({
+    ranked.map((f) => ({
       label: f.field.name,
       value: f.revenue > 0 ? (f.profit / f.revenue) * 100 : 0,
     })),
@@ -411,7 +439,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   );
   drawFieldChart(
     "Rentabilidade — Lucro por hectare (R$/ha)",
-    farm.perField.map((f) => ({ label: f.field.name, value: f.profitPerHa })),
+    ranked.map((f) => ({ label: f.field.name, value: f.profitPerHa })),
     PRIMARY,
     (v) => BRL.format(v),
     "Rentabilidade por hectare indisponível para os dados atuais.",
@@ -965,7 +993,7 @@ function derivePriorities(
 
   const m = report?.metrics;
   const margin = m?.margin ?? (farm.totalRevenue > 0 ? (farm.totalProfit / farm.totalRevenue) * 100 : 0);
-  const negativeFields = m?.negativeFieldsCount ?? farm.perField.filter((f) => f.profit < 0).length;
+  const negativeFields = m?.negativeFieldsCount ?? farm.perField.filter((f) => hasRevenueFields(f) && f.profit < 0).length;
   const depPct = m?.depPct ?? 0;
 
   if (negativeFields > 0) {

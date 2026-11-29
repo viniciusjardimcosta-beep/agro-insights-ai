@@ -144,20 +144,22 @@ export type FarmSummary = {
   activeHeads: number;
   investedInActive: number; // parte do investido nas cabeças que ainda estão na fazenda
   soldAmount: number;
-  lotsResult: number; // soma dos resultados dos lotes com venda
+  lotsResult: number; // soma dos resultados dos lotes ENCERRADOS (sem cabeças na fazenda)
+  openSalesResult: number; // resultado das vendas parciais de lotes ainda abertos
   generalCosts: number; // custos sem lote
   resultAfterGeneral: number;
 };
 
 export function summarizeFarm(lots: Lot[], costs: CattleCost[], sales: CattleSale[], todayIso: string, losses: CattleLoss[] = []): FarmSummary {
-  let activeHeads = 0, investedInActive = 0, soldAmount = 0, lotsResult = 0;
+  let activeHeads = 0, investedInActive = 0, soldAmount = 0, lotsResult = 0, openSalesResult = 0;
   for (const lot of lots) {
     const s = summarizeLot(lot, costs, sales, todayIso, losses);
     const alive = lot.head_count - s.headsLost;
     activeHeads += s.headsLeft;
     investedInActive += s.investedLeft;
     soldAmount += s.soldAmount;
-    lotsResult += s.result ?? 0;
+    if (s.headsLeft > 0) openSalesResult += s.result ?? 0;
+    else lotsResult += s.result ?? 0;
   }
   const generalCosts = sum(costs.filter((c) => c.lot_id === null).map((c) => Number(c.amount)));
   return {
@@ -165,8 +167,9 @@ export function summarizeFarm(lots: Lot[], costs: CattleCost[], sales: CattleSal
     investedInActive: cents(investedInActive),
     soldAmount: cents(soldAmount),
     lotsResult: cents(lotsResult),
+    openSalesResult: cents(openSalesResult),
     generalCosts,
-    resultAfterGeneral: cents(lotsResult - generalCosts),
+    resultAfterGeneral: cents(lotsResult + openSalesResult - generalCosts),
   };
 }
 
@@ -263,7 +266,7 @@ export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: Cattl
   const brl = (n: number) => `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const farm = summarizeFarm(lots, costs, sales, todayIso, losses);
   const lines = [
-    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? "(prejuízo) " : ""}${brl(farm.lotsResult)}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
+    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? `prejuízo de ${brl(Math.abs(farm.lotsResult))}` : brl(farm.lotsResult)}${farm.openSalesResult !== 0 ? `; vendas parciais de lotes abertos ${farm.openSalesResult < 0 ? `prejuízo de ${brl(Math.abs(farm.openSalesResult))}` : brl(farm.openSalesResult)}` : ""}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
     "Lotes:",
   ];
   for (const lot of lots) {

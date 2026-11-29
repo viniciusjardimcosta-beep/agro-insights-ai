@@ -58,6 +58,13 @@ describe("summarizeFarm", () => {
     expect(f.resultAfterGeneral).toBe(7000);
     expect(f.activeHeads).toBe(0);
   });
+  it("venda parcial de lote aberto não entra no resultado dos lotes encerrados", () => {
+    const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 4, arrobas: 60, amount: 18000 }];
+    const f = summarizeFarm([lot], costs, sales, "2026-11-11");
+    expect(f.lotsResult).toBe(0);
+    expect(f.openSalesResult).toBe(3600);
+    expect(f.activeHeads).toBe(6);
+  });
   it("lote ativo conta o investido nas cabeças que ficaram", () => {
     const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 4, arrobas: 60, amount: 18000 }];
     const f = summarizeFarm([lot], costs, sales, "2026-11-11");
