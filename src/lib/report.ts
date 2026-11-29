@@ -382,7 +382,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   }
   const costCatEntries = Object.entries(costByCat).sort((a, b) => b[1] - a[1]);
 
-  const CHART_H = 170;
+  const CHART_H = 120; // 4 gráficos cabem juntos numa página A4
   const chartW = pageW - margin * 2;
   // Gráfico simples (categorias de custo) — poucas séries por natureza.
   const costSeries = costCatEntries.map(([k, v]) => ({ label: k, value: v }));
