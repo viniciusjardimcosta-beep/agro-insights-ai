@@ -15,7 +15,7 @@ import {
   addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteLot, listCattle, saveLot,
 } from "@/lib/cattle.functions";
 import {
-  CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, projectLot, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
+  CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, projectLot, totalSpent, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
   type CattleCost, type CattleLoss, type CattleSale, type Lot,
 } from "@/lib/cattle";
 import { parseMoney } from "@/lib/cost-import";
@@ -80,6 +80,7 @@ function Page() {
     farmSel.selected?.id ?? null,
   );
   const lotsWithoutFarm = farmSel.farms.length >= 2 && !farmSel.selected ? ((data?.lots ?? []) as Lot[]).filter((l) => !l.property_id).length : 0;
+  const spent = totalSpent(lots, costs);
   const generalNoFarm = farmSel.selected
     ? ((data?.costs ?? []) as (CattleCost & { property_id?: string | null })[]).filter((c) => c.lot_id === null && !c.property_id).reduce((a, c) => a + Number(c.amount), 0)
     : 0;
@@ -169,7 +170,8 @@ function Page() {
             <Stat label="Na fazenda agora" value={headsLabel(farm.activeHeads)} hint={`${BRL.format(farm.investedInActive)} investidos nelas`} />
             <Stat label="Vendido" value={BRL.format(farm.soldAmount)} />
             <Stat label="Resultado dos lotes encerrados" value={farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult)} tone={farm.lotsResult} hint={farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : undefined} />
-            <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? (farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : generalNoFarm > 0 ? "Os custos gerais antigos estão sem fazenda: veja em “Todas as fazendas”" : "Cerca, trator, roçada...") : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
+            <Stat label="Total que já saiu de dinheiro" value={BRL.format(spent.total)} hint="Compras + custos dos lotes + custos gerais" />
+            <Stat label="Custos que não são de lote" value={BRL.format(farm.generalCosts)} hint={farmSel.selected && generalNoFarm > 0 && farm.generalCosts === 0 ? "Os custos gerais antigos estão sem fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Cerca, trator… Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada... Os custos de cada lote ficam dentro do lote"} />
           </div>
 
           {activeLots.length > 0 && (
@@ -360,7 +362,7 @@ function Page() {
           {costs.some((c) => c.lot_id === null) && (
             <Card>
               <CardContent className="space-y-2 p-4">
-                <h2 className="font-semibold">Custos gerais da fazenda</h2>
+                <h2 className="font-semibold">Custos que não são de lote (cerca, trator, roçada…)</h2>
                 <ul className="space-y-1.5 text-sm">
                   {costs.filter((c) => c.lot_id === null).map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-2">
