@@ -85,6 +85,13 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
       };
       // Só a fazenda escolhida no topo (ou todas, quando "Todas as fazendas").
       const snap = snapshotOfFarm(snapshot as unknown as Snap & { fields: (FieldRow & { property_id?: string | null })[] }, farmSel.selected?.id ?? null) as Snap;
+      // Só cenários da MESMA fazenda do PDF (ou do conjunto, no PDF de "Todas"); nada de comparar uma fazenda com todas.
+      const props = (snapshot as unknown as Snap).properties ?? [];
+      const targetFarmId = farmSel.selected?.id ?? (props.length === 1 ? (props[0].id ?? null) : null);
+      const allScenarios = (scenarios as SimulatedScenarioRow[]) ?? [];
+      const scopedScenarios = allScenarios.filter((s) =>
+        targetFarmId ? s.property_id === targetFarmId || (s.property_id == null && props.length === 1) : s.property_id == null,
+      );
       const allFarms = !farmSel.selected && (snap.properties?.length ?? 0) > 1;
 
       if (!snap.fields || snap.fields.length === 0) {
@@ -123,7 +130,8 @@ export function ExecutiveReportButton({ size = "default", variant = "outline", c
         costs: snap.costs ?? [],
         prices: snap.prices ?? [],
         latestDiagnostic: (latest as never) ?? null,
-        scenarios: (scenarios as SimulatedScenarioRow[]) ?? [],
+        scenarios: scopedScenarios,
+        scenariosOtherScope: allScenarios.length - scopedScenarios.length,
         producerName,
         allFarms,
         scopedFarmName: farmSel.selected && (snapshot as { properties?: unknown[] }).properties && ((snapshot as { properties: unknown[] }).properties.length > 1) ? farmSel.selected.name : null,

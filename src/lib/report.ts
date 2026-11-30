@@ -36,6 +36,8 @@ export type ExecutiveReportInput = {
   prices: PriceRow[];
   latestDiagnostic?: DiagnosticRow | null;
   scenarios?: SimulatedScenarioRow[];
+  /** quantos cenários salvos existem mas são de outra fazenda (não entram na comparação) */
+  scenariosOtherScope?: number;
   producerName?: string | null;
   /** true quando o relatório cobre todas as fazendas (sem uma fazenda escolhida e com mais de uma cadastrada) */
   allFarms?: boolean;
@@ -206,7 +208,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
   y += 12;
   const notes: string[] = [];
   if (!report) notes.push("Diagnóstico financeiro ainda não gerado.");
-  if (!bestScenario) notes.push("Nenhum cenário salvo para comparação.");
+  if (!bestScenario) notes.push((input.scenariosOtherScope ?? 0) > 0 ? "Nenhum cenário salvo desta fazenda para comparação." : "Nenhum cenário salvo para comparação.");
   if (notes.length) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -488,7 +490,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
       ["Nota financeira", diag ? String(score) : "-", String(bestScore), diag ? fmtDeltaPoints(bestScore - score) : "-"],
     ];
 
-    const scoreIsBetter = diag ? bestScore > score : true;
+    const scoreIsBetter = diag ? bestScore >= score : true;
     doc.setFontSize(10);
     doc.setTextColor(...MUTED);
     doc.text(
@@ -499,6 +501,14 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
       y,
     );
     y += 16;
+
+    if (diag && bestScore === score) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(...MUTED);
+      doc.text("Este cenário melhora alguns indicadores financeiros e mantém a Nota de Saúde Financeira.", margin, y);
+      y += 16;
+    }
 
     if (!scoreIsBetter) {
       const warn = doc.splitTextToSize(

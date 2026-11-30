@@ -100,7 +100,8 @@ describe("exportação de dados do usuário", () => {
 
   it("nome do arquivo é estável e sem caracteres inválidos", () => {
     const name = exportFileName(new Date("2026-03-04T05:06:07.000Z"));
-    expect(name).toBe("agrointel-meus-dados-2026-03-04-05-06-07.json");
+    expect(name).toBe("agrointel-meus-dados-2026-03-04-02-06-07.json"); // 05:06 UTC = 02:06 em Brasília
+    expect(exportFileName(new Date("2026-11-30T00:52:41.000Z"))).toBe("agrointel-meus-dados-2026-11-29-21-52-41.json");
     expect(name).not.toMatch(/[:/\\]/);
   });
 });

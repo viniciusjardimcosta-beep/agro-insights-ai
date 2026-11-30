@@ -156,3 +156,11 @@ describe("talhão sem receita calculável fica fora dos totais", () => {
     expect(f.costShown).toBe(2000);
   });
 });
+
+describe("preço próprio do talhão (Simulador)", () => {
+  it("o preço de um talhão não muda o dos outros da mesma cultura", () => {
+    const f = (id: string, price?: number) => ({ id, name: id, area: 10, crop: "soja", estimated_yield: 60, real_yield: null, price_override: price });
+    const agg = aggregateFarm([f("a"), f("b", 180)], [], [{ crop: "soja", price_per_bag: 160, date: "2026-11-01" }]);
+    expect(agg.totalRevenue).toBe(10 * 60 * 160 + 10 * 60 * 180);
+  });
+});
