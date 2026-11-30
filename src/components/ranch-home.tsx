@@ -8,7 +8,7 @@ import { useFarm } from "@/lib/farm-selection";
 import { cattleOfFarm } from "@/lib/farms";
 import { BRL, NUM } from "@/lib/calc";
 import { listCattle } from "@/lib/cattle.functions";
-import { summarizeFarm, summarizeStock, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "@/lib/cattle";
+import { summarizeFarm, summarizeLot, summarizeStock, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "@/lib/cattle";
 
 const qCattle = queryOptions({ queryKey: ["cattle"], queryFn: () => listCattle() });
 
@@ -28,6 +28,17 @@ export function RanchHome() {
   const today = todayIso();
   const farm = useMemo(() => summarizeFarm(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
   const stock = useMemo(() => summarizeStock(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
+
+  // Por lote: o que foi pago na compra, os custos lançados nele e o total investido (sugestão de usuário).
+  const lotRows = useMemo(
+    () =>
+      lots
+        .map((l) => ({ lot: l, s: summarizeLot(l, costs, sales, today, losses) }))
+        .sort((a, b) => Number(a.s.fullySold) - Number(b.s.fullySold)),
+    [lots, costs, sales, today, losses],
+  );
+  const totalPurchase = lots.reduce((n, l) => n + Number(l.purchase_amount || 0), 0);
+  const totalLotCosts = lotRows.reduce((n, r) => n + r.s.lotCosts, 0);
 
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Carregando painel...</p>;
 
@@ -67,6 +78,34 @@ export function RanchHome() {
             </Card>
           ))}
         </div>
+      )}
+
+      {lots.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Lotes e custos</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <ul className="divide-y">
+              {lotRows.map(({ lot, s }) => (
+                <li key={lot.id} className="py-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium">{lot.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {s.headsLeft > 0 ? `${NUM.format(s.headsLeft)} ${s.headsLeft === 1 ? "cabeça" : "cabeças"} na fazenda` : s.fullySold ? "Encerrado" : "Sem cabeças"}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground">
+                    Compra {BRL.format(Number(lot.purchase_amount || 0))} + custos {BRL.format(s.lotCosts)} = <span className="font-semibold text-foreground">{BRL.format(s.invested)}</span> investidos
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-1 border-t pt-2">
+              <p className="flex justify-between"><span className="text-muted-foreground">Pago nos lotes (compra)</span><span className="font-medium">{BRL.format(totalPurchase)}</span></p>
+              <p className="flex justify-between"><span className="text-muted-foreground">Custos dos lotes</span><span className="font-medium">{BRL.format(totalLotCosts)}</span></p>
+              <p className="flex justify-between"><span className="text-muted-foreground">Custos gerais da fazenda</span><span className="font-medium">{BRL.format(farm.generalCosts)}</span></p>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {stock.detailed && (
