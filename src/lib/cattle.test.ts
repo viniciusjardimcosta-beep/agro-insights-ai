@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { projectLot } from "./cattle";
 import { ageBracket, cattleSummaryText, ageMonthsNow, avgArrobasPerHead, breakEvenPerArroba, daysBetween, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire, splitByHeads, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "./cattle";
 
 const lot: Lot = { id: "L1", name: "Lote 1", phase: "engorda", head_count: 10, entry_date: "2026-06-01", entry_avg_weight_kg: 300, purchase_amount: 30000, status: "ativo", notes: null };
@@ -290,5 +291,29 @@ describe("custo que sobra depois de venda e baixa", () => {
     const t = cattleSummaryText([lot], costs, [{ ...sale, head_count: 10, arrobas: 150, amount: 45000 }], [], "2026-11-11");
     expect(t.includes("margem 20% sobre a venda")).toBe(true);
     expect(t.includes("retorno 25% sobre o investido")).toBe(true);
+  });
+});
+
+describe("projectLot", () => {
+  it("lote aberto sem venda: estima o lucro com o preço informado", () => {
+    const s = summarizeLot(lot, costs, [], "2026-11-11"); // investido 36.000, 10 cab.
+    const p = projectLot(s, 18, 300)!; // 10 x 18 x 300 = 54.000
+    expect(p.revenue).toBe(54000);
+    expect(p.result).toBe(18000);
+    expect(p.perHead).toBe(1800);
+    expect(p.returnPct).toBe(50);
+  });
+  it("venda parcial: soma o que já vendeu; preço baixo dá prejuízo estimado", () => {
+    const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 4, arrobas: 72, amount: 20000 }];
+    const s = summarizeLot(lot, costs, sales, "2026-11-11");
+    const p = projectLot(s, 18, 200)!; // 6 x 18 x 200 = 21.600; 20.000 + 21.600 - 36.000 = 5.600
+    expect(p.result).toBe(5600);
+    const q = projectLot(s, 18, 100)!; // 10.800 + 20.000 - 36.000 = -5.200
+    expect(q.result).toBe(-5200);
+  });
+  it("sem cabeças na fazenda ou sem dados: null", () => {
+    const sales: CattleSale[] = [{ id: "s1", lot_id: "L1", date: "2026-10-01", head_count: 10, arrobas: 150, amount: 45000 }];
+    expect(projectLot(summarizeLot(lot, costs, sales, "2026-11-11"), 18, 300)).toBeNull();
+    expect(projectLot(summarizeLot(lot, costs, [], "2026-11-11"), 0, 300)).toBeNull();
   });
 });

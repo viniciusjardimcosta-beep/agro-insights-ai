@@ -96,6 +96,13 @@ export function RanchHome() {
                   <p className="text-muted-foreground">
                     Compra {BRL.format(Number(lot.purchase_amount || 0))} + custos {BRL.format(s.lotCosts)} = <span className="font-semibold text-foreground">{BRL.format(s.invested)}</span> investidos
                   </p>
+                  {s.result !== null ? (
+                    <p className={s.result < 0 ? "text-destructive" : "text-primary"}>
+                      {s.fullySold ? "Lucro do lote" : `Lucro das ${NUM.format(s.headsSold)} cabeças vendidas`}: {s.result < 0 ? `prejuízo de ${BRL.format(Math.abs(s.result))}` : BRL.format(s.result)}
+                    </p>
+                  ) : s.headsLeft > 0 ? (
+                    <p className="text-xs text-muted-foreground">Lucro: ainda não dá para calcular, este lote não teve venda.</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

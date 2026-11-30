@@ -15,7 +15,7 @@ import {
   addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteLot, listCattle, saveLot,
 } from "@/lib/cattle.functions";
 import {
-  CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
+  CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, projectLot, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
   type CattleCost, type CattleLoss, type CattleSale, type Lot,
 } from "@/lib/cattle";
 import { parseMoney } from "@/lib/cost-import";
@@ -288,6 +288,9 @@ function Page() {
                         />
                       )}
                     </div>
+                    {s.result === null && s.headsLeft > 0 && (
+                      <p className="text-sm text-muted-foreground">Lucro: ainda não dá para calcular, porque este lote não teve venda. Para ter uma ideia, use a simulação abaixo.</p>
+                    )}
 
                     <p className="text-sm text-muted-foreground">
                       Compra: {fmtDate(lot.entry_date)} · {BRL.format(Number(lot.purchase_amount))} ({BRL.format(Number(lot.purchase_amount) / Math.max(1, lot.head_count))} por cabeça)
@@ -738,9 +741,12 @@ function BreakEven({ summary, defaultArrobas }: { summary: ReturnType<typeof sum
   const [txt, setTxt] = useState(defaultArrobas ? String(defaultArrobas).replace(".", ",") : "");
   const per = parseMoney(txt);
   const be = per !== null && per > 0 ? breakEvenPerArroba(summary, per) : null;
+  const [priceTxt, setPriceTxt] = useState("");
+  const price = parseMoney(priceTxt);
+  const sim = per !== null && price !== null ? projectLot(summary, per, price) : null;
   return (
     <div className="rounded-md border border-dashed bg-muted/30 p-3 text-sm">
-      <p className="font-medium">Quanto preciso vender a arroba para não ter prejuízo?</p>
+      <p className="font-medium">Simular a venda (só uma estimativa, não grava nada)</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Label htmlFor={`be-${summary.invested}-${summary.headsLeft}`} className="text-muted-foreground">Arrobas por cabeça na venda</Label>
         <Input id={`be-${summary.invested}-${summary.headsLeft}`} className="h-8 w-24" inputMode="decimal" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: 18" />
@@ -750,7 +756,19 @@ function BreakEven({ summary, defaultArrobas }: { summary: ReturnType<typeof sum
       ) : be === 0 ? (
         <p className="mt-2 font-medium text-primary">O que já foi vendido cobriu todo o custo do lote.</p>
       ) : (
-        <p className="mt-2">Preço mínimo da arroba: <b>{BRL.format(be)}</b> <span className="text-xs text-muted-foreground">(considera o que já foi vendido e as {summary.headsLeft} cabeças que sobraram)</span></p>
+        <p className="mt-2">Para não ter prejuízo, a arroba precisa ser de pelo menos <b>{BRL.format(be)}</b> <span className="text-xs text-muted-foreground">(considera o que já foi vendido e as {summary.headsLeft} cabeças que sobraram)</span></p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Label htmlFor={`sim-${summary.invested}-${summary.headsLeft}`} className="text-muted-foreground">Preço da arroba que espero (R$)</Label>
+        <Input id={`sim-${summary.invested}-${summary.headsLeft}`} className="h-8 w-28" inputMode="decimal" value={priceTxt} onChange={(e) => setPriceTxt(e.target.value)} placeholder="Ex.: 310" />
+      </div>
+      {sim ? (
+        <p className={`mt-2 font-medium ${sim.result < 0 ? "text-destructive" : "text-primary"}`}>
+          Se vender a {BRL.format(price ?? 0)} por arroba: {sim.result < 0 ? "prejuízo estimado de" : "lucro estimado de"} {BRL.format(Math.abs(sim.result))}
+          <span className="font-normal text-muted-foreground"> · {BRL.format(Math.abs(sim.perHead))} por cabeça{sim.returnPct !== null ? ` · ${sim.returnPct >= 0 ? "+" : "−"}${NUM.format(Math.abs(sim.returnPct))}% sobre o investido` : ""} · vendendo as {summary.headsLeft} cabeças que sobraram</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">Informe as arrobas por cabeça e o preço da arroba que espera para ver o lucro estimado.</p>
       )}
     </div>
   );
