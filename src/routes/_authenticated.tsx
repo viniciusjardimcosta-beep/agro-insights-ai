@@ -17,6 +17,7 @@ import { getActivities } from "@/lib/cattle.functions";
 import { listProperties } from "@/lib/data.functions";
 import { FarmContext, FarmSelector, type Farm } from "@/lib/farm-selection";
 import { ALL_FARMS, farmFlags, resolveSelected } from "@/lib/farms";
+import { ranchRedirect } from "@/lib/ranch-redirect";
 
 const FARM_KEY = "agro-fazenda-escolhida";
 
@@ -80,6 +81,11 @@ function AuthLayout() {
   const account = { lavoura: activitiesQ.data?.lavoura ?? true, pecuaria: activitiesQ.data?.pecuaria ?? false };
   const flags = selected ? farmFlags(selected.activity, account) : account;
   const { lavoura, pecuaria } = flags;
+  // Só depois de saber a atividade da conta (antes disso o padrão é lavoura e nunca redireciona).
+  const ranchTarget = activitiesQ.data ? ranchRedirect(pathname, lavoura) : null;
+  useEffect(() => {
+    if (ranchTarget) void navigate({ to: ranchTarget, replace: true });
+  }, [ranchTarget, navigate]);
   const mobileMain: readonly string[] = lavoura ? MOBILE_MAIN : RANCH_ONLY_MOBILE;
   const navItems = (() => {
     const base: (typeof NAV)[number][] = NAV.filter((n) => lavoura || RANCH_ONLY_NAV.includes(n.to));
