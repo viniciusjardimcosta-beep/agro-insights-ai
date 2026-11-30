@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { GENERIC_AUTH_ERROR, isExistingAccountSignUp, translateAuthError } from "@/lib/auth-errors";
 
 describe("translateAuthError", () => {
+  it("limite de e-mails por hora não diz 'aguarde um minuto'", () => {
+    expect(translateAuthError("email rate limit exceeded")).toMatch(/1 hora/);
+    expect(translateAuthError("For security purposes, you can only request this after 20 seconds")).toMatch(/um minuto/);
+  });
   it("login inválido", () => {
     expect(translateAuthError("Invalid login credentials")).toBe("E-mail ou senha incorretos.");
   });
