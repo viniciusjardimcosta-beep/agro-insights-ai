@@ -3,14 +3,14 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BRL, NUM } from "@/lib/calc";
 import { downloadPdf } from "@/lib/report";
-import type { CattleReport } from "@/lib/cattle-report";
+import { LEDGER_LABEL, type CattleReport, type Ledger } from "@/lib/cattle-report";
 
 const d = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "-");
 const money = (n: number | null) => (n === null ? "-" : n < 0 ? `-${BRL.format(Math.abs(n))}` : BRL.format(n));
 const pct = (n: number | null) => (n === null ? "-" : `${n < 0 ? "-" : ""}${NUM.format(Math.abs(n))}%`);
 
-export function generateCattleReport(input: { report: CattleReport; farmName: string; periodLabel: string; todayIso: string }): void {
-  const { report, farmName, periodLabel, todayIso } = input;
+export function generateCattleReport(input: { report: CattleReport; ledger: Ledger; farmName: string; periodLabel: string; todayIso: string }): void {
+  const { report, ledger, farmName, periodLabel, todayIso } = input;
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const t = report.totals;
   doc.setFont("helvetica", "bold").setFontSize(18).text("Relatório da Pecuária", 40, 44);
@@ -43,5 +43,21 @@ export function generateCattleReport(input: { report: CattleReport; farmName: st
     `Custos gerais da fazenda lançados no período (cerca, trator, roçada...): ${money(report.generalCosts)}, fora da tabela acima.`,
   ];
   doc.text(notes, 40, y + 20, { maxWidth: 760 });
+  // Extrato: tudo que entrou e saiu no período
+  doc.addPage();
+  doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(0).text("Extrato de movimentações", 40, 44);
+  doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(90);
+  doc.text(`Saiu ${money(ledger.out)} · Entrou ${money(ledger.in)} · Saldo ${money(ledger.balance)}`, 40, 62);
+  autoTable(doc, {
+    startY: 76,
+    head: [["Data", "Tipo", "Lote", "Detalhe", "Valor"]],
+    body: ledger.entries.map((x) => [d(x.date), LEDGER_LABEL[x.kind], x.lotName ?? "-", x.text || "-", x.amount === 0 ? "-" : money(x.amount)]),
+    foot: [["", "", "", "Saldo do período", money(ledger.balance)]],
+    styles: { fontSize: 8, cellPadding: 3 },
+    headStyles: { fillColor: [22, 101, 52] },
+    footStyles: { fillColor: [235, 245, 238], textColor: 30 },
+    columnStyles: { 4: { halign: "right" } },
+    margin: { left: 40, right: 40 },
+  });
   downloadPdf(doc, `relatorio-pecuaria-${todayIso}.pdf`);
 }

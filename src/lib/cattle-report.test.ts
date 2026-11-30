@@ -55,3 +55,18 @@ describe("buildCattleReport", () => {
     expect(r.totals.result).toBe(0);
   });
 });
+
+import { buildLedger } from "./cattle-report";
+describe("buildLedger", () => {
+  it("junta compras, custos, vendas; saldo = entrou - saiu; filtra por período", () => {
+    const all = buildLedger(lots, costs, sales, [], null);
+    expect(all.entries.length).toBe(2 + 3 + 2);
+    expect(all.out).toBe(20000 + 30000 + 6000 + 1000 + 500);
+    expect(all.in).toBe(54000);
+    expect(all.balance).toBe(54000 - 57500);
+    expect(all.entries[0].date).toBe("2026-10-01");
+    const y = buildLedger(lots, costs, sales, [], { from: "2026-01-01", to: "2026-12-31" });
+    expect(y.out).toBe(30000 + 6000 + 1000);
+    expect(y.in).toBe(24000);
+  });
+});

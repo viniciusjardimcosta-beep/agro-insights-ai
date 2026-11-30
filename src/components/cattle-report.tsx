@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BRL, NUM } from "@/lib/calc";
 import type { CattleCost, CattleLoss, CattleSale, Lot } from "@/lib/cattle";
-import { PERIOD_LABEL, buildCattleReport, periodRange, type PeriodKind } from "@/lib/cattle-report";
+import { LEDGER_LABEL, PERIOD_LABEL, buildCattleReport, buildLedger, periodRange, type PeriodKind } from "@/lib/cattle-report";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getMySubscription } from "@/lib/subscription.functions";
 import { FEATURES } from "@/lib/entitlements";
@@ -35,6 +35,9 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
   const range = useMemo(() => periodRange(kind, today, { from, to }), [kind, today, from, to]);
   const customInvalid = kind === "custom" && !range;
   const report = useMemo(() => buildCattleReport(lots, costs, sales, losses, today, range), [lots, costs, sales, losses, today, range]);
+  const ledger = useMemo(() => buildLedger(lots, costs, sales, losses, range), [lots, costs, sales, losses, range]);
+  const [view, setView] = useState<"lotes" | "extrato">("lotes");
+  const [all, setAll] = useState(false);
   const t = report.totals;
   const label = kind === "custom" && range ? `${d(range.from)} a ${d(range.to)}` : PERIOD_LABEL[kind];
 
@@ -50,7 +53,7 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
     try {
       assertEntitlement(await getSub(), FEATURES.EXECUTIVE_REPORT);
       const { generateCattleReport } = await import("@/lib/cattle-report-pdf");
-      generateCattleReport({ report, farmName, periodLabel: label, todayIso: today });
+      generateCattleReport({ report, ledger, farmName, periodLabel: label, todayIso: today });
     } catch (e) {
       toast.error((e as Error).message || "Não consegui gerar o PDF.");
     } finally {
@@ -81,7 +84,7 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
               <div className="space-y-1"><Label htmlFor="rel-ate">Até</Label><Input id="rel-ate" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></div>
             </div>
           )}
-          <Button variant="outline" className="sm:ml-auto" onClick={pdf} disabled={busy || report.rows.length === 0 || customInvalid}>
+          <Button variant="outline" className="sm:ml-auto" onClick={pdf} disabled={busy || (report.rows.length === 0 && ledger.entries.length === 0) || customInvalid}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : locked ? <Lock className="mr-2 h-4 w-4" /> : <FileDown className="mr-2 h-4 w-4" />}
             Baixar PDF
           </Button>
@@ -89,6 +92,38 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
 
         {customInvalid ? (
           <p className="rounded-md border border-dashed p-3 text-muted-foreground">Escolha a data inicial e a final (a inicial não pode ser depois da final).</p>
+        ) : (
+          <div className="flex gap-2">
+            <Button size="sm" variant={view === "lotes" ? "default" : "outline"} onClick={() => setView("lotes")}>Por lote</Button>
+            <Button size="sm" variant={view === "extrato" ? "default" : "outline"} onClick={() => setView("extrato")}>Extrato de movimentações</Button>
+          </div>
+        )}
+
+        {customInvalid ? null : view === "extrato" ? (
+          ledger.entries.length === 0 ? (
+            <p className="rounded-md border border-dashed p-3 text-muted-foreground">Nenhuma movimentação neste período.</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-3 rounded-md bg-muted/40 p-3">
+                <Tot label="Saiu" value={BRL.format(ledger.out)} />
+                <Tot label="Entrou" value={BRL.format(ledger.in)} />
+                <Tot label="Saldo" value={money(ledger.balance)} />
+              </div>
+              <ul className="divide-y">
+                {(all ? ledger.entries : ledger.entries.slice(0, 50)).map((x) => (
+                  <li key={x.id} className="flex items-start justify-between gap-3 py-2">
+                    <div>
+                      <p className="font-medium">{LEDGER_LABEL[x.kind]}{x.lotName ? ` · ${x.lotName}` : ""}</p>
+                      <p className="text-xs text-muted-foreground">{d(x.date)}{x.text ? ` · ${x.text}` : ""}</p>
+                    </div>
+                    <span className={`whitespace-nowrap font-medium ${x.amount > 0 ? "text-primary" : ""}`}>{x.amount === 0 ? "—" : x.amount > 0 ? `+ ${BRL.format(x.amount)}` : `− ${BRL.format(-x.amount)}`}</span>
+                  </li>
+                ))}
+              </ul>
+              {!all && ledger.entries.length > 50 && <Button variant="outline" size="sm" onClick={() => setAll(true)}>Mostrar as {ledger.entries.length} movimentações</Button>}
+              <p className="text-xs text-muted-foreground">Inclui os custos gerais da fazenda (cerca, trator…). Saldo = o que entrou menos o que saiu no período; lote ainda aberto pesa negativo porque já houve a compra e ainda não a venda.</p>
+            </>
+          )
         ) : report.rows.length === 0 ? (
           <p className="rounded-md border border-dashed p-3 text-muted-foreground">Nenhum lote comprado ou vendido neste período.</p>
         ) : (
