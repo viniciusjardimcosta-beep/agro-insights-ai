@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BRL, NUM } from "@/lib/calc";
-import type { CattleCost, CattleLoss, CattleSale, Lot } from "@/lib/cattle";
+import { summarizeLot, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "@/lib/cattle";
 import { LEDGER_LABEL, PERIOD_LABEL, balanceText, buildCattleReport, buildLedger, periodRange, type PeriodKind } from "@/lib/cattle-report";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getMySubscription } from "@/lib/subscription.functions";
@@ -36,6 +36,11 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
   const customInvalid = kind === "custom" && !range;
   const report = useMemo(() => buildCattleReport(lots, costs, sales, losses, today, range), [lots, costs, sales, losses, today, range]);
   const ledger = useMemo(() => buildLedger(lots, costs, sales, losses, range), [lots, costs, sales, losses, range]);
+  // Só explica "lote aberto pesa negativo" quando há lote ainda aberto com movimento no período.
+  const hasOpenLot = useMemo(() => {
+    const names = new Set(ledger.entries.map((e) => e.lotName).filter(Boolean));
+    return lots.some((l) => names.has(l.name) && summarizeLot(l, costs, sales, today, losses).headsLeft > 0);
+  }, [lots, costs, sales, losses, today, ledger]);
   const [view, setView] = useState<"lotes" | "extrato">("lotes");
   const [all, setAll] = useState(false);
   const t = report.totals;
@@ -121,7 +126,7 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
                 ))}
               </ul>
               {!all && ledger.entries.length > 50 && <Button variant="outline" size="sm" onClick={() => setAll(true)}>Mostrar as {ledger.entries.length} movimentações</Button>}
-              <p className="text-xs text-muted-foreground">Inclui os custos gerais da fazenda (cerca, trator…). Saldo do período: {balanceText(ledger.balance, (n) => BRL.format(n))}. Não é lucro nem prejuízo: lote ainda aberto pesa negativo porque já houve a compra e ainda não a venda.</p>
+              <p className="text-xs text-muted-foreground">Inclui os custos gerais da fazenda (cerca, trator…). Saldo do período: {balanceText(ledger.balance, (n) => BRL.format(n))}. Não é lucro nem prejuízo.{hasOpenLot ? " Lote ainda aberto pesa negativo porque já houve a compra e ainda não a venda." : ""}</p>
             </>
           )
         ) : report.rows.length === 0 ? (
