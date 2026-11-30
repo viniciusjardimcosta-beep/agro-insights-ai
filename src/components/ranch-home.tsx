@@ -8,7 +8,7 @@ import { useFarm } from "@/lib/farm-selection";
 import { cattleOfFarm } from "@/lib/farms";
 import { BRL, NUM } from "@/lib/calc";
 import { listCattle } from "@/lib/cattle.functions";
-import { summarizeFarm, summarizeLot, summarizeStock, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "@/lib/cattle";
+import { summarizeFarm, summarizeLot, summarizeStock, totalSpent, type CattleCost, type CattleLoss, type CattleSale, type Lot } from "@/lib/cattle";
 
 const qCattle = queryOptions({ queryKey: ["cattle"], queryFn: () => listCattle() });
 
@@ -38,6 +38,7 @@ export function RanchHome() {
     [lots, costs, sales, today, losses],
   );
   const totalPurchase = lots.reduce((n, l) => n + Number(l.purchase_amount || 0), 0);
+  const spent = totalSpent(lots, costs);
   const totalLotCosts = lotRows.reduce((n, r) => n + r.s.lotCosts, 0);
 
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Carregando painel...</p>;
@@ -46,7 +47,8 @@ export function RanchHome() {
     { label: "Na fazenda agora", value: `${NUM.format(farm.activeHeads)} ${farm.activeHeads === 1 ? "cabeça" : "cabeças"}`, hint: `${BRL.format(farm.investedInActive)} investidos nelas` },
     { label: "Vendido", value: BRL.format(farm.soldAmount), hint: "" },
     { label: "Resultado dos lotes encerrados", value: farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult), hint: farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : "", tone: farm.lotsResult < 0 ? "neg" : "pos" },
-    { label: "Custos gerais da fazenda", value: BRL.format(farm.generalCosts), hint: "Cerca, trator, roçada..." },
+    { label: "Total que já saiu de dinheiro", value: BRL.format(spent.total), hint: "Compras dos lotes + custos dos lotes + custos gerais" },
+    { label: "Custos que não são de lote", value: BRL.format(farm.generalCosts), hint: "Cerca, trator, roçada... Os custos de cada lote ficam dentro do lote" },
   ];
 
   return (
@@ -109,7 +111,8 @@ export function RanchHome() {
             <div className="space-y-1 border-t pt-2">
               <p className="flex justify-between"><span className="text-muted-foreground">Pago nos lotes (compra)</span><span className="font-medium">{BRL.format(totalPurchase)}</span></p>
               <p className="flex justify-between"><span className="text-muted-foreground">Custos dos lotes</span><span className="font-medium">{BRL.format(totalLotCosts)}</span></p>
-              <p className="flex justify-between"><span className="text-muted-foreground">Custos gerais da fazenda</span><span className="font-medium">{BRL.format(farm.generalCosts)}</span></p>
+              <p className="flex justify-between"><span className="text-muted-foreground">Custos que não são de lote (cerca, trator…)</span><span className="font-medium">{BRL.format(farm.generalCosts)}</span></p>
+              <p className="flex justify-between border-t pt-1"><span className="font-medium">Total que já saiu de dinheiro</span><span className="font-bold">{BRL.format(spent.total)}</span></p>
             </div>
           </CardContent>
         </Card>

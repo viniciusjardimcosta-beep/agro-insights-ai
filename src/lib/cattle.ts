@@ -159,6 +159,15 @@ export function breakEvenPerArroba(s: Pick<LotSummary, "invested" | "soldAmount"
   return cents(need / (s.headsLeft * arrobasPerHead));
 }
 
+/** Tudo que já saiu de dinheiro na pecuária: compras dos lotes + custos dos lotes + custos gerais (sem lote). */
+export function totalSpent(lots: Lot[], costs: CattleCost[]): { purchases: number; lotCosts: number; general: number; total: number } {
+  const ids = new Set(lots.map((l) => l.id));
+  const purchases = sum(lots.map((l) => Number(l.purchase_amount || 0)));
+  const lotCosts = sum(costs.filter((c) => c.lot_id !== null && ids.has(c.lot_id)).map((c) => Number(c.amount)));
+  const general = sum(costs.filter((c) => c.lot_id === null).map((c) => Number(c.amount)));
+  return { purchases, lotCosts, general, total: cents(purchases + lotCosts + general) };
+}
+
 export type FarmSummary = {
   activeHeads: number;
   investedInActive: number; // parte do investido nas cabeças que ainda estão na fazenda
@@ -284,12 +293,13 @@ export function cattleSummaryText(lots: Lot[], costs: CattleCost[], sales: Cattl
   if (lots.length === 0) return "Pecuária: nenhum lote cadastrado.";
   const brl = (n: number) => `${n < 0 ? "-" : ""}R$ ${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const farm = summarizeFarm(lots, costs, sales, todayIso, losses);
+  const spent = totalSpent(lots, costs);
   const openWithSales = lots
     .map((l) => ({ l, s: summarizeLot(l, costs, sales, todayIso, losses) }))
     .filter((x) => x.s.headsLeft > 0 && x.s.result !== null)
     .map((x) => `${x.l.name} ${x.s.result! < 0 ? `prejuízo de ${brl(Math.abs(x.s.result!))}` : brl(x.s.result!)}, ainda na fazenda`);
   const lines = [
-    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? `prejuízo de ${brl(Math.abs(farm.lotsResult))}` : brl(farm.lotsResult)}${farm.openSalesResult !== 0 ? `; vendas parciais de lotes abertos ${farm.openSalesResult < 0 ? `prejuízo de ${brl(Math.abs(farm.openSalesResult))}` : brl(farm.openSalesResult)}` : ""}; custos gerais sem lote ${brl(farm.generalCosts)}.`,
+    `Pecuária: ${lots.length} lote(s); ${farm.activeHeads} cabeça(s) na fazenda agora; vendido no total ${brl(farm.soldAmount)}; resultado dos lotes encerrados ${farm.lotsResult < 0 ? `prejuízo de ${brl(Math.abs(farm.lotsResult))}` : brl(farm.lotsResult)}${farm.openSalesResult !== 0 ? `; vendas parciais de lotes abertos ${farm.openSalesResult < 0 ? `prejuízo de ${brl(Math.abs(farm.openSalesResult))}` : brl(farm.openSalesResult)}` : ""}; custos gerais sem lote ${brl(farm.generalCosts)}; tudo que já saiu de dinheiro (compras ${brl(spent.purchases)} + custos dos lotes ${brl(spent.lotCosts)} + custos gerais ${brl(spent.general)}) = ${brl(spent.total)}.`,
     ...(openWithSales.length ? [`Vendas parciais de lotes abertos (NÃO entram no resultado dos encerrados; cite à parte quando falar dos lotes encerrados): ${openWithSales.join("; ")}.`] : []),
     "Lotes:",
   ];

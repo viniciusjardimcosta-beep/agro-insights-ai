@@ -317,3 +317,14 @@ describe("projectLot", () => {
     expect(projectLot(summarizeLot(lot, costs, [], "2026-11-11"), 0, 300)).toBeNull();
   });
 });
+
+import { totalSpent } from "./cattle";
+describe("totalSpent", () => {
+  it("compras + custos dos lotes + custos gerais = tudo que saiu", () => {
+    const t = totalSpent([lot], costs); // 30.000 + (5.000 + 1.000) + 2.000
+    expect(t.purchases).toBe(30000);
+    expect(t.lotCosts).toBe(6000);
+    expect(t.general).toBe(2000);
+    expect(t.total).toBe(38000);
+  });
+});
