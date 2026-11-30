@@ -81,7 +81,7 @@ function FeedbackBonusDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <DialogHeader>
               <DialogTitle>Ganhe +{BONUS_DAYS} dias de teste grátis</DialogTitle>
               <DialogDescription>
-                São umas {visibleQuestions(answers).length} perguntas rápidas (uns 2 minutos). Você pode fechar e voltar depois: os {BONUS_DAYS} dias contam a partir do momento em que enviar. As respostas são usadas só para melhorar o AgroIntel.
+                São umas {visibleQuestions(answers).length} perguntas rápidas (uns 3 minutos). Você pode fechar e voltar depois: os {BONUS_DAYS} dias contam a partir do momento em que enviar. As respostas são usadas só para melhorar o AgroIntel.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-5">
