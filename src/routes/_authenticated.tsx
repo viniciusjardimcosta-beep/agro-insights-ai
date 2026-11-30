@@ -17,7 +17,7 @@ import { getActivities } from "@/lib/cattle.functions";
 import { listProperties } from "@/lib/data.functions";
 import { FarmContext, FarmSelector, type Farm } from "@/lib/farm-selection";
 import { ALL_FARMS, resolveSelected, viewFlags } from "@/lib/farms";
-import { ranchRedirect } from "@/lib/ranch-redirect";
+import { isLavouraOnlyPath, ranchRedirect } from "@/lib/ranch-redirect";
 import { FeedbackBonusButton, useFeedbackOffer } from "@/components/feedback-bonus";
 import { AccountMenu } from "@/components/account-menu";
 
@@ -85,6 +85,8 @@ function AuthLayout() {
   const { lavoura, pecuaria } = flags;
   // Só depois de saber a atividade da conta (antes disso o padrão é lavoura e nunca redireciona).
   const ranchTarget = activitiesQ.data ? ranchRedirect(pathname, lavoura) : null;
+  // Não desenha a tela de lavoura enquanto a atividade da conta carrega (ou enquanto vai redirecionar): evita a "piscada".
+  const holdOutlet = !!ranchTarget || ((activitiesQ.isLoading || propsQ.isLoading) && isLavouraOnlyPath(pathname));
   useEffect(() => {
     if (ranchTarget) void navigate({ to: ranchTarget, replace: true });
   }, [ranchTarget, navigate]);
@@ -196,7 +198,7 @@ function AuthLayout() {
       <main className="md:ml-64">
         <div className="container mx-auto max-w-7xl px-4 py-6 pb-24 md:px-8 md:pb-10">
           <SubscriptionBanner />
-          <Outlet />
+          {holdOutlet ? <div className="py-16 text-center text-sm text-muted-foreground">Carregando…</div> : <Outlet />}
         </div>
       </main>
 

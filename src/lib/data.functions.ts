@@ -60,7 +60,20 @@ export const upsertProperty = createServerFn({ method: "POST" })
         .from("properties").select("id").eq("id", data.id).maybeSingle();
       if (!existing) throw new Error(NOT_FOUND);
     }
+    // Segunda fazenda da conta: lotes e custos gerais que ficaram "sem fazenda" eram da primeira. Ligamos a ela
+    // (só se a primeira cria gado), senão o produtor "perde" os lotes ao escolher a primeira no seletor.
+    let adoptInto: string | null = null;
+    if (!data.id) {
+      const { data: prev } = await context.supabase.from("properties").select("id, activity").order("created_at").limit(2);
+      if (prev && prev.length === 1 && prev[0].activity !== "plantio") adoptInto = prev[0].id as string;
+    }
     const { error } = await context.supabase.from("properties").upsert(row);
+    if (!error && adoptInto) {
+      try {
+        await context.supabase.from("cattle_lots").update({ property_id: adoptInto }).is("property_id", null);
+        await context.supabase.from("cattle_costs").update({ property_id: adoptInto }).is("lot_id", null).is("property_id", null);
+      } catch { /* tabelas/colunas novas ainda não existem: segue sem ligar */ }
+    }
     if (error) {
       if (activity && ["42703", "PGRST204"].includes((error as { code?: string }).code ?? ""))
         throw new Error("A escolha de atividade por fazenda ainda não está disponível. Avise o suporte.");

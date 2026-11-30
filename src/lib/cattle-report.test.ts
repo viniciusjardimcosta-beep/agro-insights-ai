@@ -70,3 +70,13 @@ describe("buildLedger", () => {
     expect(y.in).toBe(24000);
   });
 });
+
+import { balanceText } from "./cattle-report";
+describe("balanceText", () => {
+  const f = (n: number) => `R$ ${n}`;
+  it("descreve o saldo sem chamar de prejuízo", () => {
+    expect(balanceText(-36800, f)).toBe("saíram R$ 36800 a mais do que entraram");
+    expect(balanceText(100, f)).toBe("entraram R$ 100 a mais do que saíram");
+    expect(balanceText(0, f)).toBe("entrou e saiu o mesmo valor");
+  });
+});

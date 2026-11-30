@@ -31,7 +31,7 @@ export type Lot = {
   property_id?: string | null;
 };
 export type CattleSex = "macho" | "femea";
-export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string };
+export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string; notes?: string | null };
 export type CattleSale = { id: string; lot_id: string; date: string; head_count: number; arrobas: number | null; amount: number; created_at?: string | null };
 
 /** Baixa = animal que morreu ou se perdeu. O dinheiro já gasto fica no lote: quem sobra "carrega" o custo. */

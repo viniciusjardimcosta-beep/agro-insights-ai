@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BRL, NUM } from "@/lib/calc";
 import type { CattleCost, CattleLoss, CattleSale, Lot } from "@/lib/cattle";
-import { LEDGER_LABEL, PERIOD_LABEL, buildCattleReport, buildLedger, periodRange, type PeriodKind } from "@/lib/cattle-report";
+import { LEDGER_LABEL, PERIOD_LABEL, balanceText, buildCattleReport, buildLedger, periodRange, type PeriodKind } from "@/lib/cattle-report";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getMySubscription } from "@/lib/subscription.functions";
 import { FEATURES } from "@/lib/entitlements";
@@ -107,7 +107,7 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
               <div className="grid grid-cols-3 gap-3 rounded-md bg-muted/40 p-3">
                 <Tot label="Saiu" value={BRL.format(ledger.out)} />
                 <Tot label="Entrou" value={BRL.format(ledger.in)} />
-                <Tot label="Saldo" value={money(ledger.balance)} />
+                <Tot label="Saldo do período" value={ledger.balance < 0 ? `− ${BRL.format(-ledger.balance)}` : BRL.format(ledger.balance)} />
               </div>
               <ul className="divide-y">
                 {(all ? ledger.entries : ledger.entries.slice(0, 50)).map((x) => (
@@ -121,7 +121,7 @@ export function CattleReport({ lots, costs, sales, losses, today, farmName }: Pr
                 ))}
               </ul>
               {!all && ledger.entries.length > 50 && <Button variant="outline" size="sm" onClick={() => setAll(true)}>Mostrar as {ledger.entries.length} movimentações</Button>}
-              <p className="text-xs text-muted-foreground">Inclui os custos gerais da fazenda (cerca, trator…). Saldo = o que entrou menos o que saiu no período; lote ainda aberto pesa negativo porque já houve a compra e ainda não a venda.</p>
+              <p className="text-xs text-muted-foreground">Inclui os custos gerais da fazenda (cerca, trator…). Saldo do período: {balanceText(ledger.balance, (n) => BRL.format(n))}. Não é lucro nem prejuízo: lote ainda aberto pesa negativo porque já houve a compra e ainda não a venda.</p>
             </>
           )
         ) : report.rows.length === 0 ? (

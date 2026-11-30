@@ -120,8 +120,8 @@ export function CostImportDialog({
   );
 
   const built = useMemo(
-    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields: targets, defaultTarget, existing, skipFirst })),
-    [rows, roles, targets, defaultTarget, existing, skipFirst],
+    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields: targets, defaultTarget, existing, skipFirst, mapCategory: cattle ? (c) => (catNames.includes(c) ? c : "Outros") : undefined })),
+    [rows, roles, targets, defaultTarget, existing, skipFirst, cattle, catNames],
   );
 
   // Aplica as correções feitas na tela e recalcula a situação da linha.
@@ -358,7 +358,7 @@ export function CostImportDialog({
             <span className="text-sm sm:mr-auto">
               <b>{finalRows.length}</b> lançamento(s) selecionado(s) · <b>{BRL.format(finalTotal)}</b>
             </span>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>Cancelar</Button>
             <Button size="lg" className="px-8 text-base font-semibold" disabled={busy || finalRows.length === 0} onClick={confirm}>
               {busy ? "Importando..." : `Importar ${finalRows.length} lançamento(s)`}
             </Button>
