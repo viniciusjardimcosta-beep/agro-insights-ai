@@ -12,6 +12,7 @@ import { FEATURES, type SubscriptionAccess } from "@/lib/entitlements";
 import { assertEntitlement } from "@/lib/premium-guard";
 import { describeChange, diagnosticFreshness } from "@/lib/diagnostic-freshness";
 import { ptPercentDecimals } from "@/lib/format-pt";
+import { computeScoreBreakdown } from "@/lib/score";
 
 export const REPORT_VERSION = "1.0";
 
@@ -482,15 +483,17 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     const bestMargin = Number(bm.margin ?? 0);
     const bestScore = bestScenario.simulated_score;
 
+    // "Atual" = nota calculada só com os talhões deste PDF (a mesma conta do Simulador), não a do diagnóstico de todas as fazendas.
+    const liveScore = computeScoreBreakdown(farm).score;
     const rows: [string, string, string, string][] = [
       ["Receita", BRL.format(farm.totalRevenue), BRL.format(bestRev), fmtDeltaMoney(bestRev - farm.totalRevenue)],
       ["Custos", BRL.format(farm.totalCost), BRL.format(bestCost), fmtDeltaMoney(bestCost - farm.totalCost)],
       ["Lucro", BRL.format(farm.totalProfit), BRL.format(bestProfit), fmtDeltaMoney(bestProfit - farm.totalProfit)],
       ["Margem líquida", PCT(margin_pct), PCT(bestMargin), PP(bestMargin - margin_pct)],
-      ["Nota financeira", diag ? String(score) : "-", String(bestScore), diag ? fmtDeltaPoints(bestScore - score) : "-"],
+      ["Nota financeira", String(liveScore), String(bestScore), fmtDeltaPoints(bestScore - liveScore)],
     ];
 
-    const scoreIsBetter = diag ? bestScore >= score : true;
+    const scoreIsBetter = bestScore >= liveScore;
     doc.setFontSize(10);
     doc.setTextColor(...MUTED);
     doc.text(
@@ -502,7 +505,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     );
     y += 16;
 
-    if (diag && bestScore === score) {
+    if (bestScore === liveScore) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       doc.setTextColor(...MUTED);
@@ -512,7 +515,9 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
 
     if (!scoreIsBetter) {
       const warn = doc.splitTextToSize(
-        "Este cenário melhora alguns indicadores financeiros, mas reduz a Nota de Saúde Financeira.",
+        bestRev > farm.totalRevenue || bestProfit > farm.totalProfit || bestMargin > margin_pct
+          ? "Este cenário melhora alguns indicadores financeiros, mas reduz a Nota de Saúde Financeira."
+          : "Este cenário piora os indicadores financeiros e reduz a Nota de Saúde Financeira.",
         pageW - margin * 2 - 28,
       ) as string[];
       const boxH = 16 + warn.length * 12;

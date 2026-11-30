@@ -45,6 +45,8 @@ export function stripForbidden<T extends Row>(row: T): Row {
 const clean = (rows: Row[] | null | undefined) => (rows ?? []).map(stripForbidden);
 
 export type ExportSource = {
+  /** conta de administração: o status efetivo da assinatura sai como "admin" */
+  isAdmin?: boolean;
   profile: Row | null;
   properties: Row[] | null;
   fields: Row[] | null;
@@ -117,7 +119,7 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     cattle_costs: clean(src.cattleCosts),
     cattle_sales: clean(src.cattleSales),
     cattle_losses: clean(src.cattleLosses),
-    subscription: src.subscription ? withEffectiveStatus(stripForbidden(src.subscription)) : null,
+    subscription: src.subscription ? withEffectiveStatus(stripForbidden(src.subscription), src.isAdmin === true) : null,
   };
 }
 
@@ -135,9 +137,9 @@ export function exportFileName(generatedAt = new Date()): string {
 }
 
 /** Acrescenta o status "de verdade" (teste vencido = expired) ao lado do status gravado no banco. */
-function withEffectiveStatus(sub: Record<string, unknown>): Record<string, unknown> {
+function withEffectiveStatus(sub: Record<string, unknown>, isAdmin = false): Record<string, unknown> {
   const stored = String(sub.status ?? "");
   const trialEnd = typeof sub.trial_ends_at === "string" ? Date.parse(sub.trial_ends_at) : NaN;
   const expired = stored === "trialing" && Number.isFinite(trialEnd) && trialEnd < Date.now();
-  return { ...sub, effective_status: expired ? "expired" : stored };
+  return { ...sub, effective_status: isAdmin ? "admin" : expired ? "expired" : stored };
 }

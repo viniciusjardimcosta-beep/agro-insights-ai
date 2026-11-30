@@ -196,7 +196,7 @@ function Page() {
       {fields.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
-            Cadastre um <Link to="/talhoes" className="text-primary underline">talhão</Link> antes de lançar custos.
+            Cadastre um <Link to="/talhoes" className="-my-3 inline-block px-1 py-3 text-primary underline">talhão</Link> antes de lançar custos.
           </CardContent>
         </Card>
       ) : costs.length === 0 ? (
