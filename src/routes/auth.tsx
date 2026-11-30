@@ -68,6 +68,30 @@ function AuthPage() {
     };
   }, [navigate]);
 
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [resendWait, setResendWait] = useState(0);
+
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const t = setTimeout(() => setResendWait((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendWait]);
+
+  async function resendConfirmation() {
+    if (!pendingEmail || resendWait > 0) return;
+    setResendWait(60);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: pendingEmail,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    if (error) {
+      toast.error("Não foi possível reenviar", { description: translateAuthError(error.message) });
+      return;
+    }
+    toast.success("E-mail reenviado", { description: `Veja a caixa de entrada e o spam de ${pendingEmail}. Pode levar alguns minutos.` });
+  }
+
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -81,6 +105,7 @@ function AuthPage() {
       // login_failure: apenas o código do erro. Nunca e-mail, senha ou token.
       captureMessage("login_failure", { errorCode: "AUTH_SIGN_IN_FAILED", route: "/auth" });
       toast.error("Não foi possível entrar", { description: translateAuthError(error.message) });
+      if (/email not confirmed/i.test(error.message)) setPendingEmail(String(fd.get("email")).trim());
       return;
     }
     const { data: sessionData } = await supabase.auth.getUser();
@@ -185,6 +210,7 @@ function AuthPage() {
       // Sem sessão (confirmação por e-mail): grava no primeiro login.
       window.localStorage.setItem("agrointel.pending_terms_accept", "1");
     }
+    if (!signUpData.session) setPendingEmail(email);
     toast.success("Conta criada!", {
       description: signUpData.session
         ? "Bem-vindo!"
@@ -259,6 +285,17 @@ function AuthPage() {
               <TabsTrigger value="signin">Entrar</TabsTrigger>
               <TabsTrigger value="signup">Criar conta</TabsTrigger>
             </TabsList>
+
+            {pendingEmail && (
+              <div role="status" className="mt-4 rounded-md border bg-muted/50 p-3 text-sm">
+                <p>
+                  Enviamos um e-mail de confirmação para <strong>{pendingEmail}</strong>. Pode levar alguns minutos; olhe também o spam.
+                </p>
+                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={resendConfirmation} disabled={resendWait > 0}>
+                  {resendWait > 0 ? `Reenviar em ${resendWait}s` : "Reenviar e-mail de confirmação"}
+                </Button>
+              </div>
+            )}
 
             <TabsContent value="signin" className="mt-6">
               <form onSubmit={handleSignIn} className="space-y-4">

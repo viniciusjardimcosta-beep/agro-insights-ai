@@ -9,6 +9,7 @@ const RULES: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/new password should be different/i, "A nova senha deve ser diferente da anterior."],
   [/weak|easy to guess|pwned|compromised/i, "Senha fraca ou muito comum. Escolha outra, com letras e números."],
   [/unable to validate email|invalid format|valid email|email address .* is invalid/i, "E-mail inválido. Confira se digitou corretamente."],
+  [/email rate limit|over_email_send_rate_limit/i, "Já foram enviados e-mails demais em pouco tempo. Aguarde cerca de 1 hora e tente de novo, ou fale com o suporte."],
   [/rate limit|too many requests|only request this after|security purposes/i, "Muitas tentativas. Aguarde um minuto e tente de novo."],
   [/failed to fetch|network|fetch failed|load failed/i, "Sem conexão com o servidor. Verifique a internet e tente de novo."],
   [/signups? (are )?(not allowed|disabled)/i, "Novos cadastros estão temporariamente indisponíveis."],
