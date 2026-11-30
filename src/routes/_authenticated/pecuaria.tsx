@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Banknote, Beef, Camera, Mic, Pencil, Plus, Trash2, HandCoins, HeartCrack } from "lucide-react";
+import { Banknote, Beef, Camera, FileSpreadsheet, Mic, Pencil, Plus, Trash2, HandCoins, HeartCrack } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
 import { parseMoney } from "@/lib/cost-import";
 import { VoiceCostDialog } from "@/components/voice-cost-dialog";
 import { PhotoCostDialog } from "@/components/photo-cost-dialog";
+import { CostImportDialog } from "@/components/cost-import-dialog";
 import { BRL, NUM } from "@/lib/calc";
 import { CattleReport } from "@/components/cattle-report";
 import { LotPhotos } from "@/components/lot-photos";
@@ -72,6 +73,7 @@ function Page() {
   const [lossLot, setLossLot] = useState<string>("");
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const data = q.data;
   const farmSel = useFarm();
@@ -125,6 +127,9 @@ function Page() {
           </Button>
           <Button variant="outline" onClick={() => setPhotoOpen(true)}>
             <Camera className="mr-2 h-4 w-4" />Foto do caderno
+          </Button>
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <FileSpreadsheet className="mr-2 h-4 w-4" />Importar planilha
           </Button>
           <Button variant="outline" onClick={() => { setCostLot(activeLots[0]?.id ?? "geral"); setCostOpen(true); }}>
             <Banknote className="mr-2 h-4 w-4" />Digitar custo
@@ -381,6 +386,13 @@ function Page() {
       )}
 
       <VoiceCostDialog open={voiceOpen} onOpenChange={setVoiceOpen} fields={lots.map((l) => ({ id: l.id, name: l.name }))} cattle />
+      <CostImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        fields={lots.map((l) => ({ id: l.id, name: l.name }))}
+        costs={costs.map((c) => ({ field_id: c.lot_id ?? "geral", date: c.date, category: c.category, amount: c.amount }))}
+        cattle={{ farmId: farmSel.selected?.id ?? null }}
+      />
       <PhotoCostDialog
         open={photoOpen}
         onOpenChange={setPhotoOpen}

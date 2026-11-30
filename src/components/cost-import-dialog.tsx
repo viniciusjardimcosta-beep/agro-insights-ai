@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { importCosts } from "@/lib/data.functions";
+import { addCattleCosts } from "@/lib/cattle.functions";
+import { CATTLE_COST_CATEGORIES } from "@/lib/cattle";
 import { BRL } from "@/lib/calc";
 import { formatDateBR } from "@/lib/format-pt";
 import {
@@ -43,14 +45,26 @@ export function CostImportDialog({
   onOpenChange,
   fields,
   costs,
+  cattle,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   fields: FieldLite[];
   costs: CostLite[];
+  /** Pecuária: "fields" são lotes e "Geral da fazenda" (id "geral") é o custo sem lote. farmId = fazenda dos custos gerais. */
+  cattle?: { farmId: string | null };
 }) {
   const qc = useQueryClient();
   const send = useServerFn(importCosts);
+  const sendCattle = useServerFn(addCattleCosts);
+  const GENERAL = "geral";
+  const noun = cattle ? "Lote" : "Talhão";
+  const catNames: readonly string[] = cattle ? CATTLE_COST_CATEGORIES : COST_CATEGORY_NAMES;
+  const roleLabel = (r: ColumnRole) => (r === "field" ? noun : ROLE_LABEL[r]);
+  // Mensagens da lógica de leitura falam em "talhão"; na pecuária é "lote".
+  const say = (t: string) => (cattle ? t.replace(/Talhão/g, "Lote") : t);
+  // Na pecuária, escrever "geral" ou "fazenda" na coluna do lote vale como custo geral.
+  const targets = useMemo(() => (cattle ? [...fields, { id: GENERAL, name: "Geral" }, { id: GENERAL, name: "Geral da fazenda" }, { id: GENERAL, name: "Fazenda" }] : fields), [cattle, fields]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [fileName, setFileName] = useState("");
@@ -58,7 +72,7 @@ export function CostImportDialog({
   const [sheetIdx, setSheetIdx] = useState(0);
   const [roles, setRoles] = useState<ColumnRole[]>([]);
   const [skipFirst, setSkipFirst] = useState(true);
-  const [defaultTarget, setDefaultTarget] = useState<string>("all");
+  const [defaultTarget, setDefaultTarget] = useState<string>(cattle ? "geral" : "all");
   const [edits, setEdits] = useState<Record<number, Partial<Draft>>>({});
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -106,14 +120,20 @@ export function CostImportDialog({
   );
 
   const built = useMemo(
-    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields, defaultTarget, existing, skipFirst })),
-    [rows, roles, fields, defaultTarget, existing, skipFirst],
+    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields: targets, defaultTarget, existing, skipFirst })),
+    [rows, roles, targets, defaultTarget, existing, skipFirst],
   );
 
   // Aplica as correções feitas na tela e recalcula a situação da linha.
   const drafts: Draft[] = useMemo(() => {
     if (!built) return [];
-    return built.drafts.map((d) => {
+    return built.drafts.map((d0) => {
+      // Pecuária: categoria que só existe na lavoura (Sementes, Defensivos...) vira "Outros" para revisar.
+      let d = d0;
+      if (cattle && !catNames.includes(d0.category)) {
+        const issues = d0.issues.includes("Categoria não reconhecida") ? d0.issues : [...d0.issues, "Categoria não reconhecida"];
+        d = { ...d0, category: "Outros", issues, status: d0.status === "error" ? "error" : "review" };
+      }
       const e = edits[d.row];
       if (!e) return d;
       const m: Draft = { ...d, ...e };
@@ -124,7 +144,7 @@ export function CostImportDialog({
       const status: Draft["status"] = hard ? "error" : issues.length > 0 ? "review" : "ok";
       return { ...m, issues, status };
     });
-  }, [built, edits]);
+  }, [built, edits, cattle, catNames]);
 
   // Marcados por padrão: tudo que não tem erro e não parece duplicado. O usuário pode mudar.
   const isChecked = (d: Draft) => d.status !== "error" && (picked[d.row] ?? !d.duplicate);
@@ -143,6 +163,32 @@ export function CostImportDialog({
     if (finalRows.length === 0) return;
     setBusy(true);
     try {
+      if (cattle) {
+        // O servidor aceita até 100 por vez; vai em blocos e, se um falhar, diz quantos já entraram.
+        const all = finalRows.map((d) => ({
+          lot_id: d.target === GENERAL ? null : (d.target as string),
+          property_id: d.target === GENERAL ? cattle.farmId : null,
+          category: d.category,
+          description: d.description || null,
+          amount: d.amount as number,
+          date: d.date as string,
+        }));
+        let saved = 0;
+        try {
+          for (let i = 0; i < all.length; i += 100) {
+            await sendCattle({ data: { rows: all.slice(i, i + 100), source: "planilha" } });
+            saved += Math.min(100, all.length - i);
+          }
+        } catch (e) {
+          await qc.invalidateQueries({ queryKey: ["cattle"] });
+          throw new Error(`${saved > 0 ? `Entraram ${saved} de ${all.length}. ` : ""}${e instanceof Error ? e.message : "Não foi possível importar."}${saved > 0 ? " Confira os lançamentos antes de importar de novo para não duplicar." : ""}`);
+        }
+        await qc.invalidateQueries({ queryKey: ["cattle"] });
+        toast.success(`${saved} lançamento(s) importado(s).`);
+        reset();
+        onOpenChange(false);
+        return;
+      }
       const res = await send({
         data: {
           rows: finalRows.map((d) => ({
@@ -172,7 +218,7 @@ export function CostImportDialog({
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Importar custos de planilha</DialogTitle>
+          <DialogTitle>{cattle ? "Importar custos da pecuária de planilha" : "Importar custos de planilha"}</DialogTitle>
           <DialogDescription>
             Excel (.xlsx) ou CSV. Nada é salvo até você conferir e confirmar. O arquivo é lido no seu aparelho e não é enviado.
           </DialogDescription>
@@ -188,7 +234,7 @@ export function CostImportDialog({
             <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-primary" />
             <p className="mb-1 text-base font-semibold">Escolha sua planilha de custos</p>
             <p className="mb-5 text-sm text-muted-foreground">
-              Uma linha por lançamento, com data e valor. Categoria, descrição e talhão são opcionais.
+              Uma linha por lançamento, com data e valor. Categoria, descrição e {noun.toLowerCase()} são opcionais.{cattle ? " Sem lote, o custo vai como geral da fazenda." : ""}
             </p>
             <input
               ref={fileRef}
@@ -228,7 +274,7 @@ export function CostImportDialog({
                     <Select value={roles[i] ?? "ignore"} onValueChange={(v) => setRoles((r) => { const n = [...r]; for (let k = 0; k < colCount; k++) if (v !== "ignore" && n[k] === v) n[k] = "ignore"; n[i] = v as ColumnRole; return n; })}>
                       <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {(Object.keys(ROLE_LABEL) as ColumnRole[]).map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
+                        {(Object.keys(ROLE_LABEL) as ColumnRole[]).map((r) => <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -239,11 +285,11 @@ export function CostImportDialog({
                 A primeira linha é título (não importar)
               </label>
               <div className="mt-3 flex items-center gap-2 text-sm">
-                <span>Talhão quando a planilha não disser:</span>
+                <span>{noun} quando a planilha não disser:</span>
                 <Select value={defaultTarget} onValueChange={setDefaultTarget}>
                   <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Todos (dividir pela área)</SelectItem>
+                    <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>
                     {fields.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -263,7 +309,7 @@ export function CostImportDialog({
                       <TableHead className="w-8"></TableHead>
                       <TableHead>Data</TableHead>
                       <TableHead>Categoria</TableHead>
-                      <TableHead>Talhão</TableHead>
+                      <TableHead>{noun}</TableHead>
                       <TableHead className="hidden md:table-cell">Descrição</TableHead>
                       <TableHead className="text-right">Valor</TableHead>
                       <TableHead>Situação</TableHead>
@@ -280,7 +326,7 @@ export function CostImportDialog({
                           <Select value={d.category} onValueChange={(v) => patch(d.row, { category: v })}>
                             <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              {COST_CATEGORY_NAMES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                              {catNames.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </TableCell>
@@ -288,7 +334,7 @@ export function CostImportDialog({
                           <Select value={d.target ?? ""} onValueChange={(v) => patch(d.row, { target: v })}>
                             <SelectTrigger className="h-8 w-44"><SelectValue placeholder="Escolher" /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="all">Todos (dividir pela área)</SelectItem>
+                              <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>
                               {fields.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                             </SelectContent>
                           </Select>
@@ -296,7 +342,7 @@ export function CostImportDialog({
                         <TableCell className="hidden max-w-[10rem] truncate text-xs text-muted-foreground md:table-cell" title={d.description}>{d.description}</TableCell>
                         <TableCell className="whitespace-nowrap text-right font-medium">{d.amount !== null ? BRL.format(d.amount) : "-"}</TableCell>
                         <TableCell className="text-xs">
-                          {d.issues.length === 0 ? <span className="font-medium text-emerald-600">Pronto</span> : <span className={d.status === "error" ? "font-medium text-destructive" : "font-medium text-amber-700"}>{d.issues.join("; ")}</span>}
+                          {d.issues.length === 0 ? <span className="font-medium text-emerald-600">Pronto</span> : <span className={d.status === "error" ? "font-medium text-destructive" : "font-medium text-amber-700"}>{say(d.issues.join("; "))}</span>}
                         </TableCell>
                       </TableRow>
                     ))}
