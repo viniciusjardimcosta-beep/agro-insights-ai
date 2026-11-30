@@ -2,7 +2,7 @@
   "name": "AgroIntel AI",
   "short_name": "AgroIntel",
   "description": "Controle de custos e lucro da sua lavoura.",
-  "start_url": "/custos",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
