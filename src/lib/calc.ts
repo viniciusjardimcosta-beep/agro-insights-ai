@@ -5,6 +5,8 @@ export type FieldRow = {
   crop: string;
   estimated_yield: number | null;
   real_yield: number | null;
+  /** só o Simulador usa: preço próprio deste talhão (sobrepõe o preço da cultura) */
+  price_override?: number | null;
 };
 
 export type CostRow = {
@@ -50,7 +52,7 @@ export function fieldMetrics(
 ) {
   const area = Number(field.area || 0);
   const yieldBag = Number(field.real_yield ?? field.estimated_yield ?? 0);
-  const price = priceByCrop[field.crop] ?? 0;
+  const price = field.price_override ?? priceByCrop[field.crop] ?? 0;
   const totalCost = costs
     .filter((c) => c.field_id === field.id)
     .reduce((s, c) => s + Number(c.amount || 0), 0);

@@ -87,10 +87,12 @@ function AuthPage() {
     if (sessionData.user) setMonitoringUser({ id: sessionData.user.id });
     void logClientAuditEvent({ data: { eventType: "login_success", source: "auth" } }).catch(() => {});
     if (window.localStorage.getItem("agrointel.pending_terms_accept")) {
-      window.localStorage.removeItem("agrointel.pending_terms_accept");
+      // O aviso só sai depois que o aceite foi gravado; se falhar, tenta de novo no próximo login.
       void acceptLegalTerms({
         data: { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION },
-      }).catch(() => {});
+      })
+        .then(() => window.localStorage.removeItem("agrointel.pending_terms_accept"))
+        .catch(() => {});
     }
     toast.success("Bem-vindo de volta!");
   }
@@ -176,7 +178,9 @@ function AuthPage() {
     if (signUpData.session) {
       await acceptLegalTerms({
         data: { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION },
-      }).catch(() => {});
+      }).catch(() => {
+        window.localStorage.setItem("agrointel.pending_terms_accept", "1");
+      });
     } else {
       // Sem sessão (confirmação por e-mail): grava no primeiro login.
       window.localStorage.setItem("agrointel.pending_terms_accept", "1");

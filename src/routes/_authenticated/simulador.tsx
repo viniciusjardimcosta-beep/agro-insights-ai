@@ -25,7 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { aggregateFarm, BRL, NUM, type CostRow, type FieldRow, type PriceRow } from "@/lib/calc";
 import { getFarmSnapshot } from "@/lib/data.functions";
-import { pt1 } from "@/lib/format-pt";
+import { pt1, ptPercentDecimals } from "@/lib/format-pt";
 import { useFarm } from "@/lib/farm-selection";
 import { snapshotOfFarm } from "@/lib/farms";
 import { computeMetrics, computeScoreBreakdown, type ScoreBreakdownEntry } from "@/lib/score";
@@ -111,6 +111,7 @@ function editsToRows(edits: FieldEdit[]) {
     area: e.area,
     estimated_yield: e.yieldBag,
     real_yield: null,
+    price_override: e.price,
   }));
   const costs: CostRow[] = edits.map((e) => ({
     field_id: e.id,
@@ -142,6 +143,9 @@ function SimuladorPage() {
   const realCosts = (data?.costs ?? []) as CostRow[];
   const realPrices = (data?.prices ?? []) as PriceRow[];
   const propertyId = (data?.properties?.[0]?.id as string | undefined) ?? null;
+
+  // Cenário guarda a fazenda em que foi feito (null = todas as fazendas).
+  const scenarioFarmId = farmSel.selected?.id ?? ((data?.properties?.length ?? 0) === 1 ? propertyId : null);
 
   const baseEdits = useMemo(
     () => buildEdits(realFields, realCosts, realPrices),
@@ -237,7 +241,7 @@ function SimuladorPage() {
       createFn({
         data: {
           name: scenarioName.trim() || "Cenário simulado",
-          property_id: propertyId,
+          property_id: scenarioFarmId,
           scenario_data: { edits: edits as unknown as Record<string, unknown>[] } as never,
           metrics_snapshot: simMetrics as unknown as Record<string, unknown>,
           score_breakdown: simScore.breakdown,
@@ -939,7 +943,7 @@ function ScenarioHistoryRow({
           <div className="font-bold">{row.simulated_score}/100</div>
         </div>
         <div className="text-right">
-          <div className="text-xs text-muted-foreground">vs. diagnóstico atual</div>
+          <div className="text-xs text-muted-foreground">vs. nota atual da fazenda</div>
           <div
             className={`font-mono text-sm font-semibold ${
               diff > 0 ? "text-primary" : diff < 0 ? "text-destructive" : ""
@@ -953,7 +957,7 @@ function ScenarioHistoryRow({
             <Upload className="mr-1 h-4 w-4" /> Abrir
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Excluir cenário" title="Excluir cenário">
+        <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 p-0" onClick={onDelete} aria-label="Excluir cenário" title="Excluir cenário">
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </div>
@@ -1166,8 +1170,8 @@ function CompareColumn({
             <ul className="space-y-1 text-xs">
               {topRules.map((r, i) => (
                 <li key={i} className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" title={r.label}>
-                    {r.label}
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground" title={ptPercentDecimals(r.label)}>
+                    {ptPercentDecimals(r.label)}
                   </span>
                   <span
                     className={`font-mono font-semibold ${

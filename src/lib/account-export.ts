@@ -117,11 +117,27 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     cattle_costs: clean(src.cattleCosts),
     cattle_sales: clean(src.cattleSales),
     cattle_losses: clean(src.cattleLosses),
-    subscription: src.subscription ? stripForbidden(src.subscription) : null,
+    subscription: src.subscription ? withEffectiveStatus(stripForbidden(src.subscription)) : null,
   };
 }
 
 export function exportFileName(generatedAt = new Date()): string {
-  const iso = generatedAt.toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  // Horário de Brasília (não UTC): às 21h52 de 29/11 o arquivo não pode dizer 30/11.
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+    }).formatToParts(generatedAt).map((x) => [x.type, x.value]),
+  ) as Record<string, string>;
+  const iso = `${p.year}-${p.month}-${p.day}-${p.hour}-${p.minute}-${p.second}`;
   return `agrointel-meus-dados-${iso}.json`;
+}
+
+/** Acrescenta o status "de verdade" (teste vencido = expired) ao lado do status gravado no banco. */
+function withEffectiveStatus(sub: Record<string, unknown>): Record<string, unknown> {
+  const stored = String(sub.status ?? "");
+  const trialEnd = typeof sub.trial_ends_at === "string" ? Date.parse(sub.trial_ends_at) : NaN;
+  const expired = stored === "trialing" && Number.isFinite(trialEnd) && trialEnd < Date.now();
+  return { ...sub, effective_status: expired ? "expired" : stored };
 }
