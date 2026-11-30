@@ -17,6 +17,7 @@ import { ExecutiveReportButton } from "@/components/executive-report-button";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { PecuariaInviteCard } from "@/components/pecuaria-invite-card";
 import { RanchHome } from "@/components/ranch-home";
+import { PropertyOverviewCard } from "@/components/property-overview";
 import { useFarm } from "@/lib/farm-selection";
 import { areaOverruns, areaOverrunText } from "@/lib/farms";
 import { diagnosticFreshness } from "@/lib/diagnostic-freshness";
@@ -219,6 +220,8 @@ function Dashboard() {
           </Card>
         ))}
       </div>
+
+      {farmSel.flags.pecuaria && !isEmpty && <PropertyOverviewCard lavouraProfit={farm.hasRevenue ? farm.totalProfit : null} />}
 
       {/* Diagnostic health card */}
       <Card className="shadow-[var(--shadow-card)]">
