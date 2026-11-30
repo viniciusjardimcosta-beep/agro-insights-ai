@@ -109,3 +109,46 @@ export function buildCattleReport(
     generalCosts,
   };
 }
+
+// ---------------------------------------------------------------- extrato de movimentações
+export type LedgerKind = "compra" | "custo_lote" | "custo_geral" | "venda" | "baixa";
+export type LedgerEntry = {
+  id: string;
+  date: string;
+  kind: LedgerKind;
+  lotName: string | null;
+  text: string;
+  /** saiu (negativo) ou entrou (positivo) dinheiro; baixa não mexe no caixa (0) */
+  amount: number;
+};
+export type Ledger = { entries: LedgerEntry[]; out: number; in: number; balance: number };
+
+export const LEDGER_LABEL: Record<LedgerKind, string> = {
+  compra: "Compra de gado", custo_lote: "Custo do lote", custo_geral: "Custo geral", venda: "Venda", baixa: "Baixa (sem dinheiro)",
+};
+
+/** Tudo que entrou e saiu no período, do mais recente para o mais antigo, com total de saídas, entradas e saldo. */
+export function buildLedger(lots: Lot[], costs: CattleCost[], sales: CattleSale[], losses: CattleLoss[], range: Range): Ledger {
+  const name = new Map(lots.map((l) => [l.id, l.name]));
+  const e: LedgerEntry[] = [];
+  for (const l of lots) {
+    if (inRange(l.entry_date, range)) e.push({ id: `p-${l.id}`, date: l.entry_date, kind: "compra", lotName: l.name, text: `${l.head_count} ${l.head_count === 1 ? "cabeça" : "cabeças"}`, amount: -cents(Number(l.purchase_amount)) });
+  }
+  for (const c of costs) {
+    if (!inRange(c.date, range)) continue;
+    const general = c.lot_id === null;
+    e.push({ id: `c-${c.id}`, date: c.date, kind: general ? "custo_geral" : "custo_lote", lotName: general ? null : name.get(c.lot_id as string) ?? null, text: [c.category, c.description].filter(Boolean).join(" · "), amount: -cents(Number(c.amount)) });
+  }
+  for (const s of sales) {
+    if (!inRange(s.date, range)) continue;
+    e.push({ id: `s-${s.id}`, date: s.date, kind: "venda", lotName: name.get(s.lot_id) ?? null, text: `${s.head_count} ${s.head_count === 1 ? "cabeça" : "cabeças"}${s.arrobas ? ` · ${s.arrobas} @` : ""}`, amount: cents(Number(s.amount)) });
+  }
+  for (const l of losses) {
+    if (!inRange(l.date, range)) continue;
+    e.push({ id: `l-${l.id}`, date: l.date, kind: "baixa", lotName: name.get(l.lot_id) ?? null, text: `${l.head_count} ${l.head_count === 1 ? "cabeça" : "cabeças"}${l.cause ? ` · ${l.cause}` : ""}`, amount: 0 });
+  }
+  e.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const out = cents(e.filter((x) => x.amount < 0).reduce((a, x) => a - x.amount, 0));
+  const inn = cents(e.filter((x) => x.amount > 0).reduce((a, x) => a + x.amount, 0));
+  return { entries: e, out, in: inn, balance: cents(inn - out) };
+}
