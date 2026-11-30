@@ -49,7 +49,9 @@ export const exportMyData = createServerFn({ method: "POST" })
           sb.from("cattle_losses").select("*").order("date", { ascending: true }),
         ]);
 
+      const { isCurrentUserAdmin } = await import("@/lib/subscription.server");
       const src: ExportSource = {
+        isAdmin: await isCurrentUserAdmin(sb),
         profile: (profile.data ?? null) as ExportSource["profile"],
         properties: properties.data as ExportSource["properties"],
         fields: fields.data as ExportSource["fields"],

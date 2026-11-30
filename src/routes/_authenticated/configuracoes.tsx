@@ -56,7 +56,7 @@ function SettingsPage() {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
       toast.success("Exportação concluída", { description: "O arquivo JSON foi baixado no seu dispositivo." });
     } catch (err) {
       toast.error("Falha na exportação", { description: toUserMessage(err) });
@@ -124,11 +124,11 @@ function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p>
-            <Link to="/privacidade" className="text-primary underline">
+            <Link to="/privacidade" className="-my-3 inline-block py-3 text-primary underline">
               Política de Privacidade
             </Link>{" "}
             ·{" "}
-            <Link to="/termos" className="text-primary underline">
+            <Link to="/termos" className="-my-3 inline-block py-3 text-primary underline">
               Termos de Uso
             </Link>
           </p>

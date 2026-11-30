@@ -192,6 +192,9 @@ function SimuladorPage() {
     // to the real snapshot, making the UI appear frozen.
     setEdits((prev) => {
       if (prev.length === 0) return baseEdits;
+      // Trocou de fazenda (há talhões antigos que não existem mais na seleção): volta aos valores reais.
+      const baseIds = new Set(baseEdits.map((b) => b.id));
+      if (prev.some((e) => !baseIds.has(e.id))) return baseEdits;
       const prevById = new Map(prev.map((e) => [e.id, e]));
       return baseEdits.map((b) => prevById.get(b.id) ?? b);
     });
@@ -268,6 +271,15 @@ function SimuladorPage() {
     return <p className="text-sm text-muted-foreground">Carregando dados da fazenda...</p>;
   }
 
+  // Nota atual da fazenda EM QUE o cenário foi salvo (null = todas). Sem talhões: indisponível.
+  const scoreOfScenarioFarm = (s: SimulatedScenarioRow): number | null => {
+    if (!allData) return null;
+    const scoped = snapshotOfFarm(allData as never, s.property_id ?? null) as { fields?: FieldRow[]; costs?: CostRow[]; prices?: PriceRow[] };
+    const fs = scoped.fields ?? [];
+    if (fs.length === 0) return null;
+    return computeScoreBreakdown(aggregateFarm(fs, scoped.costs ?? [], scoped.prices ?? [])).score;
+  };
+
   const historyCard = (
       <Card>
         <CardHeader>
@@ -282,7 +294,7 @@ function SimuladorPage() {
                 <ScenarioHistoryRow
                   key={s.id}
                   row={s}
-                  currentRealScore={realScore.score}
+                  currentRealScore={scoreOfScenarioFarm(s)}
                   onDelete={() => { if (confirm(`Excluir o cenário "${s.name}"?`)) deleteMut.mutate(s.id); }}
                   onUseAsBase={realFields.length > 0 ? () => loadScenarioAsBase(s) : undefined}
                 />
@@ -400,6 +412,7 @@ function SimuladorPage() {
                   <th className="py-2 pr-2">Produtividade (sc/ha)</th>
                   <th className="py-2 pr-2">Custo/ha (R$)</th>
                   <th className="py-2 pr-2">Preço saca (R$)</th>
+                  <th className="py-2 pr-2 text-right">Receita (R$)</th>
                 </tr>
               </thead>
               <tbody>
@@ -419,6 +432,7 @@ function SimuladorPage() {
                     <td className="py-2 pr-2">
                       <NumInput value={e.price} onChange={(v) => patch(e.id, "price", v)} />
                     </td>
+                    <td className="py-2 pr-2 text-right tabular-nums">{BRL.format(e.area * e.yieldBag * e.price)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -917,12 +931,12 @@ function ScenarioHistoryRow({
   onUseAsBase,
 }: {
   row: SimulatedScenarioRow;
-  currentRealScore: number;
+  currentRealScore: number | null;
   onDelete: () => void;
   onUseAsBase?: () => void;
 }) {
   const m = row.metrics_snapshot as { revenue?: number; profit?: number };
-  const diff = row.simulated_score - currentRealScore;
+  const diff = currentRealScore === null ? null : row.simulated_score - currentRealScore;
   return (
     <li className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -946,10 +960,10 @@ function ScenarioHistoryRow({
           <div className="text-xs text-muted-foreground">vs. nota atual da fazenda</div>
           <div
             className={`font-mono text-sm font-semibold ${
-              diff > 0 ? "text-primary" : diff < 0 ? "text-destructive" : ""
+              diff !== null && diff > 0 ? "text-primary" : diff !== null && diff < 0 ? "text-destructive" : ""
             }`}
           >
-            {diff > 0 ? `+${diff}` : diff} pts
+            {diff === null ? "—" : `${diff > 0 ? `+${diff}` : diff} pts`}
           </div>
         </div>
         {onUseAsBase && (
