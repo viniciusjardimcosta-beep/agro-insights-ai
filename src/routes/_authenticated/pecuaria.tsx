@@ -22,6 +22,7 @@ import { parseMoney } from "@/lib/cost-import";
 import { VoiceCostDialog } from "@/components/voice-cost-dialog";
 import { PhotoCostDialog } from "@/components/photo-cost-dialog";
 import { BRL, NUM } from "@/lib/calc";
+import { CattleReport } from "@/components/cattle-report";
 import { LotPhotos } from "@/components/lot-photos";
 import { CalfIcon } from "@/components/calf-icon";
 import { useFarm } from "@/lib/farm-selection";
@@ -367,6 +368,7 @@ function Page() {
               </CardContent>
             </Card>
           )}
+          <CattleReport lots={lots} costs={costs} sales={sales} losses={losses} today={today} farmName={farmSel.selected?.name ?? "Todas as fazendas"} />
         </>
       )}
 
