@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, MapPinned, Sprout, Banknote, TrendingUp, FileBarChart, Bot, LogOut, Activity, FlaskConical, Brain, BellRing, Settings, ShieldCheck, Menu, Beef } from "lucide-react";
+import { LayoutDashboard, MapPinned, Sprout, Banknote, TrendingUp, FileBarChart, Bot, LogOut, Activity, FlaskConical, Brain, BellRing, Settings, ShieldCheck, Menu, Beef, UserRound } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useQuery } from "@tanstack/react-query";
 import { listAlerts } from "@/lib/alerts.functions";
@@ -19,6 +19,7 @@ import { FarmContext, FarmSelector, type Farm } from "@/lib/farm-selection";
 import { ALL_FARMS, resolveSelected, viewFlags } from "@/lib/farms";
 import { ranchRedirect } from "@/lib/ranch-redirect";
 import { FeedbackBonusButton, useFeedbackOffer } from "@/components/feedback-bonus";
+import { AccountMenu } from "@/components/account-menu";
 
 const FARM_KEY = "agro-fazenda-escolhida";
 
@@ -158,13 +159,18 @@ function AuthLayout() {
           )}
         </nav>
         <div className="shrink-0 border-t border-sidebar-border p-3">
-          <Button
-            variant="ghost"
-            onClick={logout}
-            className="w-full justify-start text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          >
-            <LogOut className="mr-2 h-4 w-4" /> Sair
-          </Button>
+          <AccountMenu
+            onLogout={logout}
+            trigger={(open) => (
+              <Button
+                variant="ghost"
+                onClick={open}
+                className="w-full justify-start text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                <UserRound className="mr-2 h-4 w-4" /> Minha conta
+              </Button>
+            )}
+          />
         </div>
       </aside>
 
@@ -177,9 +183,14 @@ function AuthLayout() {
           <span className="hidden min-[400px]:inline">AgroIntel AI</span>
         </Link>
         <FarmSelector className="mx-2 min-w-0 flex-1" />
-        <Button variant="ghost" size="icon" aria-label="Sair" className="shrink-0" onClick={logout}>
-          <LogOut className="h-4 w-4" />
-        </Button>
+        <AccountMenu
+          onLogout={logout}
+          trigger={(open) => (
+            <Button variant="ghost" size="icon" aria-label="Minha conta" className="shrink-0" onClick={open}>
+              <UserRound className="h-5 w-5" />
+            </Button>
+          )}
+        />
       </header>
 
       <main className="md:ml-64">

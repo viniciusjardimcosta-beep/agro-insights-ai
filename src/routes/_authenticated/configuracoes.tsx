@@ -1,3 +1,4 @@
+import { shareApp } from "@/lib/share";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -333,16 +334,7 @@ function AccountCard() {
 }
 
 function ShareCard() {
-  const url = "https://agrointelai.com.br";
-  const text = "Estou usando o AgroIntel AI para controlar custos e lucro da lavoura e do gado. Dá para testar de graça:";
-  async function share() {
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) { await navigator.share({ title: "AgroIntel AI", text, url }); return; }
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
-  }
+  const share = shareApp;
   return (
     <Card>
       <CardHeader>
