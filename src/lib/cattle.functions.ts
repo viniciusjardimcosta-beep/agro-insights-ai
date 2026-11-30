@@ -1,3 +1,4 @@
+import { IMPORT_NOTE_MARK } from "@/lib/cost-import";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -182,7 +183,7 @@ const costRow = costInput.extend({ description: z.string().trim().max(300).nulla
 /** Vários custos de uma vez (foto do caderno): uma conferência de donos, um insert. */
 export const addCattleCosts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ rows: z.array(costRow).min(1).max(100) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ rows: z.array(costRow).min(1).max(100), source: z.enum(["foto", "planilha"]).optional() }).parse(input))
   .handler(async ({ context, data }) => {
     const lotIds = [...new Set(data.rows.map((r) => r.lot_id).filter((x): x is string => x !== null))];
     if (lotIds.length > 0) {
@@ -191,7 +192,7 @@ export const addCattleCosts = createServerFn({ method: "POST" })
     }
     const farmIds = [...new Set(data.rows.filter((r) => r.lot_id === null && r.property_id).map((r) => r.property_id as string))];
     for (const id of farmIds) await farmOfCost(context, null, id);
-    const rows = data.rows.map(({ property_id, ...r }) => ({ ...r, ...(r.lot_id === null && property_id ? { property_id } : {}), description: r.description || null, notes: "Lido de foto do caderno.", user_id: context.userId }));
+    const rows = data.rows.map(({ property_id, ...r }) => ({ ...r, ...(r.lot_id === null && property_id ? { property_id } : {}), description: r.description || null, notes: data.source === "planilha" ? IMPORT_NOTE_MARK : "Lido de foto do caderno.", user_id: context.userId }));
     const { error } = await context.supabase.from("cattle_costs").insert(rows);
     if (error) {
       if (farmIds.length > 0 && isMissing(error)) throw new Error(FARM_COST_MISSING);
