@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSubscription } from "@/hooks/use-subscription";
 import { blockedMessage, type Feature } from "@/lib/entitlements";
 import { canUse } from "@/lib/premium-guard";
+import { FeedbackBonusButton } from "@/components/feedback-bonus";
 
 /**
  * Guard central de rotas premium.
@@ -54,6 +55,7 @@ export function PremiumRouteGuard({
             seguem disponíveis, assim como exportar ou excluir sua conta.
           </p>
           <div className="flex flex-wrap gap-2">
+            <FeedbackBonusButton size="default" />
             <Button asChild>
               <Link to="/configuracoes/assinatura">Ver assinatura</Link>
             </Button>
