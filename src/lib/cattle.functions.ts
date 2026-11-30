@@ -210,6 +210,21 @@ export const deleteCattleCost = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Liga à fazenda escolhida todos os lotes que estão "sem fazenda". */
+export const assignLotsToFarm = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ property_id: z.string().uuid() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: farm } = await context.supabase.from("properties").select("id").eq("id", data.property_id).maybeSingle();
+    if (!farm) throw new Error("Fazenda não encontrada.");
+    const { data: rows, error } = await context.supabase.from("cattle_lots").update({ property_id: data.property_id }).is("property_id", null).select("id");
+    if (error) {
+      if (isMissing(error)) throw new Error("Escolher a fazenda do lote ainda não está disponível nesta conta. Avise o suporte.");
+      throw dbError(error);
+    }
+    return { count: rows?.length ?? 0 };
+  });
+
 // ---------------- Vendas ----------------
 const saleInput = z.object({
   lot_id: z.string().uuid(),

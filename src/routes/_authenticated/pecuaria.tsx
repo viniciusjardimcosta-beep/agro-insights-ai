@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteLot, listCattle, saveLot,
+  addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, assignLotsToFarm, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteLot, listCattle, saveLot,
 } from "@/lib/cattle.functions";
 import {
   CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, projectLot, totalSpent, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
@@ -32,6 +32,7 @@ import { IMPORT_NOTE_MARK } from "@/lib/cost-import";
 import { createSubmitLock } from "@/lib/submit-lock";
 
 const submitLock = createSubmitLock();
+const NO_FARM = "__none";
 
 const qCattle = queryOptions({ queryKey: ["cattle"], queryFn: () => listCattle() });
 
@@ -58,6 +59,7 @@ function Page() {
   const qc = useQueryClient();
   const delLot = useServerFn(deleteLot);
   const delCost = useServerFn(deleteCattleCost);
+  const assignLots = useServerFn(assignLotsToFarm);
   const delSale = useServerFn(deleteCattleSale);
   const delLoss = useServerFn(deleteCattleLoss);
 
@@ -82,7 +84,7 @@ function Page() {
     { lots: (data?.lots ?? []) as Lot[], costs: (data?.costs ?? []) as CattleCost[], sales: (data?.sales ?? []) as CattleSale[], losses: (data?.losses ?? []) as CattleLoss[] },
     farmSel.selected?.id ?? null,
   );
-  const lotsWithoutFarm = farmSel.farms.length >= 2 && !farmSel.selected ? ((data?.lots ?? []) as Lot[]).filter((l) => !l.property_id).length : 0;
+  const lotsWithoutFarm = farmSel.farms.length >= 2 ? ((data?.lots ?? []) as Lot[]).filter((l) => !l.property_id).length : 0;
   const spent = totalSpent(lots, costs);
   const generalNoFarm = farmSel.selected
     ? ((data?.costs ?? []) as (CattleCost & { property_id?: string | null })[]).filter((c) => c.lot_id === null && !c.property_id).reduce((a, c) => a + Number(c.amount), 0)
@@ -164,9 +166,19 @@ function Page() {
       </div>
 
       {lotsWithoutFarm > 0 && (
-        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-          {lotsWithoutFarm === 1 ? "1 lote ainda não tem fazenda" : `${lotsWithoutFarm} lotes ainda não têm fazenda`}. Toque em editar no lote e escolha a fazenda para ele aparecer quando você olhar uma fazenda só.
-        </p>
+        <div className="space-y-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+          <p>
+            {lotsWithoutFarm === 1 ? "1 lote ainda não tem fazenda" : `${lotsWithoutFarm} lotes ainda não têm fazenda`}: ele só aparece em “Todas as fazendas”. Ligue à fazenda certa com um toque:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {farmSel.farms.map((f) => (
+              <Button key={f.id} size="sm" variant="outline" className="h-11" onClick={() => run(async () => { const r = await assignLots({ data: { property_id: f.id } }); toast.info(`${r.count} ${r.count === 1 ? "lote ligado" : "lotes ligados"} à ${f.name}`); }, "Pronto")}>
+                Ligar à {f.name}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs">Para um lote só, toque em editar nele e escolha a fazenda.</p>
+        </div>
       )}
       {farmSel.selected && (
         <p className="text-sm text-muted-foreground">
@@ -466,7 +478,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
       setWeight(lot?.entry_avg_weight_kg ? String(lot.entry_avg_weight_kg).replace(".", ",") : "");
       setPaid(lot ? String(lot.purchase_amount).replace(".", ",") : "");
       setSex(lot?.sex ?? "");
-      setFarmId(lot ? (lot.property_id ?? "") : defaultFarmId);
+      setFarmId(lot ? (lot.property_id ?? NO_FARM) : defaultFarmId);
       setGroups([]);
       setAgeM(lot?.entry_age_months !== null && lot?.entry_age_months !== undefined ? String(lot.entry_age_months) : "");
     }
@@ -477,7 +489,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
   const headsN = useGroups ? groupHeads.reduce((a, b) => a + b, 0) : Number.parseInt(heads, 10);
   const paidN = parseMoney(paid);
   const weightN = weight.trim() === "" ? null : parseMoney(weight);
-  const valid = name.trim() !== "" && headsN > 0 && (!useGroups || groupHeads.every((h) => h > 0)) && paidN !== null && /^\d{4}-\d{2}-\d{2}$/.test(entry) && (weight.trim() === "" || (weightN !== null && weightN > 0));
+  const valid = name.trim() !== "" && headsN > 0 && (!useGroups || groupHeads.every((h) => h > 0)) && paidN !== null && /^\d{4}-\d{2}-\d{2}$/.test(entry) && (weight.trim() === "" || (weightN !== null && weightN > 0)) && !(farms.length >= 2 && farmId === "");
 
   // Só envia sexo/idade se o produtor mexeu nesses campos (ou se o lote já tinha): o modo simples não muda nada.
   function detailFields() {
@@ -488,7 +500,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
 
   // Só manda a fazenda quando a pessoa tem mais de uma (senão o lote segue como sempre foi).
   function farmField() {
-    if (farms.length >= 2) return { property_id: farmId || null };
+    if (farms.length >= 2) return { property_id: farmId && farmId !== NO_FARM ? farmId : null };
     // Uma fazenda só: o lote nasce nela (assim continua dela quando vier a segunda).
     if (farms.length === 1 && !lot && (farms[0] as { activity?: string | null }).activity !== "plantio") return { property_id: farms[0].id };
     return {};
@@ -496,6 +508,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
 
   // O que falta, dito embaixo de cada campo quando a pessoa toca em "Salvar lote".
   const missing = {
+    farm: farms.length >= 2 && farmId === "" ? "Escolha a fazenda do lote" : null,
     name: name.trim() === "" ? "Informe o nome do lote" : null,
     heads: useGroups ? (groupHeads.every((h) => h > 0) ? null : "Informe as cabeças de cada grupo") : !(headsN > 0) ? "Informe quantas cabeças" : null,
     entry: /^\d{4}-\d{2}-\d{2}$/.test(entry) ? null : "Informe a data de entrada",
@@ -538,16 +551,20 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
         </DialogHeader>
         <div className="space-y-3">
           <div><Label htmlFor="lot-name">Nome do lote</Label><Input id="lot-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Garrotes de março" autoComplete="off" />{touched && missing.name && <p className="mt-1 text-xs text-destructive">{missing.name}</p>}</div>
+          {farms.length === 1 && (lot ? lot.property_id === farms[0].id : !!farmField().property_id) && (
+            <p className="text-sm text-muted-foreground">Fazenda: <b>{farms[0].name}</b></p>
+          )}
           {farms.length >= 2 && (
             <div>
               <Label>Fazenda</Label>
-              <Select value={farmId || "none"} onValueChange={(v) => setFarmId(v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select value={farmId} onValueChange={setFarmId}>
+                <SelectTrigger><SelectValue placeholder="Escolha a fazenda" /></SelectTrigger>
                 <SelectContent>
                   {farms.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                  <SelectItem value="none">Sem fazenda definida</SelectItem>
+                  <SelectItem value={NO_FARM}>Sem fazenda definida</SelectItem>
                 </SelectContent>
               </Select>
+              {touched && missing.farm && <p className="mt-1 text-xs text-destructive">{missing.farm}</p>}
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
