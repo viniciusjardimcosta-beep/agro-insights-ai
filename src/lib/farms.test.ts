@@ -38,6 +38,15 @@ describe("farms", () => {
     expect(a.sales).toEqual([{ lot_id: "1" }]);
     expect(a.losses).toEqual([]);
   });
+  it("custo geral ligado a uma fazenda aparece nela; o sem fazenda só em todas", () => {
+    const d = {
+      lots: [{ id: "1", property_id: "a" }],
+      costs: [{ lot_id: null, property_id: "a" }, { lot_id: null, property_id: "b" }, { lot_id: null, property_id: null }, { lot_id: "1" }],
+      sales: [], losses: [],
+    };
+    expect(cattleOfFarm(d, "a").costs).toEqual([{ lot_id: null, property_id: "a" }, { lot_id: "1" }]);
+    expect(cattleOfFarm(d, "b").costs).toEqual([{ lot_id: null, property_id: "b" }]);
+  });
   it("filtro por fazenda", () => {
     expect(inFarm("a", null)).toBe(true);
     expect(inFarm(null, null)).toBe(true);

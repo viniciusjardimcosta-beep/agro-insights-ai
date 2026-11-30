@@ -80,6 +80,9 @@ function Page() {
     farmSel.selected?.id ?? null,
   );
   const lotsWithoutFarm = farmSel.farms.length >= 2 && !farmSel.selected ? ((data?.lots ?? []) as Lot[]).filter((l) => !l.property_id).length : 0;
+  const generalNoFarm = farmSel.selected
+    ? ((data?.costs ?? []) as (CattleCost & { property_id?: string | null })[]).filter((c) => c.lot_id === null && !c.property_id).reduce((a, c) => a + Number(c.amount), 0)
+    : 0;
   const lossesReady = data?.lossesReady ?? false;
   const today = todayIso();
   const stock = useMemo(() => summarizeStock(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
@@ -143,7 +146,7 @@ function Page() {
       )}
       {farmSel.selected && (
         <p className="text-sm text-muted-foreground">
-          Mostrando só os lotes de <b>{farmSel.selected.name}</b>. Os custos gerais (cerca, trator, roçada...) não pertencem a uma fazenda específica: para vê-los, e ver o resultado depois deles, escolha “Todas as fazendas” no topo.
+          Mostrando só os lotes de <b>{farmSel.selected.name}</b>. Os custos gerais (cerca, trator, roçada...) aparecem aqui só se foram lançados nesta fazenda.{generalNoFarm > 0 ? ` Há ${BRL.format(generalNoFarm)} em custos gerais sem fazenda (lançados antes): para vê-los, escolha “Todas as fazendas” no topo.` : ""}
         </p>
       )}
 
@@ -166,7 +169,7 @@ function Page() {
             <Stat label="Na fazenda agora" value={headsLabel(farm.activeHeads)} hint={`${BRL.format(farm.investedInActive)} investidos nelas`} />
             <Stat label="Vendido" value={BRL.format(farm.soldAmount)} />
             <Stat label="Resultado dos lotes encerrados" value={farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult)} tone={farm.lotsResult} hint={farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : undefined} />
-            <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? "São da conta toda (cerca, trator…), não de uma fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
+            <Stat label="Custos gerais da fazenda" value={BRL.format(farm.generalCosts)} hint={farmSel.selected ? (farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : generalNoFarm > 0 ? "Os custos gerais antigos estão sem fazenda: veja em “Todas as fazendas”" : "Cerca, trator, roçada...") : farm.generalCosts > 0 ? `Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada..."} />
           </div>
 
           {activeLots.length > 0 && (
@@ -384,7 +387,7 @@ function Page() {
         cattle
       />
       <LotDialog open={lotOpen} onOpenChange={setLotOpen} lot={editing} onSaved={refresh} farms={farmSel.farms} defaultFarmId={farmSel.selected?.id ?? ""} />
-      <CostDialog open={costOpen} onOpenChange={setCostOpen} lots={lots} initialLot={costLot} onSaved={refresh} />
+      <CostDialog open={costOpen} onOpenChange={setCostOpen} lots={lots} initialLot={costLot} onSaved={refresh} farms={farmSel.farms} defaultFarmId={farmSel.selected?.id ?? ""} />
       <SaleDialog open={saleOpen} onOpenChange={setSaleOpen} lots={activeLots} costs={costs} sales={sales} losses={losses} initialLot={saleLot} onSaved={refresh} />
       <BirthDialog open={birthOpen} onOpenChange={setBirthOpen} dams={activeLots.filter((l) => l.phase === "cria")} sires={[...new Set([...lots.filter((l) => l.phase === "reprodutor").map((l) => l.name), ...lots.map((l) => l.sire_name ?? "").filter(Boolean)])]} initialLot={birthLot} onSaved={refresh} />
       <LossDialog open={lossOpen} onOpenChange={setLossOpen} lots={activeLots} costs={costs} sales={sales} losses={losses} initialLot={lossLot} onSaved={refresh} />
@@ -595,7 +598,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
 }
 
 // ---------------------------------------------------------------- custo
-function CostDialog({ open, onOpenChange, lots, initialLot, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; lots: Lot[]; initialLot: string; onSaved: () => Promise<void> }) {
+function CostDialog({ open, onOpenChange, lots, initialLot, onSaved, farms, defaultFarmId }: { open: boolean; onOpenChange: (v: boolean) => void; lots: Lot[]; initialLot: string; onSaved: () => Promise<void>; farms: { id: string; name: string }[]; defaultFarmId: string }) {
   const add = useServerFn(addCattleCost);
   const [target, setTarget] = useState("geral");
   const [category, setCategory] = useState<string>(CATTLE_COST_CATEGORIES[0]);
@@ -604,10 +607,11 @@ function CostDialog({ open, onOpenChange, lots, initialLot, onSaved }: { open: b
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
   const [seed, setSeed] = useState(false);
+  const [farmId, setFarmId] = useState("");
 
   if (open !== seed) {
     setSeed(open);
-    if (open) { setTarget(initialLot); setAmount(""); setDate(todayIso()); setDesc(""); }
+    if (open) { setFarmId(defaultFarmId || (farms.length === 1 ? farms[0].id : "")); setTarget(initialLot); setAmount(""); setDate(todayIso()); setDesc(""); }
   }
 
   const n = parseMoney(amount);
@@ -618,7 +622,7 @@ function CostDialog({ open, onOpenChange, lots, initialLot, onSaved }: { open: b
     if (!submitLock.take()) return;
     setBusy(true);
     try {
-      await add({ data: { lot_id: target === "geral" ? null : target, category, amount: n, date, description: desc.trim() || null } });
+      await add({ data: { lot_id: target === "geral" ? null : target, property_id: target === "geral" && farmId ? farmId : null, category, amount: n, date, description: desc.trim() || null } });
       await onSaved();
       toast.success("Custo lançado");
       if (again) { setAmount(""); setDesc(""); } else onOpenChange(false);
@@ -643,6 +647,18 @@ function CostDialog({ open, onOpenChange, lots, initialLot, onSaved }: { open: b
               </SelectContent>
             </Select>
           </div>
+          {target === "geral" && farms.length >= 2 && (
+            <div>
+              <Label>De qual fazenda é este custo?</Label>
+              <Select value={farmId || "none"} onValueChange={(v) => setFarmId(v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {farms.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+                  <SelectItem value="none">Sem fazenda (vale para todas)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="c-amount">Valor (R$)</Label><Input id="c-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Ex.: 1.500" /></div>
             <div><Label htmlFor="c-date">Data</Label><Input id="c-date" type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></div>

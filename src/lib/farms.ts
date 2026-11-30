@@ -35,9 +35,9 @@ export function inFarm(propertyId: string | null | undefined, selectedId: string
 
 /**
  * Pecuária de uma fazenda só: os lotes dela e o que é dos lotes dela (custos, vendas, baixas).
- * Custos gerais (sem lote) não pertencem a uma fazenda ainda: aparecem só em "todas".
+ * Custos gerais (sem lote) entram na fazenda a que foram ligados; os sem fazenda (antigos) aparecem só em "todas".
  */
-export function cattleOfFarm<L extends { id: string; property_id?: string | null }, C extends { lot_id: string | null }, S extends { lot_id: string }, X extends { lot_id: string }>(
+export function cattleOfFarm<L extends { id: string; property_id?: string | null }, C extends { lot_id: string | null; property_id?: string | null }, S extends { lot_id: string }, X extends { lot_id: string }>(
   data: { lots: L[]; costs: C[]; sales: S[]; losses: X[] },
   farmId: string | null,
 ) {
@@ -46,7 +46,7 @@ export function cattleOfFarm<L extends { id: string; property_id?: string | null
   const ids = new Set(lots.map((l) => l.id));
   return {
     lots,
-    costs: data.costs.filter((c) => c.lot_id !== null && ids.has(c.lot_id)),
+    costs: data.costs.filter((c) => (c.lot_id !== null ? ids.has(c.lot_id) : c.property_id === farmId)),
     sales: data.sales.filter((s) => ids.has(s.lot_id)),
     losses: data.losses.filter((x) => ids.has(x.lot_id)),
   };

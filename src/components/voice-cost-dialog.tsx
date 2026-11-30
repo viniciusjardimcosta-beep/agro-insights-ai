@@ -170,7 +170,7 @@ export function VoiceCostDialog({
     try {
       const common = { category, description: cleanDescription(text).slice(0, 300) || null, amount: n, date, notes: "Lançado por voz." };
       if (cattle) {
-        await addCattle({ data: { lot_id: target === "all" ? null : target, category, description: common.description, amount: n, date } });
+        await addCattle({ data: { lot_id: target === "all" ? null : target, property_id: target === "all" ? farmCtx.selected?.id ?? null : null, category, description: common.description, amount: n, date } });
         toast.success("Custo lançado");
         await qc.invalidateQueries();
         if (again) reset(); else { reset(); onOpenChange(false); }
