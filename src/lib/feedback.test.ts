@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { cleanAnswers, validateAnswers, type Answers } from "./feedback";
 
 const ok: Answers = {
-  perfil: "Só gado", tamanho: "Pequena (até 100 ha ou 100 cabeças)", controle_hoje: ["Caderno"], mais_usou: ["Foto do caderno"],
-  facilidade: 4, atrapalhou: "nada", faltou: "Importar planilha de compras", indicaria: 9, preco: "R$ 30 a R$ 59",
+  perfil: "Só gado", tam_gado: "Até 100 cabeças", controle_hoje: ["Caderno"], usou_gado: ["Foto do caderno"],
+  facilidade: 4, atrapalhou: "nada", faltou: "Importar planilha de compras", indicaria: 9, preco: 150,
 };
 describe("validateAnswers", () => {
   it("respostas completas passam (contato é opcional)", () => {
     expect(validateAnswers(ok)).toEqual({});
   });
   it("falta obrigatória e opção inventada dão erro", () => {
-    const e = validateAnswers({ ...ok, perfil: undefined as never, preco: "R$ 1" });
+    const e = validateAnswers({ ...ok, perfil: undefined as never, preco: -5 });
     expect(e.perfil).toBeDefined();
     expect(e.preco).toBeDefined();
   });
@@ -23,7 +23,28 @@ describe("validateAnswers", () => {
   it("nota fora da escala e lista vazia dão erro", () => {
     expect(validateAnswers({ ...ok, indicaria: 11 }).indicaria).toBeDefined();
     expect(validateAnswers({ ...ok, facilidade: 0 }).facilidade).toBeDefined();
-    expect(validateAnswers({ ...ok, mais_usou: [] }).mais_usou).toBeDefined();
+    expect(validateAnswers({ ...ok, usou_gado: [] }).usou_gado).toBeDefined();
+  });
+});
+describe("dois públicos", () => {
+  it("só gado não precisa responder lavoura; só lavoura não precisa responder gado; os dois respondem as duas", () => {
+    expect(validateAnswers(ok)).toEqual({});
+    const lav: Answers = { ...ok, perfil: "Só lavoura", tam_lavoura: "Até 100 ha", usou_lavoura: ["Simulador"] };
+    delete (lav as Record<string, unknown>).tam_gado; delete (lav as Record<string, unknown>).usou_gado;
+    expect(validateAnswers(lav)).toEqual({});
+    const both: Answers = { ...ok, perfil: "Lavoura e gado" };
+    const e = validateAnswers(both);
+    expect(e.tam_lavoura).toBeDefined();
+    expect(e.usou_lavoura).toBeDefined();
+    expect(e.tam_gado).toBeUndefined();
+  });
+  it("preço é número livre (0 vale; texto não)", () => {
+    expect(validateAnswers({ ...ok, preco: 0 })).toEqual({});
+    expect(validateAnswers({ ...ok, preco: "cem" as never }).preco).toBeDefined();
+  });
+  it("respostas de pergunta que não se aplica são descartadas", () => {
+    const c = cleanAnswers({ ...ok, usou_lavoura: ["Simulador"] });
+    expect((c as Record<string, unknown>).usou_lavoura).toBeUndefined();
   });
 });
 describe("cleanAnswers", () => {

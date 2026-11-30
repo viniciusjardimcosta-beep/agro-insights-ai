@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getMyFeedback, submitFeedback } from "@/lib/feedback.functions";
-import { BONUS_DAYS, QUESTIONS, validateAnswers, type Answers } from "@/lib/feedback";
+import { BONUS_DAYS, QUESTIONS, validateAnswers, visibleQuestions, type Answers } from "@/lib/feedback";
+import { parseMoney } from "@/lib/cost-import";
 
 /** Pode ganhar os dias? Só quem está no teste (nunca assinou), ainda não respondeu e o questionário existe nesta conta. */
 export function useFeedbackOffer() {
@@ -80,11 +81,11 @@ function FeedbackBonusDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <DialogHeader>
               <DialogTitle>Ganhe +{BONUS_DAYS} dias de teste grátis</DialogTitle>
               <DialogDescription>
-                São {QUESTIONS.length} perguntas rápidas (uns 2 minutos). Você pode fechar e voltar depois: os {BONUS_DAYS} dias contam a partir do momento em que enviar. As respostas são usadas só para melhorar o AgroIntel.
+                São umas {visibleQuestions(answers).length} perguntas rápidas (uns 2 minutos). Você pode fechar e voltar depois: os {BONUS_DAYS} dias contam a partir do momento em que enviar. As respostas são usadas só para melhorar o AgroIntel.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-5">
-              {QUESTIONS.map((q, i) => (
+              {visibleQuestions(answers).map((q, i) => (
                 <div key={q.id} className="space-y-2">
                   <Label className="text-base font-medium leading-snug">{i + 1}. {q.label}{q.required ? "" : ""}</Label>
                   {q.kind === "single" && (
@@ -116,6 +117,13 @@ function FeedbackBonusDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                         ))}
                       </div>
                       <p className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{q.minLabel}</span><span>{q.maxLabel}</span></p>
+                    </div>
+                  )}
+                  {q.kind === "number" && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">R$</span>
+                      <Input inputMode="decimal" className="w-40" placeholder={q.placeholder} defaultValue={typeof answers[q.id] === "number" ? String(answers[q.id]).replace(".", ",") : ""}
+                        onChange={(e) => { const n = parseMoney(e.target.value); if (e.target.value.trim() === "" || n === null) setAnswers((a) => { const c = { ...a }; delete c[q.id]; return c; }); else set(q.id, n); }} />
                     </div>
                   )}
                   {q.kind === "text" && (
