@@ -130,6 +130,25 @@ export function avgArrobasPerHead(lotId: string, sales: CattleSale[]): number | 
 }
 
 /**
+ * Simulação (estimativa, não grava nada): se as cabeças que ainda estão na fazenda forem vendidas a
+ * `pricePerArroba` com `arrobasPerHead` cada, quanto o lote inteiro rende. Considera o que já foi vendido.
+ */
+export function projectLot(
+  s: Pick<LotSummary, "invested" | "soldAmount" | "headsLeft" | "headsSold">, arrobasPerHead: number, pricePerArroba: number,
+): { revenue: number; result: number; perHead: number; returnPct: number | null } | null {
+  if (s.headsLeft <= 0 || !(arrobasPerHead > 0) || !(pricePerArroba > 0)) return null;
+  const revenue = cents(s.headsLeft * arrobasPerHead * pricePerArroba);
+  const result = cents(s.soldAmount + revenue - s.invested);
+  const heads = s.headsLeft + s.headsSold;
+  return {
+    revenue,
+    result,
+    perHead: cents(result / heads),
+    returnPct: s.invested > 0 ? Math.round((result / s.invested) * 1000) / 10 : null,
+  };
+}
+
+/**
  * Preço da arroba que fecha o lote sem prejuízo, vendendo o que sobrou com `arrobasPerHead` por cabeça.
  * 0 = o que já foi vendido cobriu todo o custo; null = não há o que calcular.
  */
