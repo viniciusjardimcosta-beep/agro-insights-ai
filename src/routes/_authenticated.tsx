@@ -18,6 +18,7 @@ import { listProperties } from "@/lib/data.functions";
 import { FarmContext, FarmSelector, type Farm } from "@/lib/farm-selection";
 import { ALL_FARMS, resolveSelected, viewFlags } from "@/lib/farms";
 import { ranchRedirect } from "@/lib/ranch-redirect";
+import { FeedbackBonusButton, useFeedbackOffer } from "@/components/feedback-bonus";
 
 const FARM_KEY = "agro-fazenda-escolhida";
 
@@ -270,6 +271,7 @@ function AuthLayout() {
  */
 function SubscriptionBanner() {
   const { access } = useSubscription();
+  const { eligible } = useFeedbackOffer();
   if (!access) return null;
 
   if (access.accessLevel !== "full") {
@@ -278,9 +280,24 @@ function SubscriptionBanner() {
         <p className="text-sm font-medium">
           Seu teste terminou. Os recursos premium estão bloqueados — seus dados continuam disponíveis.
         </p>
-        <Button size="sm" asChild>
-          <Link to="/configuracoes/assinatura">Ver assinatura</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <FeedbackBonusButton />
+          <Button size="sm" variant={eligible ? "outline" : "default"} asChild>
+            <Link to="/configuracoes/assinatura">Ver assinatura</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Quem está no teste e ainda não respondeu o questionário vê o convite (pode responder a qualquer hora).
+  if (access.isTrial && eligible) {
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+        <p className="text-sm font-medium">
+          Teste gratuito{access.trialDaysRemaining > 0 ? `: ${access.trialDaysRemaining === 1 ? "1 dia restante" : `${access.trialDaysRemaining} dias restantes`}` : ""}. Responda umas perguntas rápidas e ganhe +30 dias grátis.
+        </p>
+        <FeedbackBonusButton />
       </div>
     );
   }

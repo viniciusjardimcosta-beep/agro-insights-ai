@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, ShieldAlert, Trash2 } from "lucide-react";
+import { Download, ShieldAlert, Trash2, Share2 } from "lucide-react";
+import { FeedbackBonusButton } from "@/components/feedback-bonus";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +99,7 @@ function SettingsPage() {
       <SubscriptionSummaryCard />
 
       <ActivitiesCard />
+      <ShareCard />
 
       <Card>
         <CardHeader>
@@ -325,6 +327,31 @@ function AccountCard() {
             <Button size="sm" variant="outline" onClick={() => setEditPw(true)}>Trocar senha</Button>
           </div>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ShareCard() {
+  const url = "https://agrointelai.com.br";
+  const text = "Estou usando o AgroIntel AI para controlar custos e lucro da lavoura e do gado. Dá para testar de graça:";
+  async function share() {
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) { await navigator.share({ title: "AgroIntel AI", text, url }); return; }
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Indique o AgroIntel</CardTitle>
+        <CardDescription>Conhece outro produtor que controla custos no caderno? Mande o link para ele testar de graça.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        <Button onClick={share}><Share2 className="mr-2 h-4 w-4" />Compartilhar</Button>
+        <FeedbackBonusButton size="default" variant="outline" />
       </CardContent>
     </Card>
   );

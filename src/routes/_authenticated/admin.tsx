@@ -16,6 +16,8 @@ import {
   listAdminUsers,
   setFounderEligibility,
 } from "@/lib/admin.functions";
+import { listFeedback } from "@/lib/feedback.functions";
+import { QUESTIONS } from "@/lib/feedback";
 import { toUserMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -81,6 +83,7 @@ function AdminPage() {
       </div>
       <Overview />
       <Users />
+      <FeedbackAnswers />
       <div className="grid gap-6 lg:grid-cols-2">
         <Billing />
         <Observability />
@@ -303,6 +306,49 @@ function Observability() {
             ))}
           </div>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function FeedbackAnswers() {
+  const fn = useServerFn(listFeedback);
+  const q = useQuery({ queryKey: ["admin", "feedback"], queryFn: () => fn(), staleTime: 60_000 });
+  const rows = q.data?.rows ?? [];
+  const fmt = (v: unknown) => (Array.isArray(v) ? v.join("; ") : v === undefined || v === null ? "" : String(v));
+  function download() {
+    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const head = ["Data", "Nome", "E-mail", "Dias liberados", ...QUESTIONS.map((x) => x.label)];
+    const lines = rows.map((r) => [new Date(r.created_at).toLocaleString("pt-BR"), r.name ?? "", r.email ?? "", r.bonus_granted ? "sim" : "não", ...QUESTIONS.map((x) => fmt(r.answers[x.id]))]);
+    const csv = "\ufeff" + [head, ...lines].map((l) => l.map(esc).join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "respostas-questionario.csv"; a.rel = "noopener";
+    a.dispatchEvent(new MouseEvent("click"));
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+  const nps = rows.filter((r) => r.nps !== null) as { nps: number }[];
+  const avg = nps.length > 0 ? nps.reduce((a, r) => a + r.nps, 0) / nps.length : null;
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <div>
+          <CardTitle className="text-base">Respostas do questionário</CardTitle>
+          <CardDescription>{rows.length} resposta(s){avg !== null ? ` · nota média para indicar: ${avg.toFixed(1).replace(".", ",")}` : ""}</CardDescription>
+        </div>
+        <Button size="sm" variant="outline" disabled={rows.length === 0} onClick={download}>Baixar CSV</Button>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {q.isLoading ? <p className="text-muted-foreground">Carregando...</p> : q.error ? <p className="text-destructive">{(q.error as Error).message}</p> : rows.length === 0 ? <p className="text-muted-foreground">Ainda não há respostas.</p> : rows.slice(0, 50).map((r) => (
+          <div key={r.id} className="rounded-md border p-3">
+            <p className="font-medium">{r.name || r.email || "Sem nome"} <span className="font-normal text-muted-foreground">· {new Date(r.created_at).toLocaleDateString("pt-BR")}{r.bonus_granted ? " · +30 dias liberados" : ""}</span></p>
+            <dl className="mt-2 space-y-1">
+              {QUESTIONS.filter((x) => r.answers[x.id] !== undefined).map((x) => (
+                <div key={x.id}><dt className="text-xs text-muted-foreground">{x.label}</dt><dd>{fmt(r.answers[x.id])}</dd></div>
+              ))}
+            </dl>
+          </div>
+        ))}
       </CardContent>
     </Card>
   );
