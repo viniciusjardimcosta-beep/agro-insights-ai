@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { importCosts } from "@/lib/data.functions";
 import { addCattleCosts } from "@/lib/cattle.functions";
+import { useFarm } from "@/lib/farm-selection";
 import { getPhotoUsage, readNotebookPhoto } from "@/lib/photo.functions";
 import { COST_CATEGORY_NAMES } from "@/lib/cost-import";
 import { lastTarget } from "@/lib/last-used";
@@ -55,6 +56,7 @@ export function PhotoCostDialog({
   /** Pecuária: "fields" são lotes, "todos" vira custo geral da fazenda e o salvamento vai para a pecuária. */
   cattle?: boolean;
 }) {
+  const farmCtx = useFarm();
   const addCattle = useServerFn(addCattleCosts);
   const qc = useQueryClient();
   const read = useServerFn(readNotebookPhoto);
@@ -125,7 +127,7 @@ export function PhotoCostDialog({
     try {
       if (cattle) {
         const out = await addCattle({
-          data: { rows: chosen.map((r) => ({ lot_id: target === "all" ? null : target, category: r.category, description: r.description || null, amount: num(r.amountStr), date: r.date })) },
+          data: { rows: chosen.map((r) => ({ lot_id: target === "all" ? null : target, property_id: target === "all" ? farmCtx.selected?.id ?? null : null, category: r.category, description: r.description || null, amount: num(r.amountStr), date: r.date })) },
         });
         await qc.invalidateQueries();
         toast.success(`${out.lines} lançamento(s) salvos`);

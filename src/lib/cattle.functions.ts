@@ -149,15 +149,31 @@ const costInput = z.object({
   description: z.string().trim().max(300).nullable().optional(),
   amount: z.number().gt(0).max(1e12),
   date: isoDate,
+  // Só vale para custo geral (sem lote): de qual fazenda ele é. Sem informar, fica "sem fazenda".
+  property_id: z.string().uuid().nullable().optional(),
 });
+
+/** Custo de lote não leva fazenda (ela vem do lote); custo geral leva a fazenda só se for da pessoa. */
+async function farmOfCost(context: { supabase: any }, lotId: string | null, propertyId: string | null | undefined): Promise<string | null | undefined> {
+  if (lotId !== null || !propertyId) return lotId === null ? propertyId ?? undefined : undefined;
+  const { data } = await context.supabase.from("properties").select("id").eq("id", propertyId).maybeSingle();
+  if (!data) throw new Error(NOT_FOUND);
+  return propertyId;
+}
+const FARM_COST_MISSING = "Escolher a fazenda do custo geral ainda não está disponível nesta conta. Avise o suporte.";
 
 export const addCattleCost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => costInput.parse(input))
   .handler(async ({ context, data }) => {
     if (data.lot_id) await ownsLot(context, data.lot_id);
-    const { error } = await context.supabase.from("cattle_costs").insert({ ...data, description: data.description || null, user_id: context.userId });
-    if (error) throw dbError(error);
+    const property_id = await farmOfCost(context, data.lot_id, data.property_id);
+    const { property_id: _drop, ...rest } = data;
+    const { error } = await context.supabase.from("cattle_costs").insert({ ...rest, ...(property_id ? { property_id } : {}), description: data.description || null, user_id: context.userId });
+    if (error) {
+      if (property_id && isMissing(error)) throw new Error(FARM_COST_MISSING);
+      throw dbError(error);
+    }
     return { ok: true };
   });
 
@@ -173,9 +189,14 @@ export const addCattleCosts = createServerFn({ method: "POST" })
       const { data: mine } = await context.supabase.from("cattle_lots").select("id").in("id", lotIds);
       if (((mine ?? []) as { id: string }[]).length !== lotIds.length) throw new Error(NOT_FOUND);
     }
-    const rows = data.rows.map((r) => ({ ...r, description: r.description || null, notes: "Lido de foto do caderno.", user_id: context.userId }));
+    const farmIds = [...new Set(data.rows.filter((r) => r.lot_id === null && r.property_id).map((r) => r.property_id as string))];
+    for (const id of farmIds) await farmOfCost(context, null, id);
+    const rows = data.rows.map(({ property_id, ...r }) => ({ ...r, ...(r.lot_id === null && property_id ? { property_id } : {}), description: r.description || null, notes: "Lido de foto do caderno.", user_id: context.userId }));
     const { error } = await context.supabase.from("cattle_costs").insert(rows);
-    if (error) throw dbError(error);
+    if (error) {
+      if (farmIds.length > 0 && isMissing(error)) throw new Error(FARM_COST_MISSING);
+      throw dbError(error);
+    }
     return { lines: rows.length };
   });
 
