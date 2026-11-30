@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LEGAL_DISCLAIMER, PRIVACY_CONTACT, TERMS_VERSION } from "@/lib/privacy";
+import { LEGAL_DISCLAIMER, LEGAL_UPDATED, PRIVACY_CONTACT, TERMS_VERSION } from "@/lib/privacy";
+import { LegalCompany } from "@/components/legal-company";
 
 export const Route = createFileRoute("/termos")({
   head: () => ({
@@ -7,7 +8,7 @@ export const Route = createFileRoute("/termos")({
       { title: "Termos de Uso — AgroIntel AI" },
       {
         name: "description",
-        content: "Regras de uso do AgroIntel AI: conta, responsabilidades, limites do serviço e encerramento.",
+        content: "Regras de uso do AgroIntel AI: teste grátis, assinatura, cancelamento, responsabilidades e seus dados.",
       },
       { property: "og:title", content: "Termos de Uso — AgroIntel AI" },
       { property: "og:description", content: "Condições de uso da plataforma AgroIntel AI." },
@@ -18,59 +19,139 @@ export const Route = createFileRoute("/termos")({
   component: TermsPage,
 });
 
+function Sec({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <div className="space-y-2 text-muted-foreground">{children}</div>
+    </section>
+  );
+}
+
 function TermsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-16">
       <p className="text-sm text-muted-foreground">
-        <Link to="/" className="underline">
-          Voltar ao início
-        </Link>
+        <Link to="/" className="underline">Voltar ao início</Link>
       </p>
       <h1 className="text-3xl font-bold">Termos de Uso</h1>
-      <p className="text-sm text-muted-foreground">
-        Versão {TERMS_VERSION} — documento base, em linguagem clara, sujeito a revisão jurídica.
-      </p>
+      <p className="text-sm text-muted-foreground">Versão {TERMS_VERSION} · atualizada em {LEGAL_UPDATED}</p>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">O serviço</h2>
-        <p className="text-muted-foreground">
-          O AgroIntel AI é uma ferramenta de gestão e análise financeira rural. Os cálculos partem exclusivamente dos
-          dados que você cadastra: informações incompletas ou incorretas produzem resultados incorretos.
-        </p>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Sua conta</h2>
-        <ul className="list-disc space-y-1 pl-6 text-muted-foreground">
-          <li>Você é responsável pela veracidade dos dados cadastrados e pelo sigilo da sua senha.</li>
-          <li>Cada conta acessa apenas os próprios dados.</li>
-          <li>Você pode exportar seus dados ou excluir a conta a qualquer momento, em Configurações.</li>
+      <section className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+        <h2 className="text-lg font-semibold">Resumo do que você precisa saber</h2>
+        <ul className="list-disc space-y-1 pl-6 text-sm text-muted-foreground">
+          <li>O AgroIntel organiza seus custos, lotes e resultados. É uma ferramenta de apoio: <b>não substitui</b> agrônomo, veterinário, contador ou advogado, e as respostas da inteligência artificial podem errar.</li>
+          <li>Os resultados dependem dos dados que <b>você</b> lança. Você decide o que fazer com eles.</li>
+          <li>Teste grátis de 7 dias. Depois, a assinatura é cobrada de forma recorrente até você cancelar.</li>
+          <li>Você pode cancelar quando quiser, e tem <b>7 dias para desistir</b> de uma contratação feita pela internet, com devolução do valor pago.</li>
+          <li>Nossa responsabilidade tem limites (item 9), sempre dentro do que a lei permite e sem tirar os direitos que a lei do consumidor garante a você.</li>
+          <li>Seus dados são seus. Você pode exportá-los ou apagar a conta quando quiser.</li>
         </ul>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Uso aceitável</h2>
-        <p className="text-muted-foreground">
-          É vedado tentar acessar dados de terceiros, contornar limites de uso, automatizar chamadas em volume abusivo
-          ou usar a plataforma para fins ilícitos. Existem limites de uso do Consultor IA e do Diagnóstico para
-          proteger o serviço.
+      <Sec title="1. O serviço">
+        <p>
+          O {`AgroIntel AI`} é uma plataforma de gestão e análise financeira rural (lavoura e pecuária), acessada pelo
+          navegador ou pelo ícone instalado no celular. Ele calcula custos, resultados e simulações a partir dos dados
+          que você cadastra e pode gerar textos e análises com apoio de inteligência artificial.
         </p>
-      </section>
+        <p>
+          O serviço é uma <b>ferramenta de apoio à decisão</b>. Não prestamos serviço de consultoria agronômica,
+          veterinária, contábil, financeira ou jurídica, e nada no app deve ser entendido como recomendação de compra,
+          venda, investimento ou tratamento.
+        </p>
+      </Sec>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Limitação de responsabilidade</h2>
-        <p className="text-muted-foreground">
-          O serviço é fornecido no estado em que se encontra. Não garantimos resultados financeiros nem a exatidão de
-          análises geradas por inteligência artificial.
-        </p>
-      </section>
+      <Sec title="2. Quem pode usar e sua conta">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Você precisa ter 18 anos ou mais e capacidade para contratar.</li>
+          <li>Você responde pela veracidade dos dados cadastrados e pelo sigilo da sua senha. Avise-nos se desconfiar de acesso indevido.</li>
+          <li>Cada conta acessa apenas os próprios dados. Uma pessoa, um cadastro: não é permitido criar várias contas para renovar o teste grátis.</li>
+        </ul>
+      </Sec>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Alterações e contato</h2>
-        <p className="text-muted-foreground">
-          Estes termos podem ser atualizados; versões novas podem exigir novo aceite. Contato: {PRIVACY_CONTACT}
+      <Sec title="3. Teste grátis">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Novos usuários têm 7 dias de teste com os recursos liberados. O teste vale uma vez por pessoa: para evitar abuso, guardamos uma marca irreversível (hash) do e-mail e, se a conta for apagada e recriada com o mesmo e-mail, o teste continua do ponto em que estava.</li>
+          <li>Ao responder o questionário de avaliação, o teste pode ser estendido por mais 30 dias, uma única vez. Essa extensão é uma cortesia e pode ser alterada ou encerrada para novos usuários.</li>
+          <li>Ao fim do teste, os recursos pagos ficam bloqueados até a contratação. Seus dados continuam disponíveis para você ver e exportar.</li>
+        </ul>
+      </Sec>
+
+      <Sec title="4. Assinatura, preço e pagamento">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>O plano, o preço total (com todos os custos) e a periodicidade da cobrança são mostrados na tela de assinatura antes da contratação.</li>
+          <li>O pagamento é feito em ambiente seguro do Stripe, nosso processador de pagamentos. <b>Não recebemos nem guardamos os dados do seu cartão.</b></li>
+          <li>A assinatura renova automaticamente a cada período, até ser cancelada.</li>
+          <li>Podemos reajustar preços, avisando você com pelo menos 30 dias de antecedência. Se não concordar, é só cancelar antes da data do reajuste.</li>
+          <li>Em caso de falha de pagamento, o acesso aos recursos pagos pode ser suspenso até a regularização.</li>
+        </ul>
+      </Sec>
+
+      <Sec title="5. Cancelamento e devolução">
+        <ul className="list-disc space-y-1 pl-6">
+          <li><b>Cancelar:</b> você cancela quando quiser, em Configurações &gt; Assinatura, ou pelo e-mail {PRIVACY_CONTACT}. Não há multa. O acesso continua até o fim do período já pago e não haverá nova cobrança.</li>
+          <li><b>Direito de arrependimento:</b> contratou pela internet como consumidor? Você pode desistir em até 7 dias corridos, contados da contratação, e recebemos o pedido pelos mesmos meios (app ou e-mail). Devolvemos o valor pago e avisamos a operadora do cartão para estornar a cobrança.</li>
+          <li>Passado o prazo de arrependimento, não devolvemos valores de períodos já iniciados, salvo se a lei exigir.</li>
+          <li>Confirmamos o recebimento do seu pedido de cancelamento ou desistência e respondemos em até 5 dias.</li>
+        </ul>
+      </Sec>
+
+      <Sec title="6. Uso aceitável">
+        <p>
+          Não é permitido tentar acessar dados de outras pessoas, contornar limites de uso, copiar o sistema,
+          automatizar chamadas em volume abusivo, enviar conteúdo ilícito ou usar a plataforma para fins ilegais. Há
+          limites de uso do Consultor IA e do Diagnóstico para proteger o serviço. Podemos suspender ou encerrar contas
+          que violem estas regras, avisando você sempre que possível.
         </p>
-      </section>
+      </Sec>
+
+      <Sec title="7. Inteligência artificial">
+        <p>
+          O Consultor IA, o Diagnóstico e a leitura de fotos e voz usam modelos de inteligência artificial de
+          terceiros. Eles são probabilísticos: podem interpretar errado um valor, uma data ou um nome, e produzir
+          respostas incompletas ou imprecisas. <b>Confira os dados lidos e as respostas antes de decidir ou lançar.</b>
+          Para enviar sua pergunta ou arquivo a esses modelos, compartilhamos apenas o necessário, como explicado na
+          Política de Privacidade.
+        </p>
+      </Sec>
+
+      <Sec title="8. Seus dados e o nosso conteúdo">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Os dados que você cadastra continuam sendo seus. Você nos autoriza a tratá-los apenas para prestar o serviço, como descrito na Política de Privacidade.</li>
+          <li>Você pode exportar tudo em arquivo (Configurações) e apagar a conta a qualquer momento. A exclusão é definitiva.</li>
+          <li>O software, a marca, os textos e o design do AgroIntel pertencem a nós. Você recebe uma licença de uso pessoal, não exclusiva e intransferível, enquanto a conta estiver ativa.</li>
+          <li>Preços de mercado, clima e outras informações de terceiros são exibidos como referência, conforme a disponibilidade da fonte, sem garantia de exatidão.</li>
+        </ul>
+      </Sec>
+
+      <Sec title="9. Disponibilidade e limites de responsabilidade">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Trabalhamos para manter o serviço no ar, mas não prometemos funcionamento ininterrupto nem livre de erros. Pode haver manutenção, falhas de terceiros (internet, hospedagem, pagamento, IA) e eventos fora do nosso controle.</li>
+          <li>Faça exportações periódicas dos dados que são importantes para você.</li>
+          <li>Na medida permitida pela lei, não respondemos por decisões tomadas com base nas informações do app, por prejuízos decorrentes de dados incorretos ou incompletos lançados pelo usuário, nem por lucros cessantes e danos indiretos.</li>
+          <li>Quando houver responsabilidade nossa reconhecida em lei ou decisão judicial, ela se limita, na medida permitida, ao valor que você pagou ao AgroIntel nos 12 meses anteriores ao fato.</li>
+          <li><b>Nada nestes Termos exclui ou reduz direitos que o Código de Defesa do Consumidor ou outra lei imperativa garantem a você.</b></li>
+        </ul>
+      </Sec>
+
+      <Sec title="10. Alterações destes Termos e do serviço">
+        <p>
+          Podemos atualizar o serviço e estes Termos. Mudanças relevantes serão avisadas pelo app ou por e-mail com
+          antecedência razoável. Se você continuar usando depois da data indicada, entendemos que aceitou; se não
+          concordar, pode cancelar e exportar seus dados.
+        </p>
+      </Sec>
+
+      <Sec title="11. Lei aplicável, solução de conflitos e contato">
+        <p>
+          Valem as leis do Brasil. Antes de qualquer ação, procure-nos em {PRIVACY_CONTACT}: tentaremos resolver de
+          forma amigável em até 30 dias. Persistindo o conflito, fica eleito o foro do domicílio do consumidor; nas
+          demais hipóteses, o foro do domicílio do responsável pelo serviço.
+        </p>
+      </Sec>
+
+      <LegalCompany />
 
       <p className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">{LEGAL_DISCLAIMER}</p>
     </main>
