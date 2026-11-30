@@ -3,7 +3,7 @@ import { cleanAnswers, validateAnswers, type Answers } from "./feedback";
 
 const ok: Answers = {
   perfil: "Só gado", tam_gado: "Até 100 cabeças", controle_hoje: ["Caderno"], usou_gado: ["Foto do caderno"],
-  facilidade: 4, atrapalhou: "nada", faltou: "Importar planilha de compras", indicaria: 9, preco: 150,
+  contribui: 4, relevancia: 5, facilidade: 4, habito: 3, atrapalhou: "nada", faltou: "Importar planilha de compras", indicaria: 9, preco: 150,
 };
 describe("validateAnswers", () => {
   it("respostas completas passam (contato é opcional)", () => {
