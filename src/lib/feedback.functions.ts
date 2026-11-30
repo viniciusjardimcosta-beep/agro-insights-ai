@@ -12,7 +12,10 @@ export const getMyFeedback = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<{ available: boolean; answered: boolean }> => {
     const { data, error } = await context.supabase.from("feedback_responses").select("id").eq("user_id", context.userId).maybeSingle();
     if (error) return { available: false, answered: false };
-    return { available: true, answered: !!data };
+    if (data) return { available: true, answered: true };
+    // Quem já ganhou o bônus com este e-mail (conta apagada e recriada) não vê o convite de novo.
+    const { data: used, error: usedErr } = await context.supabase.rpc("my_bonus_used");
+    return { available: true, answered: !usedErr && used === true };
   });
 
 export const submitFeedback = createServerFn({ method: "POST" })
