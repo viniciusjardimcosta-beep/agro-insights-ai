@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountFlagsFor, cattleOfFarm, farmFlags, inFarm, resolveSelected, snapshotOfFarm, areaOverruns, areaOverrunText } from "./farms";
+import { viewFlags, accountFlagsFor, cattleOfFarm, farmFlags, inFarm, resolveSelected, snapshotOfFarm, areaOverruns, areaOverrunText } from "./farms";
 
 const both = { lavoura: true, pecuaria: true };
 const lav = { lavoura: true, pecuaria: false };
@@ -84,5 +84,21 @@ describe("areaOverruns (Etapa 20)", () => {
     expect(r.length).toBe(1);
     expect(r[0].sum).toBe(60);
     expect(areaOverrunText(r[0], false)).toBe("Os talhões somam 60 ha e a fazenda tem 50 ha. Confira a área da fazenda ou a dos talhões.");
+  });
+});
+
+describe("viewFlags", () => {
+  const both = { lavoura: true, pecuaria: true };
+  it("uma fazenda só de pecuária (a de plantio foi excluída): só pecuária, mesmo com a conta ligada nas duas", () => {
+    expect(viewFlags([{ activity: "pecuaria" }], null, both)).toEqual({ lavoura: false, pecuaria: true });
+  });
+  it("todas as fazendas: junta o que cada uma faz", () => {
+    expect(viewFlags([{ activity: "pecuaria" }, { activity: "plantio" }], null, both)).toEqual(both);
+    expect(viewFlags([{ activity: "pecuaria" }, { activity: "pecuaria" }], null, both)).toEqual({ lavoura: false, pecuaria: true });
+  });
+  it("fazenda escolhida manda; sem fazenda ou sem atividade vale a conta", () => {
+    expect(viewFlags([{ activity: "pecuaria" }, { activity: "plantio" }], { activity: "plantio" }, both)).toEqual({ lavoura: true, pecuaria: false });
+    expect(viewFlags([], null, both)).toEqual(both);
+    expect(viewFlags([{ activity: null }], null, { lavoura: true, pecuaria: false })).toEqual({ lavoura: true, pecuaria: false });
   });
 });

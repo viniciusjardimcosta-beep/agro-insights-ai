@@ -16,6 +16,20 @@ export function farmFlags(activity: unknown, account: Flags): Flags {
   return { lavoura: activity !== "pecuaria", pecuaria: activity !== "plantio" };
 }
 
+/**
+ * O que aparece na tela, a partir das fazendas que existem agora (e não só da configuração da conta, que
+ * só cresce ao criar fazenda e não diminui ao excluir). Fazenda escolhida: o que ela faz. "Todas": o que
+ * alguma das fazendas faz. Sem fazenda (ou sem atividade definida nelas): vale a configuração da conta.
+ */
+export function viewFlags(farms: { activity?: unknown }[], selected: { activity?: unknown } | null, account: Flags): Flags {
+  if (selected) return farmFlags(selected.activity, account);
+  if (farms.length === 0) return account;
+  return farms.reduce<Flags>((acc, f) => {
+    const x = farmFlags(f.activity, account);
+    return { lavoura: acc.lavoura || x.lavoura, pecuaria: acc.pecuaria || x.pecuaria };
+  }, { lavoura: false, pecuaria: false });
+}
+
 /** Atividade da conta a partir das fazendas: usada para manter o menu coerente ao criar fazenda de outro tipo. */
 export function accountFlagsFor(activity: FarmActivity, account: Flags): Flags {
   const f = farmFlags(activity, account);
