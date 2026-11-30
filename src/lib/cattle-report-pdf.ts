@@ -3,7 +3,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BRL, NUM } from "@/lib/calc";
 import { downloadPdf } from "@/lib/report";
-import { LEDGER_LABEL, type CattleReport, type Ledger } from "@/lib/cattle-report";
+import { LEDGER_LABEL, balanceText, type CattleReport, type Ledger } from "@/lib/cattle-report";
 
 const d = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "-");
 const money = (n: number | null) => (n === null ? "-" : n < 0 ? `-${BRL.format(Math.abs(n))}` : BRL.format(n));
@@ -47,7 +47,7 @@ export function generateCattleReport(input: { report: CattleReport; ledger: Ledg
   doc.addPage();
   doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(0).text("Extrato de movimentações", 40, 44);
   doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(90);
-  doc.text(`Saiu ${money(ledger.out)} · Entrou ${money(ledger.in)} · Saldo ${money(ledger.balance)}`, 40, 62);
+  doc.text(`Saiu ${money(ledger.out)} · Entrou ${money(ledger.in)} · Saldo do período: ${balanceText(ledger.balance, (n) => BRL.format(n))}`, 40, 62);
   autoTable(doc, {
     startY: 76,
     head: [["Data", "Tipo", "Lote", "Detalhe", "Valor"]],

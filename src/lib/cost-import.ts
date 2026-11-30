@@ -295,12 +295,14 @@ export type BuildOptions = {
   existing: ExistingCost[];
   /** a primeira linha é cabeçalho (será pulada) */
   skipFirst: boolean;
+  /** categoria como ela será GRAVADA (ex.: pecuária troca "Sementes" por "Outros"); usada para reconhecer o que já foi lançado */
+  mapCategory?: (category: string) => string;
 };
 
 const amountKey = (a: number) => Math.round(a * 100);
 
 export function buildDrafts(rows: string[][], opts: BuildOptions): { drafts: Draft[]; skipped: { row: number; reason: string }[]; truncated: boolean } {
-  const { roles, fields, defaultTarget, existing, skipFirst } = opts;
+  const { roles, fields, defaultTarget, existing, skipFirst, mapCategory } = opts;
   const col = (role: ColumnRole) => roles.indexOf(role);
   const iDate = col("date");
   const iAmount = col("amount");
@@ -365,15 +367,16 @@ export function buildDrafts(rows: string[][], opts: BuildOptions): { drafts: Dra
     if (target === null) target = defaultTarget;
     if (target === null) { issues.push("Talhão não definido"); bump("error"); }
 
+    const savedCat = mapCategory ? mapCategory(cat.category) : cat.category;
     let duplicate = false;
     if (status !== "error" && target && date && amount !== null) {
       duplicate = target === "all"
-        ? groupTotals.get(`${date}|${norm(cat.category)}`) === amountKey(amount)
-        : existingKeys.has(`${target}|${date}|${norm(cat.category)}|${amountKey(amount)}`);
+        ? groupTotals.get(`${date}|${norm(savedCat)}`) === amountKey(amount)
+        : existingKeys.has(`${target}|${date}|${norm(savedCat)}|${amountKey(amount)}`);
       if (duplicate) { issues.push("Parece já lançado"); bump("review"); }
       else {
         // Mesma linha repetida dentro do próprio arquivo.
-        const k = `${target}|${date}|${norm(cat.category)}|${amountKey(amount)}|${norm(desc)}`;
+        const k = `${target}|${date}|${norm(savedCat)}|${amountKey(amount)}|${norm(desc)}`;
         if (seenInFile.has(k)) { duplicate = true; issues.push("Repetido na planilha"); bump("review"); }
         seenInFile.add(k);
       }

@@ -28,6 +28,7 @@ import { LotPhotos } from "@/components/lot-photos";
 import { CalfIcon } from "@/components/calf-icon";
 import { useFarm } from "@/lib/farm-selection";
 import { cattleOfFarm } from "@/lib/farms";
+import { IMPORT_NOTE_MARK } from "@/lib/cost-import";
 import { createSubmitLock } from "@/lib/submit-lock";
 
 const submitLock = createSubmitLock();
@@ -86,6 +87,23 @@ function Page() {
   const generalNoFarm = farmSel.selected
     ? ((data?.costs ?? []) as (CattleCost & { property_id?: string | null })[]).filter((c) => c.lot_id === null && !c.property_id).reduce((a, c) => a + Number(c.amount), 0)
     : 0;
+  const generalCostsCard = costs.some((c) => c.lot_id === null) ? (
+    <Card>
+      <CardContent className="space-y-2 p-4">
+        <h2 className="font-semibold">Custos que não são de lote (cerca, trator, roçada…)</h2>
+        <ul className="space-y-1.5 text-sm">
+          {costs.filter((c) => c.lot_id === null).map((c) => (
+            <li key={c.id} className="flex items-center justify-between gap-2">
+              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}</span>
+              <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
+                <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  ) : null;
   const lossesReady = data?.lossesReady ?? false;
   const today = todayIso();
   const stock = useMemo(() => summarizeStock(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
@@ -152,11 +170,12 @@ function Page() {
       )}
       {farmSel.selected && (
         <p className="text-sm text-muted-foreground">
-          Mostrando só os lotes de <b>{farmSel.selected.name}</b>. Os custos gerais (cerca, trator, roçada...) aparecem aqui só se foram lançados nesta fazenda.{generalNoFarm > 0 ? ` Há ${BRL.format(generalNoFarm)} em custos gerais sem fazenda (lançados antes): para vê-los, escolha “Todas as fazendas” no topo.` : ""}
+          Mostrando só os lotes de <b>{farmSel.selected.name}</b>. Os custos gerais (cerca, trator, roçada...) aparecem aqui só se foram lançados nesta fazenda.{generalNoFarm > 0 ? ` Há ${BRL.format(generalNoFarm)} em custos gerais sem fazenda: para vê-los, escolha “Todas as fazendas” no topo.` : ""}
         </p>
       )}
 
       {lots.length === 0 ? (
+        <>
         <Card className="border-dashed border-primary/40 bg-primary/5">
           <CardContent className="space-y-4 py-10 text-center">
             <Beef className="mx-auto h-8 w-8 text-primary" />
@@ -169,6 +188,8 @@ function Page() {
             </Button>
           </CardContent>
         </Card>
+        {generalCostsCard}
+        </>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -176,7 +197,7 @@ function Page() {
             <Stat label="Vendido" value={BRL.format(farm.soldAmount)} />
             <Stat label="Resultado dos lotes encerrados" value={farm.lotsResult < 0 ? `prejuízo de ${BRL.format(Math.abs(farm.lotsResult))}` : BRL.format(farm.lotsResult)} tone={farm.lotsResult} hint={farm.openSalesResult !== 0 ? `Vendas parciais de lotes abertos: ${farm.openSalesResult < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.openSalesResult))}` : undefined} />
             <Stat label="Total que já saiu de dinheiro" value={BRL.format(spent.total)} hint="Compras + custos dos lotes + custos gerais" />
-            <Stat label="Custos que não são de lote" value={BRL.format(farm.generalCosts)} hint={farmSel.selected && generalNoFarm > 0 && farm.generalCosts === 0 ? "Os custos gerais antigos estão sem fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Cerca, trator… Resultado depois deles: ${BRL.format(farm.resultAfterGeneral)}` : "Cerca, trator, roçada... Os custos de cada lote ficam dentro do lote"} />
+            <Stat label="Custos que não são de lote" value={BRL.format(farm.generalCosts)} hint={farmSel.selected && generalNoFarm > 0 && farm.generalCosts === 0 ? "Os custos gerais estão sem fazenda: veja em “Todas as fazendas”" : farm.generalCosts > 0 ? `Cerca, trator… Resultado depois deles: ${farm.resultAfterGeneral < 0 ? "prejuízo de " : ""}${BRL.format(Math.abs(farm.resultAfterGeneral))}` : "Cerca, trator, roçada... Os custos de cada lote ficam dentro do lote"} />
           </div>
 
           {activeLots.length > 0 && (
@@ -349,7 +370,7 @@ function Page() {
                           ))}
                           {lotCosts.map((c) => (
                             <li key={c.id} className="flex items-center justify-between gap-2">
-                              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}</span>
+                              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}</span>
                               <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
                                 <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </span>
@@ -364,23 +385,7 @@ function Page() {
             })}
           </div>
 
-          {costs.some((c) => c.lot_id === null) && (
-            <Card>
-              <CardContent className="space-y-2 p-4">
-                <h2 className="font-semibold">Custos que não são de lote (cerca, trator, roçada…)</h2>
-                <ul className="space-y-1.5 text-sm">
-                  {costs.filter((c) => c.lot_id === null).map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-2">
-                      <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}</span>
-                      <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
-                        <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
+          {generalCostsCard}
           <CattleReport lots={lots} costs={costs} sales={sales} losses={losses} today={today} farmName={farmSel.selected?.name ?? "Todas as fazendas"} />
         </>
       )}
@@ -483,7 +488,10 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
 
   // Só manda a fazenda quando a pessoa tem mais de uma (senão o lote segue como sempre foi).
   function farmField() {
-    return farms.length >= 2 ? { property_id: farmId || null } : {};
+    if (farms.length >= 2) return { property_id: farmId || null };
+    // Uma fazenda só: o lote nasce nela (assim continua dela quando vier a segunda).
+    if (farms.length === 1 && !lot && (farms[0] as { activity?: string | null }).activity !== "plantio") return { property_id: farms[0].id };
+    return {};
   }
 
   // O que falta, dito embaixo de cada campo quando a pessoa toca em "Salvar lote".
@@ -781,7 +789,7 @@ function BreakEven({ summary, defaultArrobas }: { summary: ReturnType<typeof sum
       <p className="font-medium">Simular a venda (só uma estimativa, não grava nada)</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Label htmlFor={`be-${summary.invested}-${summary.headsLeft}`} className="text-muted-foreground">Arrobas por cabeça na venda</Label>
-        <Input id={`be-${summary.invested}-${summary.headsLeft}`} className="h-8 w-24" inputMode="decimal" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: 18" />
+        <Input id={`be-${summary.invested}-${summary.headsLeft}`} className="h-11 w-28" inputMode="decimal" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: 18" />
       </div>
       {be === null ? (
         <p className="mt-2 text-xs text-muted-foreground">Informe as arrobas que espera por cabeça para ver o preço mínimo.</p>
@@ -792,7 +800,7 @@ function BreakEven({ summary, defaultArrobas }: { summary: ReturnType<typeof sum
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Label htmlFor={`sim-${summary.invested}-${summary.headsLeft}`} className="text-muted-foreground">Preço da arroba que espero (R$)</Label>
-        <Input id={`sim-${summary.invested}-${summary.headsLeft}`} className="h-8 w-28" inputMode="decimal" value={priceTxt} onChange={(e) => setPriceTxt(e.target.value)} placeholder="Ex.: 310" />
+        <Input id={`sim-${summary.invested}-${summary.headsLeft}`} className="h-11 w-32" inputMode="decimal" value={priceTxt} onChange={(e) => setPriceTxt(e.target.value)} placeholder="Ex.: 310" />
       </div>
       {sim ? (
         <p className={`mt-2 font-medium ${sim.result < 0 ? "text-destructive" : "text-primary"}`}>

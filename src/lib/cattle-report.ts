@@ -152,3 +152,11 @@ export function buildLedger(lots: Lot[], costs: CattleCost[], sales: CattleSale[
   const inn = cents(e.filter((x) => x.amount > 0).reduce((a, x) => a + x.amount, 0));
   return { entries: e, out, in: inn, balance: cents(inn - out) };
 }
+
+/** Saldo de caixa em palavras: não é lucro nem prejuízo (lote aberto ainda não foi vendido). */
+export function balanceText(balance: number, fmt: (n: number) => string): string {
+  const b = Math.round(balance * 100) / 100;
+  if (b < 0) return `saíram ${fmt(-b)} a mais do que entraram`;
+  if (b > 0) return `entraram ${fmt(b)} a mais do que saíram`;
+  return "entrou e saiu o mesmo valor";
+}

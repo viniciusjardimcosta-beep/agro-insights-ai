@@ -250,3 +250,15 @@ describe("categorias da pecuária", () => {
     expect([...COST_CATEGORIES]).toEqual([...COST_CATEGORY_NAMES]);
   });
 });
+
+describe("buildDrafts com mapCategory (pecuária)", () => {
+  const rows = [["Data", "Talhão", "Categoria", "Descrição", "Valor"], ["03/06/2026", "talhao 1", "Sementes", "Semente", "80"]];
+  const map = (c: string) => (c === "Sementes" ? "Outros" : c);
+  it("reconhece como já lançado o que foi gravado com a categoria trocada", () => {
+    const existing = [{ field_id: "f1", date: "2026-06-03", category: "Outros", amount: 80 }];
+    const a = buildDrafts(rows, { roles: [...roles], fields, defaultTarget: "all", existing, skipFirst: true, mapCategory: map });
+    expect(a.drafts[0].duplicate).toBe(true);
+    const b = buildDrafts(rows, { roles: [...roles], fields, defaultTarget: "all", existing, skipFirst: true });
+    expect(b.drafts[0].duplicate).toBe(false);
+  });
+});
