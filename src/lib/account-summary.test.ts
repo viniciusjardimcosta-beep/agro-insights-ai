@@ -20,5 +20,6 @@ describe("account-summary", () => {
     expect(planLine(base).detail).toContain("7 dias restantes");
     expect(planLine({ ...base, accessLevel: "none" }).label).toBe("Teste encerrado");
     expect(planLine({ ...base, planCode: "pro", isTrial: false, currentPeriodEndsAt: "2027-01-01T12:00:00Z" }).label).toBe("Assinatura ativa");
+    expect(planLine({ ...base, planCode: "pro", isTrial: false, currentPeriodEndsAt: "2099-12-31T12:00:00Z" }).label).toBe("Conta vitalícia");
   });
 });

@@ -36,6 +36,9 @@ export function planLine(a: {
     const left = d <= 0 ? "termina hoje" : d === 1 ? "1 dia restante" : `${d} dias restantes`;
     return { label: "Teste gratuito", detail: `${left} · até ${formatDateBR(a.trialEndsAt)}` };
   }
+  // Contas sem vencimento (data de 2090 em diante) são vitalícias: não existe renovação a mostrar.
+  const endTs = a.currentPeriodEndsAt ? Date.parse(a.currentPeriodEndsAt) : NaN;
+  if (!Number.isNaN(endTs) && new Date(endTs).getUTCFullYear() >= 2090) return { label: "Conta vitalícia", detail: "Sem data de vencimento" };
   const end = formatDateBR(a.currentPeriodEndsAt);
   return { label: "Assinatura ativa", detail: a.cancelAtPeriodEnd ? `Cancelada · vale até ${end}` : `Renova em ${end}` };
 }
