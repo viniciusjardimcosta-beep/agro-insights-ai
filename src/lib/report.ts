@@ -607,7 +607,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
  * source of the "insertBefore" runtime error. A detached anchor works in all
  * modern browsers and never mutates the document.
  */
-function downloadPdf(doc: jsPDF, filename: string) {
+export function downloadPdf(doc: jsPDF, filename: string) {
   const blob = doc.output("blob");
   const url = URL.createObjectURL(blob);
   try {
