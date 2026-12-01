@@ -23,6 +23,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -57,6 +58,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -81,11 +83,12 @@ export type Database = {
           entity_type: string | null
           event_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           property_id: string | null
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           correlation_id?: string | null
           created_at?: string
@@ -93,7 +96,7 @@ export type Database = {
           entity_type?: string | null
           event_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           property_id?: string | null
           status?: string
           user_id?: string | null
@@ -105,7 +108,7 @@ export type Database = {
           entity_type?: string | null
           event_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           property_id?: string | null
           status?: string
           user_id?: string | null
@@ -134,6 +137,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checkout_url?: string | null
           created_at?: string
@@ -171,6 +175,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           created_at?: string
@@ -200,6 +205,7 @@ export type Database = {
           provider_event_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_code?: string | null
@@ -222,11 +228,272 @@ export type Database = {
         }
         Relationships: []
       }
+      cattle_costs: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          date: string
+          description: string | null
+          id: string
+          lot_id: string | null
+          notes: string | null
+          property_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          date: string
+          description?: string | null
+          id?: string
+          lot_id?: string | null
+          notes?: string | null
+          property_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          description?: string | null
+          id?: string
+          lot_id?: string | null
+          notes?: string | null
+          property_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_costs_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cattle_costs_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cattle_losses: {
+        Row: {
+          cause: string | null
+          created_at: string
+          created_by: string | null
+          date: string
+          head_count: number
+          id: string
+          lot_id: string
+          notes: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cause?: string | null
+          created_at?: string
+          created_by?: string | null
+          date: string
+          head_count: number
+          id?: string
+          lot_id: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          cause?: string | null
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          head_count?: number
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_losses_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cattle_lot_photos: {
+        Row: {
+          created_at: string
+          id: string
+          lot_id: string
+          path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          lot_id: string
+          path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lot_id?: string
+          path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_lot_photos_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cattle_lots: {
+        Row: {
+          born_here: boolean
+          created_at: string
+          dam_lot_id: string | null
+          entry_age_months: number | null
+          entry_avg_weight_kg: number | null
+          entry_date: string
+          head_count: number
+          id: string
+          name: string
+          notes: string | null
+          phase: string
+          property_id: string | null
+          purchase_amount: number
+          sex: string | null
+          sire_name: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          born_here?: boolean
+          created_at?: string
+          dam_lot_id?: string | null
+          entry_age_months?: number | null
+          entry_avg_weight_kg?: number | null
+          entry_date: string
+          head_count: number
+          id?: string
+          name: string
+          notes?: string | null
+          phase?: string
+          property_id?: string | null
+          purchase_amount?: number
+          sex?: string | null
+          sire_name?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          born_here?: boolean
+          created_at?: string
+          dam_lot_id?: string | null
+          entry_age_months?: number | null
+          entry_avg_weight_kg?: number | null
+          entry_date?: string
+          head_count?: number
+          id?: string
+          name?: string
+          notes?: string | null
+          phase?: string
+          property_id?: string | null
+          purchase_amount?: number
+          sex?: string | null
+          sire_name?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_lots_dam_lot_id_fkey"
+            columns: ["dam_lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cattle_lots_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cattle_sales: {
+        Row: {
+          amount: number
+          arrobas: number | null
+          created_at: string
+          created_by: string | null
+          date: string
+          head_count: number
+          id: string
+          lot_id: string
+          notes: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          arrobas?: number | null
+          created_at?: string
+          created_by?: string | null
+          date: string
+          head_count: number
+          id?: string
+          lot_id: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          arrobas?: number | null
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          head_count?: number
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_sales_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       costs: {
         Row: {
           amount: number
           category: string
           created_at: string
+          created_by: string | null
           date: string
           description: string | null
           field_id: string
@@ -234,10 +501,12 @@ export type Database = {
           notes: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           category: string
           created_at?: string
+          created_by?: string | null
           date?: string
           description?: string | null
           field_id: string
@@ -249,6 +518,7 @@ export type Database = {
           amount?: number
           category?: string
           created_at?: string
+          created_by?: string | null
           date?: string
           description?: string | null
           field_id?: string
@@ -266,26 +536,106 @@ export type Database = {
           },
         ]
       }
+      crop_sales: {
+        Row: {
+          amount: number
+          bags: number
+          buyer: string | null
+          created_at: string
+          created_by: string | null
+          date: string
+          field_id: string
+          id: string
+          notes: string | null
+          price_per_bag: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          bags: number
+          buyer?: string | null
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          field_id: string
+          id?: string
+          notes?: string | null
+          price_per_bag: number
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          bags?: number
+          buyer?: string | null
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          field_id?: string
+          id?: string
+          notes?: string | null
+          price_per_bag?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_sales_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "fields"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       diagnostics: {
         Row: {
           created_at: string
           health_score: number
           id: string
-          report: Json
+          report: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           health_score?: number
           id?: string
-          report?: Json
+          report?: NonNullable<Json>
           user_id: string
         }
         Update: {
           created_at?: string
           health_score?: number
           id?: string
-          report?: Json
+          report?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
+      feedback_responses: {
+        Row: {
+          answers: NonNullable<Json>
+          bonus_granted: boolean
+          created_at: string
+          id: string
+          nps: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          bonus_granted?: boolean
+          created_at?: string
+          id?: string
+          nps?: number | null
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          bonus_granted?: boolean
+          created_at?: string
+          id?: string
+          nps?: number | null
           user_id?: string
         }
         Relationships: []
@@ -304,6 +654,7 @@ export type Database = {
           season: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area?: number
           created_at?: string
@@ -362,6 +713,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action_label?: string | null
           action_route?: string | null
@@ -423,6 +775,7 @@ export type Database = {
           price_per_bag: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crop: string
@@ -443,6 +796,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          activities: string[]
           created_at: string
           email: string | null
           id: string
@@ -452,7 +806,9 @@ export type Database = {
           terms_accepted_at: string | null
           terms_version: string | null
         }
+        ComputedFields: never
         Insert: {
+          activities?: string[]
           created_at?: string
           email?: string | null
           id: string
@@ -463,6 +819,7 @@ export type Database = {
           terms_version?: string | null
         }
         Update: {
+          activities?: string[]
           created_at?: string
           email?: string | null
           id?: string
@@ -476,6 +833,7 @@ export type Database = {
       }
       properties: {
         Row: {
+          activity: string | null
           city: string | null
           created_at: string
           id: string
@@ -484,7 +842,9 @@ export type Database = {
           total_area: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
+          activity?: string | null
           city?: string | null
           created_at?: string
           id?: string
@@ -494,6 +854,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          activity?: string | null
           city?: string | null
           created_at?: string
           id?: string
@@ -508,33 +869,34 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          metrics_snapshot: Json
+          metrics_snapshot: NonNullable<Json>
           name: string
           property_id: string | null
-          scenario_data: Json
-          score_breakdown: Json
+          scenario_data: NonNullable<Json>
+          score_breakdown: NonNullable<Json>
           simulated_score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          metrics_snapshot?: Json
+          metrics_snapshot?: NonNullable<Json>
           name: string
           property_id?: string | null
-          scenario_data?: Json
-          score_breakdown?: Json
+          scenario_data?: NonNullable<Json>
+          score_breakdown?: NonNullable<Json>
           simulated_score?: number
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
-          metrics_snapshot?: Json
+          metrics_snapshot?: NonNullable<Json>
           name?: string
           property_id?: string | null
-          scenario_data?: Json
-          score_breakdown?: Json
+          scenario_data?: NonNullable<Json>
+          score_breakdown?: NonNullable<Json>
           simulated_score?: number
           user_id?: string
         }
@@ -566,6 +928,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           canceled_at?: string | null
@@ -602,6 +965,102 @@ export type Database = {
         }
         Relationships: []
       }
+      team_invites: {
+        Row: {
+          created_at: string
+          display_name: string
+          expires_at: string
+          id: string
+          owner_id: string
+          permissions: string[]
+          profile: string
+          token_hash: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name: string
+          expires_at: string
+          id?: string
+          owner_id: string
+          permissions?: string[]
+          profile: string
+          token_hash: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          expires_at?: string
+          id?: string
+          owner_id?: string
+          permissions?: string[]
+          profile?: string
+          token_hash?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          member_id: string
+          owner_id: string
+          permissions: string[]
+          profile: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name: string
+          id?: string
+          member_id: string
+          owner_id: string
+          permissions?: string[]
+          profile?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          member_id?: string
+          owner_id?: string
+          permissions?: string[]
+          profile?: string
+        }
+        Relationships: []
+      }
+      trial_history: {
+        Row: {
+          bonus_used: boolean
+          email_hash: string
+          trial_ends_at: string
+          trial_started_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bonus_used?: boolean
+          email_hash: string
+          trial_ends_at: string
+          trial_started_at: string
+          updated_at?: string
+        }
+        Update: {
+          bonus_used?: boolean
+          email_hash?: string
+          trial_ends_at?: string
+          trial_started_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       usage_events: {
         Row: {
           created_at: string
@@ -609,6 +1068,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -630,6 +1090,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -653,8 +1114,9 @@ export type Database = {
         Args: { _day_limit: number; _event_type: string; _hour_limit: number }
         Returns: Json
       }
+      email_hash_of: { Args: { _uid: string }; Returns: string }
       ensure_subscription: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cancel_at_period_end: boolean
           canceled_at: string | null
@@ -679,6 +1141,9 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      my_bonus_used: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_team: { Args: Record<PropertyKey, never>; Returns: Json }
+      norm_email: { Args: { _e: string }; Returns: string }
       record_audit_event: {
         Args: {
           _correlation_id?: string
@@ -692,6 +1157,39 @@ export type Database = {
         Returns: string
       }
       record_usage_event: { Args: { _event_type: string }; Returns: undefined }
+      submit_feedback: { Args: { _answers: Json; _nps: number }; Returns: Json }
+      team_accept_invite: { Args: { _token: string }; Returns: Json }
+      team_actors: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_all_perms: { Args: Record<PropertyKey, never>; Returns: string[] }
+      team_can: { Args: { _owner: string; _perm: string }; Returns: boolean }
+      team_cancel_invite: { Args: { _id: string }; Returns: undefined }
+      team_create_invite: {
+        Args: { _name: string; _perms: string[]; _profile: string }
+        Returns: string
+      }
+      team_is_member_of: { Args: { _owner: string }; Returns: boolean }
+      team_normalize_perms: { Args: { _in: string[] }; Returns: string[] }
+      team_options: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_owns_field: {
+        Args: { _id: string; _owner: string }
+        Returns: boolean
+      }
+      team_owns_lot: { Args: { _id: string; _owner: string }; Returns: boolean }
+      team_owns_property: {
+        Args: { _id: string; _owner: string }
+        Returns: boolean
+      }
+      team_profile_perms: {
+        Args: { _custom: string[]; _profile: string }
+        Returns: string[]
+      }
+      team_remove_member: { Args: { _id: string }; Returns: undefined }
+      team_seat_limit: { Args: { _owner: string }; Returns: number }
+      team_update_member: {
+        Args: { _id: string; _name: string; _perms: string[]; _profile: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin"
