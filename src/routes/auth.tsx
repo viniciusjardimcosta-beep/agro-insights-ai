@@ -31,6 +31,19 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function InviteNotice() {
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+      <p className="font-medium">Você recebeu um convite para trabalhar na equipe de uma fazenda.</p>
+      <p className="mt-1 text-muted-foreground">
+        Crie sua conta com um e-mail que ainda não tenha cadastro no AgroIntel. Depois, confirme o e-mail e entre pelo
+        aplicativo: você entra na equipe automaticamente (neste mesmo aparelho). Se confirmar em outro aparelho, abra o
+        link do convite de novo.
+      </p>
+    </div>
+  );
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const { modo, convite } = Route.useSearch();
@@ -40,6 +53,12 @@ function AuthPage() {
     try { localStorage.setItem(INVITE_STORAGE_KEY, convite); } catch { /* sem armazenamento: o link ainda pode ser aberto de novo */ }
   }, [convite]);
   const [showPw, setShowPw] = useState(false);
+  // Veio de um convite da equipe (link novo ou código guardado neste aparelho)?
+  const [hasInvite, setHasInvite] = useState(!!convite);
+  useEffect(() => {
+    if (convite) { setHasInvite(true); return; }
+    try { setHasInvite(!!localStorage.getItem(INVITE_STORAGE_KEY)); } catch { /* sem armazenamento */ }
+  }, [convite]);
   const [tab, setTab] = useState(modo === "criar" ? "signup" : "signin");
   // O título da aba do navegador acompanha a aba do formulário.
   useEffect(() => {
@@ -308,6 +327,7 @@ function AuthPage() {
 
             <TabsContent value="signin" className="mt-6">
               <form onSubmit={handleSignIn} className="space-y-4">
+                {hasInvite && <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">Entre com a conta que você criou pelo convite. Você entra na equipe automaticamente.</p>}
                 <div className="space-y-2">
                   <Label htmlFor="si-email">E-mail</Label>
                   <Input id="si-email" name="email" type="email" required autoComplete="email" />
@@ -331,7 +351,7 @@ function AuthPage() {
 
             <TabsContent value="signup" className="mt-6">
               <form onSubmit={handleSignUp} className="space-y-4">
-                <p className="text-sm font-medium text-primary">7 dias grátis para testar.</p>
+                {hasInvite ? <InviteNotice /> : <p className="text-sm font-medium text-primary">7 dias grátis para testar.</p>}
                 <div className="space-y-2">
                   <Label htmlFor="su-name">Nome</Label>
                   <Input id="su-name" name="name" type="text" required autoComplete="name" />

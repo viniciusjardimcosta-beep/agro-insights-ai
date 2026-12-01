@@ -66,7 +66,9 @@ export function TeamShell({ me }: { me: Member }) {
           <h1 className="text-xl font-bold">Olá, {me.name.split(" ")[0]}!</h1>
           <p className="text-sm text-muted-foreground">
             Você está na equipe como <Badge variant="secondary">{PROFILE_INFO[me.profile as TeamProfile]?.label ?? me.profile}</Badge>.
-            Seus lançamentos entram direto na conta da fazenda, com o seu nome.
+            {canCost || can(me.permissions, "lancar_vendas")
+              ? " Seus lançamentos entram direto na conta da fazenda, com o seu nome."
+              : " Você acompanha os lançamentos da fazenda."}
           </p>
         </div>
 
@@ -78,7 +80,7 @@ export function TeamShell({ me }: { me: Member }) {
             <TabsList className="w-full">
               {canCost && <TabsTrigger value="custo" className="flex-1">Lançar custo</TabsTrigger>}
               {canSale && <TabsTrigger value="venda" className="flex-1">Venda de safra</TabsTrigger>}
-              <TabsTrigger value="lista" className="flex-1">{seesAll ? "Lançamentos" : "Meus lançamentos"}</TabsTrigger>
+              <TabsTrigger value="lista" className="flex-1">{seesAll || !(canCost || canSale) ? "Lançamentos" : "Meus lançamentos"}</TabsTrigger>
             </TabsList>
             {canCost && (
               <TabsContent value="custo"><CostForm options={options.data} cattle={(me.activities ?? []).includes("pecuaria")} /></TabsContent>
@@ -328,9 +330,11 @@ function EntryList({ options, seesAll, canEditOthers }: { options: Options; sees
           </div>
         );
       })}
-      <p className="pt-1 text-xs text-muted-foreground">
-        {canEditOthers ? "Você pode apagar qualquer lançamento." : "Você pode apagar o que lançou nos últimos 7 dias."}
-      </p>
+      {(canEditOthers || entries.some((e) => e.created_by === userId)) && (
+        <p className="pt-1 text-xs text-muted-foreground">
+          {canEditOthers ? "Você pode apagar qualquer lançamento." : "Você pode apagar o que lançou nos últimos 7 dias."}
+        </p>
+      )}
     </div>
   );
 }

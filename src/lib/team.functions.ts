@@ -82,3 +82,12 @@ export type TeamOptions = {
 export const getTeamOptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<TeamOptions> => unwrap<TeamOptions>(await context.supabase.rpc("team_options")));
+
+/** Nomes de quem lança na conta (para mostrar "lançado por"). Falha silenciosa: sem equipe, lista vazia. */
+export const getTeamActors = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ user_id: string; name: string }[]> => {
+    const r = await context.supabase.rpc("team_actors");
+    if (r.error || !Array.isArray(r.data)) return [];
+    return r.data as { user_id: string; name: string }[];
+  });

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { listFields, upsertField, deleteField, listProperties } from "@/lib/data.functions";
 import { CROPS, NUM } from "@/lib/calc";
 import { useFarm } from "@/lib/farm-selection";
+import { CropSalesCard } from "@/components/crop-sales-card";
 import { areaOverruns, areaOverrunText, farmFlags } from "@/lib/farms";
 
 const qFields = queryOptions({ queryKey: ["fields"], queryFn: () => listFields() });
@@ -150,6 +151,8 @@ function Page() {
           ))}
         </div>
       )}
+
+      {props.length > 0 && <CropSalesCard fields={allFields as Field[]} />}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

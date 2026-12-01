@@ -121,4 +121,17 @@ describe("exportação da pecuária", () => {
     expect(full.cattle_losses).toHaveLength(1);
     expect(full.cattle_lots[0]).not.toHaveProperty("user_id");
   });
+
+  it("exporta venda de safra e equipe, trocando created_by pelo nome", () => {
+    const out = buildExportPayload({
+      profile: null, properties: [], fields: [], costs: [{ id: "c1", amount: 5, created_by: "u1" }], prices: [],
+      diagnostics: [], scenarios: [], alerts: [], threads: [], messages: [],
+      cropSales: [{ id: "v1", amount: 13000, created_by: "u1" }],
+      team: [{ member_id: "u1", display_name: "João", profile: "lancador", permissions: ["lancar_custos"], created_at: "2026-12-01" }],
+    });
+    expect(out.crop_sales[0]).toEqual({ id: "v1", amount: 13000, lancado_por: "João" });
+    expect(out.costs[0]).toEqual({ id: "c1", amount: 5, lancado_por: "João" });
+    expect(out.team[0]).toEqual({ nome: "João", perfil: "lancador", permissoes: ["lancar_custos"], desde: "2026-12-01" });
+    expect(JSON.stringify(out)).not.toContain("u1");
+  });
 });
