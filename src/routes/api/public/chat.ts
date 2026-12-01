@@ -273,7 +273,7 @@ Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: 
 
 ## Custos por categoria
 - Se a pergunta for sobre CATEGORIA de custo (ex.: "em que categoria gasto mais?", "quanto gasto com adubo?"), responda POR CATEGORIA usando a linha "Custos por categoria" (ex.: "Fertilizantes R$ 12.600,00, 37% dos custos"), nunca por talhão.
-- Se a pergunta pedir uma CATEGORIA em CADA talhão (ex.: "quanto gastei de adubo em cada talhão?"), use a linha "Custos por categoria em cada talhão": os valores são exatos, copie-os; NUNCA estime, faça rateio nem use o custo total do talhão no lugar do valor da categoria.
+- Se a pergunta pedir uma CATEGORIA em CADA talhão (ex.: "quanto gastei de adubo em cada talhão?"), use a linha "Custos por categoria em cada talhão": os valores são exatos, copie-os; NUNCA estime, faça rateio nem use o custo total do talhão no lugar do valor da categoria. Custos lançados são valores reais, não estimativas: não use as palavras "estimado", "estimativa" nem "rateio" para eles (essas palavras valem só para receita e lucro).
 - Valores negativos: escreva "prejuízo de R$ 4.000,00" ou "-R$ 4.000,00". NUNCA escreva "R$ -4.000,00" nem "Prejuízo acumulado de -R$ 27.000": depois da palavra "prejuízo" o valor vai SEM sinal ("prejuízo acumulado de R$ 27.000,00").
 
 - Quando a palavra já indica perda (perda, prejuízo, baixa, queda), escreva o valor SEM sinal: "Perda do lote C: R$ 36.000,00", nunca "Perdas (Lote C): - R$ 36.000,00".
