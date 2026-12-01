@@ -25,6 +25,17 @@ function messageText(m: UIMessage): string {
 
 type Body = { messages?: unknown; threadId?: string; farmId?: string | null };
 
+/** "Custos por categoria em cada talhão: T1 (Adubo R$ 214.400; Diesel R$ 100); T2 (...)" — valores exatos lançados. */
+function costsByFieldCategoryText(fields: { id: string; name: string }[], costs: { field_id: string; category: string; amount: number }[]): string {
+  const rows = fields.map((f) => {
+    const m = new Map<string, number>();
+    for (const c of costs) if (c.field_id === f.id) m.set(c.category, (m.get(c.category) ?? 0) + Number(c.amount || 0));
+    if (m.size === 0) return `${f.name} (nenhum custo lançado)`;
+    return `${f.name} (${[...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${BRL.format(v)}`).join("; ")})`;
+  });
+  return `Custos por categoria em cada talhão (valores exatos lançados): ${rows.join(" | ")}`;
+}
+
 /** "Custos por categoria: Fertilizantes R$ 12.600,00 (37%); ..." — ordenado do maior para o menor. */
 function costsByCategoryText(costs: { category: string; amount: number }[], outside: { name: string; costs: { category: string; amount: number }[] }[] = []): string {
   const by = new Map<string, number>();
@@ -221,6 +232,10 @@ export const Route = createFileRoute("/api/public/chat")({
               farm.excluded.map((f) => ({ name: f.field.name, costs: all.filter((c) => c.field_id === f.field.id) })),
             );
           })(),
+          costsByFieldCategoryText(
+            scopedFields.map((f) => ({ id: (f as { id: string }).id, name: (f as { name: string }).name })),
+            scopedCosts as { field_id: string; category: string; amount: number }[],
+          ),
           "Talhões:",
           ...farm.perField.map((f) =>
             !hasRevenueFields(f)
@@ -258,6 +273,7 @@ Liste 3–5 **ações práticas e específicas** para o produtor executar (ex.: 
 
 ## Custos por categoria
 - Se a pergunta for sobre CATEGORIA de custo (ex.: "em que categoria gasto mais?", "quanto gasto com adubo?"), responda POR CATEGORIA usando a linha "Custos por categoria" (ex.: "Fertilizantes R$ 12.600,00, 37% dos custos"), nunca por talhão.
+- Se a pergunta pedir uma CATEGORIA em CADA talhão (ex.: "quanto gastei de adubo em cada talhão?"), use a linha "Custos por categoria em cada talhão": os valores são exatos, copie-os; NUNCA estime, faça rateio nem use o custo total do talhão no lugar do valor da categoria.
 - Valores negativos: escreva "prejuízo de R$ 4.000,00" ou "-R$ 4.000,00". NUNCA escreva "R$ -4.000,00" nem "Prejuízo acumulado de -R$ 27.000": depois da palavra "prejuízo" o valor vai SEM sinal ("prejuízo acumulado de R$ 27.000,00").
 
 - Quando a palavra já indica perda (perda, prejuízo, baixa, queda), escreva o valor SEM sinal: "Perda do lote C: R$ 36.000,00", nunca "Perdas (Lote C): - R$ 36.000,00".

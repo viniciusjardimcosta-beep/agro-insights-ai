@@ -33,7 +33,7 @@ export function AccountMenu({ onLogout, trigger }: { onLogout: () => void; trigg
         <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-sm">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2"><UserRound className="h-5 w-5" />Minha conta</SheetTitle>
-            <SheetDescription className="sr-only">Dados da conta, teste e indicação</SheetDescription>
+            <SheetDescription className="sr-only">Dados da conta, tempo de uso, assinatura e indicação</SheetDescription>
           </SheetHeader>
           <div className="mt-4 space-y-4 text-sm">
             <div>
