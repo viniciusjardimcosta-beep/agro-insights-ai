@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS, can, inviteLink, inviteWhatsappText, isEntryOnly, normalizePerms, profilePerms, teamErrorMessage } from "./team";
+import { PERMISSIONS, can, inviteLink, inviteWhatsappText, scopeLabel, isEntryOnly, normalizePerms, profilePerms, teamErrorMessage } from "./team";
 
 describe("equipe: permissões", () => {
   it("completa dependências", () => {
@@ -34,5 +34,12 @@ describe("equipe: permissões", () => {
     const t = inviteWhatsappText("João da Silva", "https://x/auth?convite=a");
     expect(t).toContain("Oi João!");
     expect(t).toContain("https://x/auth?convite=a");
+  });
+  it("rótulo do limite por fazenda", () => {
+    const farms = [{ id: "a", name: "Sede" }, { id: "b", name: "Retiro" }];
+    expect(scopeLabel(null, farms)).toBe("Todas as fazendas");
+    expect(scopeLabel([], farms)).toBe("Todas as fazendas");
+    expect(scopeLabel(["b"], farms)).toBe("Só: Retiro");
+    expect(scopeLabel(["x"], farms)).toBe("Fazenda removida");
   });
 });
