@@ -370,7 +370,7 @@ export function buildDrafts(rows: string[][], opts: BuildOptions): { drafts: Dra
 
     const savedCat = mapCategory ? mapCategory(cat.category) : cat.category;
     let duplicate = false;
-    if (status !== "error" && target && date && amount !== null) {
+    if ((status as Draft["status"]) !== "error" && target && date && amount !== null) {
       duplicate = target === "all"
         ? groupTotals.get(`${date}|${norm(savedCat)}`) === amountKey(amount)
         : existingKeys.has(`${target}|${date}|${norm(savedCat)}|${amountKey(amount)}`);

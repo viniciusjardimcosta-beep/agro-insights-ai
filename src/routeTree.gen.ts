@@ -19,10 +19,10 @@ import { Route as AuthenticatedAlertasRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedConsultorRouteImport } from './routes/_authenticated/consultor'
 import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated/custos'
-import { Route as AuthenticatedPecuariaRouteImport } from './routes/_authenticated/pecuaria'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDiagnosticoRouteImport } from './routes/_authenticated/diagnostico'
 import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authenticated/inteligencia'
+import { Route as AuthenticatedPecuariaRouteImport } from './routes/_authenticated/pecuaria'
 import { Route as AuthenticatedPrecosRouteImport } from './routes/_authenticated/precos'
 import { Route as AuthenticatedPropriedadesRouteImport } from './routes/_authenticated/propriedades'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -85,11 +85,6 @@ const AuthenticatedCustosRoute = AuthenticatedCustosRouteImport.update({
   path: '/custos',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedPecuariaRoute = AuthenticatedPecuariaRouteImport.update({
-  id: '/pecuaria',
-  path: '/pecuaria',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -107,6 +102,11 @@ const AuthenticatedInteligenciaRoute =
     path: '/inteligencia',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedPecuariaRoute = AuthenticatedPecuariaRouteImport.update({
+  id: '/pecuaria',
+  path: '/pecuaria',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedPrecosRoute = AuthenticatedPrecosRouteImport.update({
   id: '/precos',
   path: '/precos',
@@ -178,10 +178,10 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/consultor': typeof AuthenticatedConsultorRouteWithChildren
   '/custos': typeof AuthenticatedCustosRoute
-  '/pecuaria': typeof AuthenticatedPecuariaRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/diagnostico': typeof AuthenticatedDiagnosticoRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/pecuaria': typeof AuthenticatedPecuariaRoute
   '/precos': typeof AuthenticatedPrecosRoute
   '/propriedades': typeof AuthenticatedPropriedadesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -204,10 +204,10 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/consultor': typeof AuthenticatedConsultorRouteWithChildren
   '/custos': typeof AuthenticatedCustosRoute
-  '/pecuaria': typeof AuthenticatedPecuariaRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/diagnostico': typeof AuthenticatedDiagnosticoRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/pecuaria': typeof AuthenticatedPecuariaRoute
   '/precos': typeof AuthenticatedPrecosRoute
   '/propriedades': typeof AuthenticatedPropriedadesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -232,10 +232,10 @@ export interface FileRoutesById {
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/consultor': typeof AuthenticatedConsultorRouteWithChildren
   '/_authenticated/custos': typeof AuthenticatedCustosRoute
-  '/_authenticated/pecuaria': typeof AuthenticatedPecuariaRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/diagnostico': typeof AuthenticatedDiagnosticoRoute
   '/_authenticated/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/_authenticated/pecuaria': typeof AuthenticatedPecuariaRoute
   '/_authenticated/precos': typeof AuthenticatedPrecosRoute
   '/_authenticated/propriedades': typeof AuthenticatedPropriedadesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -260,10 +260,10 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/consultor'
     | '/custos'
-    | '/pecuaria'
     | '/dashboard'
     | '/diagnostico'
     | '/inteligencia'
+    | '/pecuaria'
     | '/precos'
     | '/propriedades'
     | '/relatorios'
@@ -286,10 +286,10 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/consultor'
     | '/custos'
-    | '/pecuaria'
     | '/dashboard'
     | '/diagnostico'
     | '/inteligencia'
+    | '/pecuaria'
     | '/precos'
     | '/propriedades'
     | '/relatorios'
@@ -313,10 +313,10 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracoes'
     | '/_authenticated/consultor'
     | '/_authenticated/custos'
-    | '/_authenticated/pecuaria'
     | '/_authenticated/dashboard'
     | '/_authenticated/diagnostico'
     | '/_authenticated/inteligencia'
+    | '/_authenticated/pecuaria'
     | '/_authenticated/precos'
     | '/_authenticated/propriedades'
     | '/_authenticated/relatorios'
@@ -412,13 +412,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustosRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/pecuaria': {
-      id: '/_authenticated/pecuaria'
-      path: '/pecuaria'
-      fullPath: '/pecuaria'
-      preLoaderRoute: typeof AuthenticatedPecuariaRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -438,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/inteligencia'
       fullPath: '/inteligencia'
       preLoaderRoute: typeof AuthenticatedInteligenciaRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pecuaria': {
+      id: '/_authenticated/pecuaria'
+      path: '/pecuaria'
+      fullPath: '/pecuaria'
+      preLoaderRoute: typeof AuthenticatedPecuariaRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/precos': {
@@ -540,10 +540,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedConsultorRoute: typeof AuthenticatedConsultorRouteWithChildren
   AuthenticatedCustosRoute: typeof AuthenticatedCustosRoute
-  AuthenticatedPecuariaRoute: typeof AuthenticatedPecuariaRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDiagnosticoRoute: typeof AuthenticatedDiagnosticoRoute
   AuthenticatedInteligenciaRoute: typeof AuthenticatedInteligenciaRoute
+  AuthenticatedPecuariaRoute: typeof AuthenticatedPecuariaRoute
   AuthenticatedPrecosRoute: typeof AuthenticatedPrecosRoute
   AuthenticatedPropriedadesRoute: typeof AuthenticatedPropriedadesRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
@@ -560,10 +560,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedConsultorRoute: AuthenticatedConsultorRouteWithChildren,
   AuthenticatedCustosRoute: AuthenticatedCustosRoute,
-  AuthenticatedPecuariaRoute: AuthenticatedPecuariaRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDiagnosticoRoute: AuthenticatedDiagnosticoRoute,
   AuthenticatedInteligenciaRoute: AuthenticatedInteligenciaRoute,
+  AuthenticatedPecuariaRoute: AuthenticatedPecuariaRoute,
   AuthenticatedPrecosRoute: AuthenticatedPrecosRoute,
   AuthenticatedPropriedadesRoute: AuthenticatedPropriedadesRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
