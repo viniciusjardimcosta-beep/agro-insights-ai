@@ -7,7 +7,7 @@
 // - `user_id` interno é removido de cada registro: o dono já é identificado
 //   uma única vez no bloco `profile`.
 
-export const EXPORT_VERSION = "1.1";
+export const EXPORT_VERSION = "1.2";
 
 /** Chaves nunca exportadas, mesmo que existam nas linhas do banco. */
 export const FORBIDDEN_EXPORT_KEYS = [
@@ -62,6 +62,9 @@ export type ExportSource = {
   cattleCosts?: Row[] | null;
   cattleSales?: Row[] | null;
   cattleLosses?: Row[] | null;
+  /** Venda de safra e equipe (opcionais: só existem depois do SQL da equipe). */
+  cropSales?: Row[] | null;
+  team?: Row[] | null;
   /** Assinatura do titular — sem identificadores internos de gateway. */
   subscription?: Row | null;
 };
@@ -82,6 +85,8 @@ export type ExportPayload = {
   cattle_costs: Row[];
   cattle_sales: Row[];
   cattle_losses: Row[];
+  crop_sales: Row[];
+  team: Row[];
   subscription: Row | null;
 };
 
@@ -103,22 +108,38 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     return row;
   });
 
+  // "Lançado por": troca o identificador interno de quem lançou pelo nome dado na equipe.
+  const nameById = new Map<string, string>();
+  for (const m of src.team ?? []) nameById.set(String(m["member_id"]), String(m["display_name"] ?? ""));
+  const withActor = (rows: Row[] | null | undefined) =>
+    (rows ?? []).map((r) => {
+      const row = stripForbidden(r);
+      const by = row["created_by"] as string | null | undefined;
+      delete row["created_by"];
+      if (by && nameById.has(by)) row["lancado_por"] = nameById.get(by);
+      return row;
+    });
+
   return {
     export_version: EXPORT_VERSION,
     generated_at: generatedAt,
     profile: src.profile ? stripForbidden(src.profile) : {},
     properties: clean(src.properties),
     fields: clean(src.fields),
-    costs: clean(src.costs),
+    costs: withActor(src.costs),
     prices: clean(src.prices),
     diagnostics: clean(src.diagnostics),
     scenarios: clean(src.scenarios),
     alerts: clean(src.alerts),
     ai_threads: threads,
     cattle_lots: clean(src.cattleLots),
-    cattle_costs: clean(src.cattleCosts),
-    cattle_sales: clean(src.cattleSales),
-    cattle_losses: clean(src.cattleLosses),
+    cattle_costs: withActor(src.cattleCosts),
+    cattle_sales: withActor(src.cattleSales),
+    cattle_losses: withActor(src.cattleLosses),
+    crop_sales: withActor(src.cropSales),
+    team: (src.team ?? []).map((m) => ({
+      nome: m["display_name"], perfil: m["profile"], permissoes: m["permissions"], desde: m["created_at"],
+    })),
     subscription: src.subscription ? withEffectiveStatus(stripForbidden(src.subscription), src.isAdmin === true) : null,
   };
 }

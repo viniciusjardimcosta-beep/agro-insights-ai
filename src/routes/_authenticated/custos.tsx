@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createSubmitLock } from "@/lib/submit-lock";
 import { useFarm } from "@/lib/farm-selection";
+import { getTeamActors } from "@/lib/team.functions";
 import { listCosts, upsertCost, createCostSplit, deleteCost, undoImportedCosts, listFields } from "@/lib/data.functions";
 import { BRL, COST_CATEGORIES } from "@/lib/calc";
 import { splitByArea } from "@/lib/cost-split";
@@ -36,12 +37,16 @@ export const Route = createFileRoute("/_authenticated/custos")({
   errorComponent: ({ error }) => <p className="text-destructive">{(error as Error).message}</p>,
 });
 
-type Cost = { created_at?: string; id: string; field_id: string; category: string; description: string | null; amount: number; date: string; notes: string | null; fields?: { name: string; crop: string } | null };
+type Cost = { created_at?: string; created_by?: string | null; id: string; field_id: string; category: string; description: string | null; amount: number; date: string; notes: string | null; fields?: { name: string; crop: string } | null };
 
 const submitLock = createSubmitLock();
 
 function Page() {
   const { data: allCosts = [], isLoading: loadingCosts, error: costsError } = useQuery(qCosts);
+  // Nomes da equipe: mostra "lançado por" só nos lançamentos feitos por outra pessoa.
+  const { data: actors = [] } = useQuery({ queryKey: ["team-actors"], queryFn: () => getTeamActors(), staleTime: 60_000 });
+  const byName = new Map(actors.map((a) => [a.user_id, a.name]));
+  const launchedBy = (c: Cost) => (c.created_by ? byName.get(c.created_by) ?? null : null);
   const { data: allFields = [], isLoading: loadingFields, error: fieldsError } = useQuery(qFields);
   // Fazenda escolhida no topo: só os talhões dela e os custos desses talhões.
   const farm = useFarm();
@@ -231,6 +236,7 @@ function Page() {
                 </div>
               </div>
               <p className="mt-1 text-sm"><span className="font-medium">{c.fields?.name ?? "-"}</span> · {c.category}</p>
+              {launchedBy(c) && <p className="text-xs text-muted-foreground">Lançado por {launchedBy(c)}</p>}
               {(c.description || c.notes) && (
                 <p className="mt-0.5 break-words text-sm text-muted-foreground">
                   {isImported(c) && <span className="mr-2 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">Importado</span>}
@@ -258,7 +264,10 @@ function Page() {
                   <TableRow key={c.id}>
                     <TableCell className="whitespace-nowrap px-2 text-xs text-muted-foreground md:px-4">{formatDateBR(c.date)}</TableCell>
                     <TableCell className="whitespace-nowrap px-2 font-medium md:px-4">{c.fields?.name ?? "-"}</TableCell>
-                    <TableCell>{c.category}</TableCell>
+                    <TableCell>
+                      {c.category}
+                      {launchedBy(c) && <span className="block text-xs text-muted-foreground">por {launchedBy(c)}</span>}
+                    </TableCell>
                     <TableCell className="hidden max-w-xs truncate md:table-cell text-sm text-muted-foreground" title={c.description || c.notes || undefined}>
                       {isImported(c) && <span className="mr-2 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">Importado</span>}
                       {c.description || (c.notes ? <span className="italic">{c.notes}</span> : null)}

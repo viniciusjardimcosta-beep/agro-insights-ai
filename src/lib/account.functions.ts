@@ -29,7 +29,7 @@ export const exportMyData = createServerFn({ method: "POST" })
     });
 
     try {
-      const [profile, properties, fields, costs, prices, diagnostics, scenarios, alerts, threads, messages, subscription, cattleLots, cattleCosts, cattleSales, cattleLosses] =
+      const [profile, properties, fields, costs, prices, diagnostics, scenarios, alerts, threads, messages, subscription, cattleLots, cattleCosts, cattleSales, cattleLosses, cropSales, team] =
         await Promise.all([
           sb.from("profiles").select("*").eq("id", context.userId).maybeSingle(),
           sb.from("properties").select("*").order("created_at", { ascending: true }),
@@ -47,6 +47,9 @@ export const exportMyData = createServerFn({ method: "POST" })
           sb.from("cattle_costs").select("*").order("date", { ascending: true }),
           sb.from("cattle_sales").select("*").order("date", { ascending: true }),
           sb.from("cattle_losses").select("*").order("date", { ascending: true }),
+          // Venda de safra e equipe: se o SQL da equipe ainda não rodou, saem vazios.
+          sb.from("crop_sales").select("*").order("date", { ascending: true }),
+          sb.from("team_members").select("*").order("created_at", { ascending: true }),
         ]);
 
       const { isCurrentUserAdmin } = await import("@/lib/subscription.server");
@@ -67,6 +70,8 @@ export const exportMyData = createServerFn({ method: "POST" })
         cattleCosts: (cattleCosts.data ?? []) as ExportSource["cattleCosts"],
         cattleSales: (cattleSales.data ?? []) as ExportSource["cattleSales"],
         cattleLosses: (cattleLosses.data ?? []) as ExportSource["cattleLosses"],
+        cropSales: (cropSales.data ?? []) as ExportSource["cropSales"],
+        team: (team.data ?? []) as ExportSource["team"],
       };
 
       const payload = buildExportPayload(src);
