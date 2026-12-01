@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS, can, inviteLink, isEntryOnly, normalizePerms, profilePerms, teamErrorMessage } from "./team";
+import { PERMISSIONS, can, inviteLink, inviteWhatsappText, isEntryOnly, normalizePerms, profilePerms, teamErrorMessage } from "./team";
 
 describe("equipe: permissões", () => {
   it("completa dependências", () => {
@@ -28,6 +28,11 @@ describe("equipe: permissões", () => {
     expect(teamErrorMessage("boom")).toContain("Tente de novo");
   });
   it("monta o link do convite", () => {
-    expect(inviteLink("https://agrointelai.com.br/", "abc 1")).toBe("https://agrointelai.com.br/entrar-equipe?convite=abc%201");
+    expect(inviteLink("https://agrointelai.com.br/", "abc 1")).toBe("https://agrointelai.com.br/auth?convite=abc%201");
+  });
+  it("texto do WhatsApp usa o primeiro nome e o link", () => {
+    const t = inviteWhatsappText("João da Silva", "https://x/auth?convite=a");
+    expect(t).toContain("Oi João!");
+    expect(t).toContain("https://x/auth?convite=a");
   });
 });

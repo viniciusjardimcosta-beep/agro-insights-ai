@@ -19,6 +19,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { CreditCard } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-errors";
+import { TeamCard } from "@/components/team-card";
 import { getActivities, setActivities } from "@/lib/cattle.functions";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
@@ -100,6 +101,7 @@ function SettingsPage() {
       <SubscriptionSummaryCard />
 
       <ActivitiesCard />
+      <TeamCard />
       <ShareCard />
 
       <Card>
