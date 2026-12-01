@@ -86,6 +86,7 @@ export const TEAM_ERRORS: Record<string, string> = {
   already_member: "Esta conta já faz parte de uma equipe.",
   is_owner_of_team: "Esta conta já tem pessoas na equipe e não pode virar funcionária.",
   has_own_data: "Esta conta já tem fazendas ou lotes cadastrados. Crie uma conta nova só para trabalhar na equipe.",
+  invite_not_found: "Não encontrei esse convite.",
   not_found: "Não encontrei essa pessoa na equipe.",
   not_member: "Você não faz parte de nenhuma equipe.",
 };

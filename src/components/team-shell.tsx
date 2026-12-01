@@ -86,7 +86,7 @@ export function TeamShell({ me }: { me: Member }) {
               <TabsContent value="custo"><CostForm options={options.data} cattle={(me.activities ?? []).includes("pecuaria")} /></TabsContent>
             )}
             {canSale && <TabsContent value="venda"><SaleForm options={options.data} /></TabsContent>}
-            <TabsContent value="lista"><EntryList options={options.data} seesAll={seesAll} canEditOthers={can(me.permissions, "editar_alheios")} /></TabsContent>
+            <TabsContent value="lista"><EntryList options={options.data} seesAll={seesAll} canEditOthers={can(me.permissions, "editar_alheios")} canCost={canCost} canSale={can(me.permissions, "lancar_vendas")} /></TabsContent>
           </Tabs>
         )}
 
@@ -286,7 +286,7 @@ function SaleForm({ options }: { options: Options }) {
   );
 }
 
-function EntryList({ options, seesAll, canEditOthers }: { options: Options; seesAll: boolean; canEditOthers: boolean }) {
+function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { options: Options; seesAll: boolean; canEditOthers: boolean; canCost: boolean; canSale: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["member-entries"], queryFn: () => memberListEntries(), retry: false });
   const names = useMemo(() => {
@@ -310,7 +310,9 @@ function EntryList({ options, seesAll, canEditOthers }: { options: Options; sees
     <div className="space-y-2">
       {entries.map((e) => {
         const mine = e.created_by === userId;
-        const deletable = (mine && new Date(e.created_at).getTime() > sevenDays) || canEditOthers;
+        // Espelha a regra do banco: apagar o próprio (até 7 dias) exige a permissão de lançar aquele tipo.
+        const mayLaunch = e.kind === "crop_sale" ? canSale : canCost;
+        const deletable = (mine && mayLaunch && new Date(e.created_at).getTime() > sevenDays) || canEditOthers;
         return (
           <div key={`${e.kind}-${e.id}`} className="flex items-center justify-between gap-2 rounded-lg border p-3">
             <div className="min-w-0">
@@ -330,7 +332,7 @@ function EntryList({ options, seesAll, canEditOthers }: { options: Options; sees
           </div>
         );
       })}
-      {(canEditOthers || entries.some((e) => e.created_by === userId)) && (
+      {(canEditOthers || (entries.some((e) => e.created_by === userId) && (canCost || canSale))) && (
         <p className="pt-1 text-xs text-muted-foreground">
           {canEditOthers ? "Você pode apagar qualquer lançamento." : "Você pode apagar o que lançou nos últimos 7 dias."}
         </p>
