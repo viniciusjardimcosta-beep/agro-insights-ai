@@ -131,7 +131,16 @@ describe("exportação da pecuária", () => {
     });
     expect(out.crop_sales[0]).toEqual({ id: "v1", amount: 13000, lancado_por: "João" });
     expect(out.costs[0]).toEqual({ id: "c1", amount: 5, lancado_por: "João" });
-    expect(out.team[0]).toEqual({ nome: "João", perfil: "lancador", permissoes: ["lancar_custos"], desde: "2026-12-01" });
+    expect(out.team[0]).toEqual({ nome: "João", perfil: "lancador", permissoes: ["lancar_custos"], desde: "2026-12-01", fazendas: "todas" });
     expect(JSON.stringify(out)).not.toContain("u1");
+  });
+
+  it("exporta em quais fazendas a pessoa pode lançar", () => {
+    const out = buildExportPayload({
+      profile: null, properties: [{ id: "p1", name: "Sede" }], fields: [], costs: [], prices: [],
+      diagnostics: [], scenarios: [], alerts: [], threads: [], messages: [],
+      team: [{ member_id: "u1", display_name: "Ana", profile: "gerente", permissions: [], property_ids: ["p1"], created_at: "2026-12-01" }],
+    });
+    expect(out.team[0].fazendas).toEqual(["Sede"]);
   });
 });
