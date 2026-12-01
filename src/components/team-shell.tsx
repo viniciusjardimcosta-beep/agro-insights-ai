@@ -311,7 +311,11 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
   }, [options]);
   const del = useMutation({
     mutationFn: (e: MemberEntry) => memberDeleteEntry({ data: { kind: e.kind, id: e.id } }),
-    onSuccess: () => { toast.success("Lançamento apagado"); qc.invalidateQueries({ queryKey: ["member-entries"] }); },
+    onSuccess: () => {
+      toast.success("Lançamento apagado");
+      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["team-options"] }); // o saldo do lote volta e a aba "Venda de gado" reaparece
+    },
     onError: (e) => toast.error("Não foi possível apagar", { description: toUserMessage(e) }),
   });
   if (q.isLoading) return <p className="py-4 text-sm text-muted-foreground">Carregando…</p>;
@@ -392,6 +396,8 @@ function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
       if (items.length === 0) { setNote("Não encontrei lançamentos nessa foto. Tente de novo com mais luz e a página inteira."); return; }
       setRows(items.map((it) => ({ ...it, picked: true, amountStr: String(it.amount).replace(".", ","), target: fallback })));
     } catch (e) {
+      // Também escrito na própria janela: o aviso flutuante pode ficar escondido atrás dela.
+      setNote(toUserMessage(e));
       toast.error("Não foi possível ler a foto", { description: toUserMessage(e) });
     } finally {
       setBusy(false);
@@ -437,7 +443,7 @@ function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
             <Button className="w-full" disabled={busy} onClick={() => fileRef.current?.click()}>
               {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Lendo a foto…</> : <><Camera className="mr-2 h-4 w-4" /> Tirar ou escolher foto</>}
             </Button>
-            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+            {note && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">{note}</p>}
           </>
         )}
         {rows && (

@@ -30,11 +30,12 @@ type Guard = (supabase: any, correlationId: string) => Promise<void>;
 /** Funcionário: vale a assinatura do DONO da conta (e a permissão de lançar custos), não a do próprio login. */
 const memberGuard: Guard = async (supabase, correlationId) => {
   const { data } = await supabase.rpc("my_team");
-  const t = data as { is_member?: boolean; permissions?: string[]; owner_plan?: string; owner_status?: string; owner_trial_ends_at?: string | null; owner_period_ends_at?: string | null } | null;
+  const t = data as { is_member?: boolean; permissions?: string[]; owner_plan?: string; owner_status?: string; owner_trial_ends_at?: string | null; owner_period_ends_at?: string | null; owner_is_admin?: boolean } | null;
   if (!t?.is_member) throw new Error("Você não faz parte de nenhuma equipe.");
   if (!(t.permissions ?? []).includes("lancar_custos")) throw new Error("Você não tem permissão para isso. Fale com o dono da conta.");
-  const { computeAccess, hasEntitlement, blockedReason, FEATURES } = await import("@/lib/entitlements");
-  const access = computeAccess(
+  const { computeAccess, adminAccess, hasEntitlement, blockedReason, FEATURES } = await import("@/lib/entitlements");
+  // Dono administrador tem acesso total; senão vale a assinatura dele.
+  const access = t.owner_is_admin ? adminAccess(new Date()) : computeAccess(
     {
       plan_code: t.owner_plan ?? "trial", status: t.owner_status ?? "expired", trial_started_at: null,
       trial_ends_at: t.owner_trial_ends_at ?? null, current_period_started_at: null,
