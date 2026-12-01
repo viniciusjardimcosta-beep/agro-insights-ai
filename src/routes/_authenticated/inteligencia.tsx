@@ -13,7 +13,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BRL } from "@/lib/calc";
+import { BRL, aggregateFarm } from "@/lib/calc";
+import { MinPriceList } from "@/components/min-price-list";
 import { getFarmSnapshot } from "@/lib/data.functions";
 import { useFarm } from "@/lib/farm-selection";
 import { snapshotOfFarm } from "@/lib/farms";
@@ -140,6 +141,7 @@ function InteligenciaPage() {
     scenarios: (scenQ.data ?? []) as unknown as ScenarioLite[],
   });
 
+  const rawFarm = aggregateFarm((raw.fields ?? []) as never, (raw.costs ?? []) as never, (raw.prices ?? []) as never);
   const problem = getPrimaryProblem(snap);
   const opportunity = getPrimaryOpportunity(snap);
   const nextAction = getNextAction(snap);
@@ -296,6 +298,17 @@ function InteligenciaPage() {
                 />
               </CardContent>
             </Card>
+
+            {rawFarm.perField.some((r) => r.minPrice > 0) && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Preço mínimo para não ter prejuízo</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MinPriceList rows={rawFarm.perField} title="Por talhão (saca)" />
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>

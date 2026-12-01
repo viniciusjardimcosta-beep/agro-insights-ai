@@ -116,3 +116,22 @@ describe("um talhão lucrativo + um sem produtividade", () => {
     expect(r.breakdown.some((b) => b.label.startsWith("Falta de custo"))).toBe(false);
   });
 });
+
+describe("ponto de equilíbrio: faixas sem sobreposição", () => {
+  const prices = [{ crop: "Soja", price_per_bag: 100, date: "2026-01-01", created_at: "2026-01-01" }];
+  const run = (costTotal: number) => {
+    const fields = [field("T1", "Soja", 100, { estimated_yield: 60 })];
+    const costs = [{ field_id: "T1", amount: costTotal, category: "Diesel" }];
+    return computeScoreBreakdown(aggregateFarm(fields as never, costs as never, prices as never)).breakdown.map((b) => b.label);
+  };
+  it("57% da produtividade: penaliza e NÃO dá o bônus de confortável", () => {
+    const l = run(342000); // 34,2 sc/ha de equilíbrio sobre 60 = 57%
+    expect(l.some((x) => x.startsWith("Ponto de equilíbrio 50% a 65%"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Ponto de equilíbrio confortável"))).toBe(false);
+  });
+  it("40% da produtividade: bônus de confortável e nenhuma penalidade", () => {
+    const l = run(240000); // 24 sc/ha = 40%
+    expect(l.some((x) => x.startsWith("Ponto de equilíbrio confortável"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Ponto de equilíbrio 50%"))).toBe(false);
+  });
+});

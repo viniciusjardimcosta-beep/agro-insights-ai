@@ -216,7 +216,7 @@ export function CostImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{cattle ? "Importar custos da pecuária de planilha" : "Importar custos de planilha"}</DialogTitle>
           <DialogDescription>
