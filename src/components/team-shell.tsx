@@ -361,7 +361,9 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
 const MAX_SIDE = 1600;
 /** Reduz a foto no próprio celular (lado maior 1600 px, JPEG) para enviar rápido. Devolve base64 puro. */
 async function shrink(file: File): Promise<string> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  let bmp: ImageBitmap;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch { throw new Error("Não consegui abrir esse arquivo. Escolha uma foto (JPG ou PNG) ou tire a foto de novo."); }
   const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * scale);
