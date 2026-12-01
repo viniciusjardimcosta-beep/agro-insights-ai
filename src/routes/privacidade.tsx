@@ -63,6 +63,7 @@ function PrivacyPage() {
           <li><b>Conversas</b> com o Consultor IA e o que você fala por voz para lançar custos.</li>
           <li><b>Assinatura:</b> plano, datas de teste e de cobrança e identificadores do cliente no Stripe. Não temos número de cartão.</li>
           <li><b>Questionário de avaliação</b> (opcional): suas respostas e, se você quiser, um contato.</li>
+          <li><b>Equipe:</b> se você é convidado para a equipe de outra conta, tratamos seu nome, e-mail, perfil e permissões definidos pelo titular e a identificação dos lançamentos que você fez (“lançado por”). Esses lançamentos pertencem à conta do titular, que pode vê-los e vê-lo como autor. Se o titular remover você, seu acesso termina e os lançamentos continuam na conta dele. Para pedir cópia, correção ou exclusão dos seus dados de acesso, escreva para o contato abaixo.</li>
           <li><b>Antiabuso:</b> uma marca irreversível (hash) do e-mail, para que o teste grátis não seja renovado apagando e recriando a conta.</li>
           <li><b>Registros técnicos:</b> dados de acesso e auditoria (como data, tipo de ação e identificadores técnicos), sem o conteúdo financeiro nem as mensagens.</li>
         </ul>

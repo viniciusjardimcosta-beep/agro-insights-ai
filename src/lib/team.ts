@@ -25,8 +25,8 @@ export const ACTIVE_PERMISSIONS: Permission[] = [
 
 export const PERMISSION_INFO: Record<Permission, { label: string; hint: string }> = {
   lancar_custos: { label: "Lançar custos", hint: "Por voz, foto do caderno ou digitando." },
-  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez. Chega nas próximas atualizações." },
-  lancar_vendas: { label: "Lançar vendas e baixas", hint: "Venda de safra (venda de gado e baixas chegam nas próximas atualizações)." },
+  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez. Chega em uma próxima atualização (por enquanto vale a foto do caderno)." },
+  lancar_vendas: { label: "Lançar vendas e baixas", hint: "Venda de safra, venda de gado e baixas de animais." },
   ver_lancamentos: { label: "Ver todos os lançamentos", hint: "Enxerga os valores lançados por todos. Sem isso, vê só o que ele mesmo lançou." },
   ver_resultados: { label: "Ver resultados", hint: "Lucro, relatórios, extrato e diagnóstico, só para ler. A tela para o funcionário chega nas próximas atualizações." },
   usar_ia: { label: "Usar o Consultor IA", hint: "Conversar com o Consultor sobre os números da propriedade." },
@@ -86,6 +86,8 @@ export const TEAM_ERRORS: Record<string, string> = {
   already_member: "Esta conta já faz parte de uma equipe.",
   is_owner_of_team: "Esta conta já tem pessoas na equipe e não pode virar funcionária.",
   has_own_data: "Esta conta já tem fazendas ou lotes cadastrados. Crie uma conta nova só para trabalhar na equipe.",
+  not_allowed: "Você não tem permissão para isso. Fale com o dono da conta.",
+  no_heads: "Não há tantas cabeças restantes neste lote.",
   invite_not_found: "Não encontrei esse convite.",
   not_found: "Não encontrei essa pessoa na equipe.",
   not_member: "Você não faz parte de nenhuma equipe.",

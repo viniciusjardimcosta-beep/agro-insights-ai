@@ -31,13 +31,13 @@ export type Lot = {
   property_id?: string | null;
 };
 export type CattleSex = "macho" | "femea";
-export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string; notes?: string | null };
-export type CattleSale = { id: string; lot_id: string; date: string; head_count: number; arrobas: number | null; amount: number; created_at?: string | null };
+export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string; notes?: string | null; created_by?: string | null };
+export type CattleSale = { id: string; lot_id: string; date: string; head_count: number; arrobas: number | null; amount: number; created_at?: string | null; created_by?: string | null };
 
 /** Baixa = animal que morreu ou se perdeu. O dinheiro já gasto fica no lote: quem sobra "carrega" o custo. */
 export const LOSS_CAUSES = ["morte", "roubo", "sumico", "outro"] as const;
 export type LossCause = (typeof LOSS_CAUSES)[number];
-export type CattleLoss = { id: string; lot_id: string; date: string; head_count: number; notes?: string | null; cause?: LossCause | null; created_at?: string | null };
+export type CattleLoss = { id: string; lot_id: string; date: string; head_count: number; notes?: string | null; cause?: LossCause | null; created_at?: string | null; created_by?: string | null };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 const sum = (xs: number[]) => cents(xs.reduce((a, b) => a + b, 0));

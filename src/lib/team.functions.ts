@@ -76,7 +76,7 @@ export const getMyTeam = createServerFn({ method: "GET" })
 export type TeamOptions = {
   farms: { id: string; name: string; activity: string | null }[];
   fields: { id: string; name: string; crop: string; property_id: string }[];
-  lots: { id: string; name: string; property_id: string | null }[];
+  lots: { id: string; name: string; property_id: string | null; remaining?: number }[];
 };
 
 export const getTeamOptions = createServerFn({ method: "GET" })

@@ -2,9 +2,9 @@
 // Ao publicar uma nova versão, incremente aqui: a arquitetura já grava a versão
 // aceita por usuário (`profiles.terms_version` / `privacy_version`), o que
 // permite, no futuro, exigir novo aceite comparando com estas constantes.
-export const TERMS_VERSION = "2.0";
-export const PRIVACY_VERSION = "2.0";
-export const LEGAL_UPDATED = "30 de novembro de 2026";
+export const TERMS_VERSION = "2.1";
+export const PRIVACY_VERSION = "2.1";
+export const LEGAL_UPDATED = "1 de dezembro de 2026";
 
 export const LEGAL_DISCLAIMER =
   "As análises do AgroIntel são ferramentas de apoio à decisão e não substituem orientação profissional agronômica, contábil, financeira ou jurídica.";

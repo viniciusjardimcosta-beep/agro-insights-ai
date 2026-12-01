@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { LogOut, Mic, Sprout, Square, Trash2 } from "lucide-react";
+import { Camera, Loader2, LogOut, Mic, Sprout, Square, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -20,8 +22,11 @@ import { createSubmitLock } from "@/lib/submit-lock";
 import { can, PROFILE_INFO, type TeamProfile } from "@/lib/team";
 import { getTeamOptions, type MyTeam } from "@/lib/team.functions";
 import {
-  memberAddCost, memberAddCropSale, memberDeleteEntry, memberListEntries, type MemberEntry,
+  memberAddCattleLoss, memberAddCattleSale, memberAddCost, memberAddCosts, memberAddCropSale, memberDeleteEntry,
+  memberListEntries, type MemberEntry,
 } from "@/lib/team-entry.functions";
+import { readNotebookPhotoAsMember } from "@/lib/photo.functions";
+import type { NotebookItem } from "@/lib/notebook-photo";
 
 type Member = Extract<MyTeam, { is_member: true }>;
 const lock = createSubmitLock();
@@ -40,7 +45,8 @@ export function TeamShell({ me }: { me: Member }) {
   const options = useQuery({ queryKey: ["team-options"], queryFn: () => getTeamOptions(), retry: false });
   const canCost = can(me.permissions, "lancar_custos");
   const canSale = can(me.permissions, "lancar_vendas") && (options.data?.fields.length ?? 0) > 0;
-  const first = canCost ? "custo" : canSale ? "venda" : "lista";
+  const canCattle = can(me.permissions, "lancar_vendas") && (options.data?.lots.some((l) => (l.remaining ?? 1) > 0) ?? false);
+  const first = canCost ? "custo" : canSale ? "venda" : canCattle ? "gado" : "lista";
   const seesAll = can(me.permissions, "ver_lancamentos");
 
   async function logout() {
@@ -77,15 +83,17 @@ export function TeamShell({ me }: { me: Member }) {
 
         {options.data && (
           <Tabs defaultValue={first}>
-            <TabsList className="w-full">
+            <TabsList className="w-full flex-wrap h-auto">
               {canCost && <TabsTrigger value="custo" className="flex-1">Lançar custo</TabsTrigger>}
               {canSale && <TabsTrigger value="venda" className="flex-1">Venda de safra</TabsTrigger>}
+              {canCattle && <TabsTrigger value="gado" className="flex-1">Venda de gado</TabsTrigger>}
               <TabsTrigger value="lista" className="flex-1">{seesAll || !(canCost || canSale) ? "Lançamentos" : "Meus lançamentos"}</TabsTrigger>
             </TabsList>
             {canCost && (
               <TabsContent value="custo"><CostForm options={options.data} cattle={(me.activities ?? []).includes("pecuaria")} /></TabsContent>
             )}
             {canSale && <TabsContent value="venda"><SaleForm options={options.data} /></TabsContent>}
+            {canCattle && <TabsContent value="gado"><CattleForm options={options.data} /></TabsContent>}
             <TabsContent value="lista"><EntryList options={options.data} seesAll={seesAll} canEditOthers={can(me.permissions, "editar_alheios")} canCost={canCost} canSale={can(me.permissions, "lancar_vendas")} /></TabsContent>
           </Tabs>
         )}
@@ -130,6 +138,7 @@ function CostForm({ options, cattle }: { options: Options; cattle: boolean }) {
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState("");
   const [heard, setHeard] = useState("");
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [supported, setSupported] = useState(false);
   const recRef = useRef<Recognition | null>(null);
@@ -197,6 +206,10 @@ function CostForm({ options, cattle }: { options: Options; cattle: boolean }) {
             {listening ? <><Square className="mr-2 h-4 w-4" /> Parar</> : <><Mic className="mr-2 h-4 w-4" /> Falar o custo</>}
           </Button>
         )}
+        <Button type="button" variant="outline" className="w-full" onClick={() => setPhotoOpen(true)} disabled={targets.length === 0}>
+          <Camera className="mr-2 h-4 w-4" /> Foto do caderno
+        </Button>
+        <PhotoDialog open={photoOpen} onOpenChange={setPhotoOpen} targets={targets} defaultTarget={target} />
         {heard && <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">Entendi: “{heard}”. Confira abaixo.</p>}
         <div className="space-y-1">
           <Label>Onde</Label>
@@ -311,7 +324,7 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
       {entries.map((e) => {
         const mine = e.created_by === userId;
         // Espelha a regra do banco: apagar o próprio (até 7 dias) exige a permissão de lançar aquele tipo.
-        const mayLaunch = e.kind === "crop_sale" ? canSale : canCost;
+        const mayLaunch = e.kind === "crop_sale" || e.kind === "cattle_sale" || e.kind === "cattle_loss" ? canSale : canCost;
         const deletable = (mine && mayLaunch && new Date(e.created_at).getTime() > sevenDays) || canEditOthers;
         return (
           <div key={`${e.kind}-${e.id}`} className="flex items-center justify-between gap-2 rounded-lg border p-3">
@@ -322,7 +335,7 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <span className="text-sm font-semibold">{BRL.format(e.amount)}</span>
+              {e.amount > 0 && <span className="text-sm font-semibold">{BRL.format(e.amount)}</span>}
               {deletable && (
                 <Button size="icon" variant="ghost" aria-label="Apagar lançamento" disabled={del.isPending} onClick={() => del.mutate(e)}>
                   <Trash2 className="h-4 w-4" />
@@ -338,5 +351,201 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
         </p>
       )}
     </div>
+  );
+}
+
+const MAX_SIDE = 1600;
+/** Reduz a foto no próprio celular (lado maior 1600 px, JPEG) para enviar rápido. Devolve base64 puro. */
+async function shrink(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  return url.slice(url.indexOf(",") + 1);
+}
+
+type PhotoRow = NotebookItem & { picked: boolean; amountStr: string; target: string };
+
+function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
+  open: boolean; onOpenChange: (v: boolean) => void; targets: { value: string; label: string }[]; defaultTarget: string;
+}) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState<PhotoRow[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const fallback = defaultTarget || (targets.length === 1 ? targets[0].value : "");
+
+  function close(v: boolean) { if (!v) { setRows(null); setNote(null); } onOpenChange(v); }
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    setBusy(true); setNote(null);
+    try {
+      const image = await shrink(file);
+      const r = await readNotebookPhotoAsMember({ data: { image } });
+      const items = (r as { items?: NotebookItem[] }).items ?? [];
+      if (items.length === 0) { setNote("Não encontrei lançamentos nessa foto. Tente de novo com mais luz e a página inteira."); return; }
+      setRows(items.map((it) => ({ ...it, picked: true, amountStr: String(it.amount).replace(".", ","), target: fallback })));
+    } catch (e) {
+      toast.error("Não foi possível ler a foto", { description: toUserMessage(e) });
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  const chosen = (rows ?? []).filter((r) => r.picked);
+  const ready = chosen.length > 0 && chosen.every((r) => r.target !== "" && num(r.amountStr) > 0);
+
+  async function confirm() {
+    if (!ready || !lock.take()) return;
+    setBusy(true);
+    try {
+      await memberAddCosts({
+        data: {
+          rows: chosen.map((r) => {
+            const [kind, id] = r.target.split(":") as ["field" | "lot" | "farm", string];
+            return { target: { kind, id }, category: r.category, description: r.description || null, amount: num(r.amountStr), date: r.date };
+          }),
+        },
+      });
+      toast.success(`${chosen.length} ${chosen.length === 1 ? "custo lançado" : "custos lançados"}`);
+      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      close(false);
+    } catch (e) {
+      toast.error("Não foi possível lançar", { description: toUserMessage(e) });
+    } finally {
+      lock.release(); setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Foto do caderno</DialogTitle>
+          <DialogDescription>Fotografe a página. Você confere cada linha antes de lançar.</DialogDescription>
+        </DialogHeader>
+        {!rows && (
+          <>
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+            <Button className="w-full" disabled={busy} onClick={() => fileRef.current?.click()}>
+              {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Lendo a foto…</> : <><Camera className="mr-2 h-4 w-4" /> Tirar ou escolher foto</>}
+            </Button>
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+          </>
+        )}
+        {rows && (
+          <div className="space-y-3">
+            {rows.map((r, i) => (
+              <div key={i} className="space-y-2 rounded-lg border p-3">
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox className="mt-0.5" checked={r.picked} onCheckedChange={(v) => setRows(rows.map((x, j) => (j === i ? { ...x, picked: v === true } : x)))} />
+                  <span className="font-medium">{r.description || "(sem descrição)"} <span className="font-normal text-muted-foreground">· {dateBR(r.date)}{r.dateFound ? "" : " (hoje)"} · {r.category}</span></span>
+                </label>
+                {r.picked && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input inputMode="decimal" aria-label="Valor" value={r.amountStr} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amountStr: e.target.value } : x)))} />
+                    <Select value={r.target} onValueChange={(v) => setRows(rows.map((x, j) => (j === i ? { ...x, target: v } : x)))}>
+                      <SelectTrigger aria-label="Onde"><SelectValue placeholder="Onde?" /></SelectTrigger>
+                      <SelectContent>{targets.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+            ))}
+            <Button className="w-full" disabled={!ready || busy} onClick={confirm}>{busy ? "Lançando…" : `Lançar ${chosen.length} ${chosen.length === 1 ? "custo" : "custos"}`}</Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CattleForm({ options }: { options: Options }) {
+  const qc = useQueryClient();
+  const lots = options.lots.filter((l) => (l.remaining ?? 1) > 0);
+  const [mode, setMode] = useState<"venda" | "baixa">("venda");
+  const [lotId, setLotId] = useState("");
+  const [heads, setHeads] = useState("");
+  const [arrobas, setArrobas] = useState("");
+  const [amount, setAmount] = useState("");
+  const [cause, setCause] = useState("morte");
+  const [notes, setNotes] = useState("");
+  const [date, setDate] = useState(todayIso());
+  const left = lots.find((l) => l.id === lotId)?.remaining;
+  const h = Math.floor(num(heads));
+  const okBase = lotId !== "" && h > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date) && (left === undefined || h <= left);
+  const valid = mode === "venda" ? okBase && num(amount) > 0 : okBase;
+  const save = useMutation({
+    mutationFn: () =>
+      mode === "venda"
+        ? memberAddCattleSale({ data: { lot_id: lotId, date, head_count: h, arrobas: num(arrobas) > 0 ? num(arrobas) : null, amount: num(amount) } })
+        : memberAddCattleLoss({ data: { lot_id: lotId, date, head_count: h, cause: cause as "morte", notes: notes || null } }),
+    onSuccess: () => {
+      toast.success(mode === "venda" ? "Venda lançada" : "Baixa lançada");
+      setHeads(""); setArrobas(""); setAmount(""); setNotes("");
+      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["team-options"] });
+    },
+    onError: (e) => toast.error("Não foi possível lançar", { description: toUserMessage(e) }),
+    onSettled: () => lock.release(),
+  });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Venda de gado e baixas</CardTitle>
+        <CardDescription>Registre a venda de cabeças ou uma baixa (morte, roubo, sumiço).</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant={mode === "venda" ? "default" : "outline"} onClick={() => setMode("venda")}>Venda</Button>
+          <Button type="button" variant={mode === "baixa" ? "default" : "outline"} onClick={() => setMode("baixa")}>Baixa</Button>
+        </div>
+        <div className="space-y-1">
+          <Label>Lote</Label>
+          <Select value={lotId} onValueChange={setLotId}>
+            <SelectTrigger><SelectValue placeholder="Escolha o lote" /></SelectTrigger>
+            <SelectContent>{lots.map((l) => <SelectItem key={l.id} value={l.id}>{l.name} ({l.remaining ?? "?"} cab.)</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="g-heads">Cabeças</Label>
+            <Input id="g-heads" inputMode="numeric" value={heads} onChange={(e) => setHeads(e.target.value)} />
+            {left !== undefined && h > left && <p className="text-xs text-destructive">Só restam {left} cabeças.</p>}
+          </div>
+          <div className="space-y-1"><Label htmlFor="g-date">Data</Label><Input id="g-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        </div>
+        {mode === "venda" ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><Label htmlFor="g-arr">Arrobas (opcional)</Label><Input id="g-arr" inputMode="decimal" value={arrobas} onChange={(e) => setArrobas(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="g-amt">Valor total (R$)</Label><Input id="g-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <Label>Motivo</Label>
+              <Select value={cause} onValueChange={setCause}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="morte">Morte</SelectItem><SelectItem value="roubo">Roubo</SelectItem>
+                  <SelectItem value="sumico">Sumiço</SelectItem><SelectItem value="outro">Outro</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1"><Label htmlFor="g-notes">Observação (opcional)</Label><Input id="g-notes" value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} /></div>
+          </>
+        )}
+        <Button className="w-full" disabled={!valid || save.isPending} onClick={() => { if (lock.take()) save.mutate(); }}>
+          {save.isPending ? "Lançando…" : mode === "venda" ? "Lançar venda" : "Lançar baixa"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
