@@ -13,6 +13,7 @@ import { captureMessage, setMonitoringUser } from "@/lib/monitoring";
 import { Checkbox } from "@/components/ui/checkbox";
 import { acceptLegalTerms } from "@/lib/account.functions";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/privacy";
+import { INVITE_STORAGE_KEY } from "@/lib/team";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -22,14 +23,22 @@ export const Route = createFileRoute("/auth")({
     ],
   }),
   // /auth?modo=criar abre direto a aba "Criar conta" (botões "Começar" da página inicial).
-  validateSearch: (s: Record<string, unknown>): { modo?: "criar" } => (s.modo === "criar" ? { modo: "criar" } : {}),
+  validateSearch: (s: Record<string, unknown>): { modo?: "criar"; convite?: string } => {
+    const convite = typeof s.convite === "string" && s.convite.length >= 20 && s.convite.length <= 200 ? s.convite : undefined;
+    return { ...(s.modo === "criar" || convite ? { modo: "criar" as const } : {}), ...(convite ? { convite } : {}) };
+  },
   ssr: false,
   component: AuthPage,
 });
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { modo } = Route.useSearch();
+  const { modo, convite } = Route.useSearch();
+  // Convite da equipe: guarda o código para a conta nova se vincular ao dono depois do login.
+  useEffect(() => {
+    if (!convite) return;
+    try { localStorage.setItem(INVITE_STORAGE_KEY, convite); } catch { /* sem armazenamento: o link ainda pode ser aberto de novo */ }
+  }, [convite]);
   const [showPw, setShowPw] = useState(false);
   const [tab, setTab] = useState(modo === "criar" ? "signup" : "signin");
   // O título da aba do navegador acompanha a aba do formulário.
