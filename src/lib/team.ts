@@ -18,19 +18,17 @@ export type TeamProfile = (typeof PROFILES)[number];
 /** Permissões que já têm efeito nesta fase. As outras ficam marcadas "em breve" na tela. */
 export const ACTIVE_PERMISSIONS: Permission[] = [
   "lancar_custos",
-  "importar_planilha",
   "lancar_vendas",
   "ver_lancamentos",
-  "ver_resultados",
   "editar_alheios",
 ];
 
 export const PERMISSION_INFO: Record<Permission, { label: string; hint: string }> = {
   lancar_custos: { label: "Lançar custos", hint: "Por voz, foto do caderno ou digitando." },
-  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez." },
-  lancar_vendas: { label: "Lançar vendas e baixas", hint: "Venda de gado, baixa de animais e venda de safra." },
+  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez. Chega nas próximas atualizações." },
+  lancar_vendas: { label: "Lançar vendas e baixas", hint: "Venda de safra (venda de gado e baixas chegam nas próximas atualizações)." },
   ver_lancamentos: { label: "Ver todos os lançamentos", hint: "Enxerga os valores lançados por todos. Sem isso, vê só o que ele mesmo lançou." },
-  ver_resultados: { label: "Ver resultados", hint: "Lucro, relatórios, extrato, PDF, diagnóstico e simulador (só leitura)." },
+  ver_resultados: { label: "Ver resultados", hint: "Lucro, relatórios, extrato e diagnóstico, só para ler. A tela para o funcionário chega nas próximas atualizações." },
   usar_ia: { label: "Usar o Consultor IA", hint: "Conversar com o Consultor sobre os números da propriedade." },
   editar_cadastros: { label: "Editar cadastros", hint: "Fazendas, talhões, lotes e preços." },
   editar_alheios: { label: "Corrigir lançamentos de outros", hint: "Editar e apagar lançamentos de qualquer pessoa, inclusive do dono." },

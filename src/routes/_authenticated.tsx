@@ -20,6 +20,10 @@ import { ALL_FARMS, resolveSelected, viewFlags } from "@/lib/farms";
 import { isLavouraOnlyPath, ranchRedirect } from "@/lib/ranch-redirect";
 import { FeedbackBonusButton, useFeedbackOffer } from "@/components/feedback-bonus";
 import { AccountMenu } from "@/components/account-menu";
+import { TeamShell } from "@/components/team-shell";
+import { acceptTeamInvite, getMyTeam } from "@/lib/team.functions";
+import { INVITE_STORAGE_KEY } from "@/lib/team";
+import { toUserMessage } from "@/lib/errors";
 
 const FARM_KEY = "agro-fazenda-escolhida";
 
@@ -58,7 +62,38 @@ const MOBILE_MAIN = ["/dashboard", "/custos", "/talhoes", "/alertas"] as const;
 const RANCH_ONLY_NAV: readonly string[] = ["/dashboard", "/propriedades", "/consultor", "/configuracoes"];
 const RANCH_ONLY_MOBILE = ["/dashboard", "/pecuaria", "/propriedades"] as const;
 
+/**
+ * Porta de entrada: aceita o convite da equipe guardado no aparelho (se houver) e decide qual app mostrar.
+ * Funcionário vê o app enxuto (TeamShell); dono e demais contas veem o app completo, como sempre.
+ * Se a consulta falhar, a conta é tratada como dona (nunca trava quem já usa o app).
+ */
 function AuthLayout() {
+  const queryClient = useQueryClient();
+  const [accepting, setAccepting] = useState(() => {
+    try { return !!localStorage.getItem(INVITE_STORAGE_KEY); } catch { return false; }
+  });
+  useEffect(() => {
+    let token: string | null = null;
+    try { token = localStorage.getItem(INVITE_STORAGE_KEY); } catch { /* sem armazenamento */ }
+    if (!token) { setAccepting(false); return; }
+    acceptTeamInvite({ data: { token } })
+      .then((r) => toast.success(`Você entrou na equipe como ${r.name}.`))
+      .catch((e) => toast.error("Não foi possível entrar na equipe", { description: toUserMessage(e) }))
+      .finally(async () => {
+        try { localStorage.removeItem(INVITE_STORAGE_KEY); } catch { /* sem armazenamento */ }
+        await queryClient.invalidateQueries({ queryKey: ["my-team"] });
+        setAccepting(false);
+      });
+  }, [queryClient]);
+  const teamQ = useQuery({ queryKey: ["my-team"], queryFn: () => getMyTeam(), staleTime: 60_000, enabled: !accepting });
+  if (accepting || teamQ.isLoading) {
+    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Carregando…</div>;
+  }
+  if (teamQ.data?.is_member) return <TeamShell me={teamQ.data} />;
+  return <OwnerLayout />;
+}
+
+function OwnerLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const queryClient = useQueryClient();
