@@ -75,6 +75,7 @@ export function isEntryOnly(perms: readonly string[]): boolean {
 }
 
 export const TEAM_ERRORS: Record<string, string> = {
+  invalid_property: "Uma das fazendas escolhidas não foi encontrada na sua conta.",
   seat_limit: "Sua conta já usou todas as vagas de equipe. Remova alguém ou espere um convite vencer.",
   invalid_name: "Escreva um nome de até 60 letras.",
   invalid_profile: "Escolha um perfil válido.",
@@ -109,4 +110,11 @@ export const INVITE_STORAGE_KEY = "agrointel:convite";
 export function inviteWhatsappText(name: string, link: string): string {
   const first = name.trim().split(/\s+/)[0] || "";
   return `Oi${first ? " " + first : ""}! Te dei acesso ao AgroIntel da minha fazenda para você lançar os custos. Crie sua conta por este link (vale 7 dias, serve para uma pessoa só) e use um e-mail que ainda não tenha conta no AgroIntel: ${link}`;
+}
+
+/** Texto curto do limite por fazenda. null/vazio = todas. */
+export function scopeLabel(propertyIds: readonly string[] | null | undefined, farms: readonly { id: string; name: string }[]): string {
+  if (!propertyIds || propertyIds.length === 0) return "Todas as fazendas";
+  const names = propertyIds.map((id) => farms.find((f) => f.id === id)?.name).filter((n): n is string => !!n);
+  return names.length > 0 ? `Só: ${names.join(", ")}` : "Fazenda removida";
 }

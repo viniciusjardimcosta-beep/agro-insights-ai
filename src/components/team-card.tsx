@@ -14,14 +14,15 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  cancelTeamInvite, createTeamInvite, getTeamOverview, removeTeamMember, updateTeamMember,
+  cancelTeamInvite, createTeamInvite, getTeamActivity, getTeamOverview, removeTeamMember, updateTeamMember,
   type TeamInvite, type TeamMember,
 } from "@/lib/team.functions";
 import {
   ACTIVE_PERMISSIONS, PERMISSIONS, PERMISSION_INFO, PROFILES, PROFILE_INFO, inviteLink, inviteWhatsappText,
-  normalizePerms, profilePerms, type Permission, type TeamProfile,
+  normalizePerms, profilePerms, scopeLabel, type Permission, type TeamProfile,
 } from "@/lib/team";
 import { toUserMessage } from "@/lib/errors";
+import { BRL } from "@/lib/calc";
 
 type Editing = { mode: "new" } | { mode: "edit"; member: TeamMember } | null;
 
@@ -78,6 +79,7 @@ export function TeamCard() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{m.name} <Badge variant="secondary" className="ml-1">{profileLabel(m.profile)}</Badge></p>
                   <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                  {data.farms.length > 1 && <p className="truncate text-xs text-muted-foreground">{scopeLabel(m.property_ids, data.farms)}</p>}
                 </div>
                 <div className="flex gap-1">
                   <Button size="sm" variant="outline" onClick={() => setEditing({ mode: "edit", member: m })}>
@@ -95,7 +97,7 @@ export function TeamCard() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{i.name} <Badge variant="outline" className="ml-1">Convite pendente</Badge></p>
                   <p className="text-xs text-muted-foreground">
-                    {profileLabel(i.profile)} · vale até {new Date(i.expires_at).toLocaleDateString("pt-BR")}
+                    {profileLabel(i.profile)}{data.farms.length > 1 ? ` · ${scopeLabel(i.property_ids, data.farms)}` : ""} · vale até {new Date(i.expires_at).toLocaleDateString("pt-BR")}
                   </p>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => cancel.mutate(i.id)} disabled={cancel.isPending}>
@@ -107,6 +109,8 @@ export function TeamCard() {
             {data.members.length === 0 && data.invites.length === 0 && (
               <p className="text-sm text-muted-foreground">Ninguém na equipe ainda.</p>
             )}
+
+            {data.members.length > 0 && <ActivityBlock />}
 
             <Button onClick={() => setEditing({ mode: "new" })} disabled={full}>
               <UserPlus className="mr-2 h-4 w-4" /> Convidar pessoa
@@ -124,6 +128,7 @@ export function TeamCard() {
         <MemberDialog
           key={editing.mode === "edit" ? editing.member.id : "new"}
           editing={editing}
+          farms={data?.farms ?? []}
           onClose={() => setEditing(null)}
           onInvite={(name, link) => { setEditing(null); setCreated({ name, link }); refresh(); }}
           onSaved={() => { setEditing(null); toast.success("Permissões atualizadas"); refresh(); }}
@@ -186,10 +191,36 @@ export function TeamCard() {
   );
 }
 
+function ActivityBlock() {
+  const q = useQuery({ queryKey: ["team-activity"], queryFn: () => getTeamActivity(), staleTime: 60_000 });
+  const rows = q.data ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <div className="rounded-lg bg-muted/50 p-3 text-sm">
+      <p className="mb-1 font-medium">O que a equipe lançou nos últimos 7 dias</p>
+      <ul className="space-y-1">
+        {rows.map((a) => (
+          <li key={a.name} className="text-muted-foreground">
+            <span className="font-medium text-foreground">{a.name}</span>:{" "}
+            {a.costs_count + a.sales_count === 0
+              ? "nada lançado"
+              : [
+                  a.costs_count > 0 ? `${a.costs_count} ${a.costs_count === 1 ? "custo" : "custos"} (${BRL.format(a.costs_amount)})` : null,
+                  a.sales_count > 0 ? `${a.sales_count} ${a.sales_count === 1 ? "venda" : "vendas"} (${BRL.format(a.sales_amount)})` : null,
+                ].filter(Boolean).join(" e ")}
+            {a.last_at ? ` · último em ${new Date(a.last_at).toLocaleDateString("pt-BR")}` : ""}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function MemberDialog({
-  editing, onClose, onInvite, onSaved,
+  editing, farms, onClose, onInvite, onSaved,
 }: {
   editing: NonNullable<Editing>;
+  farms: { id: string; name: string }[];
   onClose: () => void;
   onInvite: (name: string, link: string) => void;
   onSaved: () => void;
@@ -200,6 +231,14 @@ function MemberDialog({
   const [perms, setPerms] = useState<Permission[]>(
     member ? (member.permissions as Permission[]) : profilePerms("lancador"),
   );
+
+  // null = todas as fazendas
+  const [props, setProps] = useState<string[] | null>(member?.property_ids && member.property_ids.length > 0 ? member.property_ids : null);
+  function toggleFarm(id: string, on: boolean) {
+    const base = props ?? [];
+    const next = on ? [...new Set([...base, id])] : base.filter((x) => x !== id);
+    setProps(next.length === 0 ? [] : next);
+  }
 
   function pickProfile(p: TeamProfile) {
     setProfile(p);
@@ -217,17 +256,17 @@ function MemberDialog({
     mutationFn: async () => {
       const permissions = normalizePerms(perms);
       if (member) {
-        await updateTeamMember({ data: { id: member.id, name, profile, permissions } });
+        await updateTeamMember({ data: { id: member.id, name, profile, permissions, property_ids: props } });
         return null;
       }
-      const { token } = await createTeamInvite({ data: { name, profile, permissions } });
+      const { token } = await createTeamInvite({ data: { name, profile, permissions, property_ids: props } });
       return inviteLink(window.location.origin, token);
     },
     onSuccess: (link) => (link ? onInvite(name.trim(), link) : onSaved()),
     onError: (e) => toast.error("Não foi possível salvar", { description: toUserMessage(e) }),
   });
 
-  const canSave = name.trim().length > 0 && perms.length > 0 && !save.isPending;
+  const canSave = name.trim().length > 0 && perms.length > 0 && !(props !== null && props.length === 0) && !save.isPending;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -281,6 +320,29 @@ function MemberDialog({
               essa opção desmarcada.
             </p>
           </div>
+          {farms.length > 1 && (
+            <div className="space-y-2">
+              <Label>Onde a pessoa pode lançar</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant={props === null ? "default" : "outline"} onClick={() => setProps(null)}>Todas as fazendas</Button>
+                <Button type="button" variant={props !== null ? "default" : "outline"} onClick={() => setProps(props ?? [])}>Só em algumas</Button>
+              </div>
+              {props !== null && (
+                <div className="space-y-1 rounded-lg border p-2">
+                  {farms.map((f) => (
+                    <label key={f.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox checked={props.includes(f.id)} onCheckedChange={(v) => toggleFarm(f.id, v === true)} />
+                      {f.name}
+                    </label>
+                  ))}
+                  {props.length === 0 && <p className="text-xs text-destructive">Marque pelo menos uma fazenda.</p>}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Limitada a algumas fazendas, a pessoa só enxerga e lança nelas. Preços e resultados da conta toda ficam fora do alcance dela.
+              </p>
+            </div>
+          )}
         </div>
 
         <DialogFooter>

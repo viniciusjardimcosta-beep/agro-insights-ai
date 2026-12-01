@@ -17,9 +17,9 @@ function unwrap<T>(r: Rpc): T {
   return r.data as T;
 }
 
-export type TeamMember = { id: string; name: string; profile: string; permissions: string[]; email: string; since: string };
-export type TeamInvite = { id: string; name: string; profile: string; permissions: string[]; expires_at: string };
-export type TeamOverview = { seat_limit: number; members: TeamMember[]; invites: TeamInvite[] };
+export type TeamMember = { id: string; name: string; profile: string; permissions: string[]; property_ids: string[] | null; email: string; since: string };
+export type TeamInvite = { id: string; name: string; profile: string; permissions: string[]; property_ids: string[] | null; expires_at: string };
+export type TeamOverview = { seat_limit: number; farms: { id: string; name: string }[]; members: TeamMember[]; invites: TeamInvite[] };
 
 export const getTeamOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -27,9 +27,9 @@ export const getTeamOverview = createServerFn({ method: "GET" })
 
 export const createTeamInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ name, profile, permissions: z.array(perm).max(PERMISSIONS.length).default([]) }).parse(i))
+  .inputValidator((i: unknown) => z.object({ name, profile, permissions: z.array(perm).max(PERMISSIONS.length).default([]), property_ids: z.array(z.string().uuid()).max(50).nullable().optional() }).parse(i))
   .handler(async ({ context, data }): Promise<{ token: string }> => {
-    const token = unwrap<string>(await context.supabase.rpc("team_create_invite", { _name: data.name, _profile: data.profile, _perms: data.permissions }));
+    const token = unwrap<string>(await context.supabase.rpc("team_create_invite", { _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null }));
     return { token };
   });
 
@@ -40,9 +40,9 @@ export const cancelTeamInvite = createServerFn({ method: "POST" })
 
 export const updateTeamMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), name, profile, permissions: z.array(perm).default([]) }).parse(i))
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), name, profile, permissions: z.array(perm).default([]), property_ids: z.array(z.string().uuid()).max(50).nullable().optional() }).parse(i))
   .handler(async ({ context, data }) => {
-    unwrap(await context.supabase.rpc("team_update_member", { _id: data.id, _name: data.name, _profile: data.profile, _perms: data.permissions }));
+    unwrap(await context.supabase.rpc("team_update_member", { _id: data.id, _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null, _set_props: data.property_ids !== undefined }));
     return { ok: true };
   });
 
@@ -90,4 +90,15 @@ export const getTeamActors = createServerFn({ method: "GET" })
     const r = await context.supabase.rpc("team_actors");
     if (r.error || !Array.isArray(r.data)) return [];
     return r.data as { user_id: string; name: string }[];
+  });
+
+export type TeamActivity = { name: string; costs_count: number; costs_amount: number; sales_count: number; sales_amount: number; last_at: string | null };
+
+/** Resumo do que a equipe lançou nos últimos 7 dias. Falha silenciosa (SQL ainda não rodado = lista vazia). */
+export const getTeamActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TeamActivity[]> => {
+    const r = await context.supabase.rpc("team_activity", { _days: 7 });
+    if (r.error || !Array.isArray(r.data)) return [];
+    return (r.data as TeamActivity[]).map((a) => ({ ...a, costs_amount: Number(a.costs_amount), sales_amount: Number(a.sales_amount) }));
   });
