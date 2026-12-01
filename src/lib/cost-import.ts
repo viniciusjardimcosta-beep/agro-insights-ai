@@ -343,7 +343,8 @@ export function buildDrafts(rows: string[][], opts: BuildOptions): { drafts: Dra
     }
 
     const issues: string[] = [];
-    let status: Draft["status"] = "ok";
+    // "as": o TypeScript não enxerga a troca feita dentro de bump() e estreitaria o tipo para "ok".
+    let status = "ok" as Draft["status"];
     const bump = (s: Draft["status"]) => { if (s === "error" || (s === "review" && status === "ok")) status = s; };
 
     if (iDate < 0) { issues.push("Sem coluna de data"); bump("error"); }
