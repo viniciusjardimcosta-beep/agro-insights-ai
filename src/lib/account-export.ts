@@ -139,6 +139,10 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     crop_sales: withActor(src.cropSales),
     team: (src.team ?? []).map((m) => ({
       nome: m["display_name"], perfil: m["profile"], permissoes: m["permissions"], desde: m["created_at"],
+      // Onde pode lançar: "todas" ou os nomes das fazendas liberadas.
+      fazendas: Array.isArray(m["property_ids"]) && (m["property_ids"] as string[]).length > 0
+        ? (m["property_ids"] as string[]).map((id) => String((src.properties ?? []).find((p) => p["id"] === id)?.["name"] ?? "fazenda removida"))
+        : "todas",
     })),
     subscription: src.subscription ? withEffectiveStatus(stripForbidden(src.subscription), src.isAdmin === true) : null,
   };

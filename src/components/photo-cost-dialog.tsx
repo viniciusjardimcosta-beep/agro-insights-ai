@@ -75,6 +75,7 @@ export function PhotoCostDialog({
   const [target, setTarget] = useState("");
   const [used, setUsed] = useState<{ used: number; limit: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [readError, setReadError] = useState<string | null>(null); // fica na janela; o aviso flutuante some em segundos
 
   useEffect(() => {
     if (!open) return;
@@ -83,12 +84,13 @@ export function PhotoCostDialog({
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function reset() {
-    setRows(null); setIgnored(0); setReading(false); submitLock.release(); setBusy(false); setPreview(null); setZoom(false);
+    setRows(null); setReadError(null); setIgnored(0); setReading(false); submitLock.release(); setBusy(false); setPreview(null); setZoom(false);
   }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setReading(true);
+    setReadError(null);
     try {
       const image = await shrink(file);
       const r = await read({ data: { image } });
@@ -99,7 +101,9 @@ export function PhotoCostDialog({
       setRows(r.items.map((i) => ({ ...i, picked: null, amountStr: String(i.amount).replace(".", ",") })));
       if (r.items.length === 0) toast.message("Não achei lançamentos nessa foto. Tente com mais luz e a página inteira.");
     } catch (e) {
-      toast.error((e as Error).message || "Não consegui ler essa foto.");
+      const msg = (e as Error).message || "Não consegui ler essa foto.";
+      setReadError(msg);
+      toast.error(msg);
     } finally {
       setReading(false);
       if (cameraRef.current) cameraRef.current.value = "";
@@ -175,6 +179,7 @@ export function PhotoCostDialog({
 
         {rows === null ? (
           <div className="space-y-3">
+            {readError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">{readError}</p>}
             <Button size="lg" className="h-16 w-full text-lg font-semibold" disabled={reading} onClick={() => cameraRef.current?.click()}>
               {reading ? <><Loader2 className="mr-2 h-6 w-6 animate-spin" />Lendo o caderno...</> : <><Camera className="mr-2 h-6 w-6" />Tirar foto do caderno</>}
             </Button>
