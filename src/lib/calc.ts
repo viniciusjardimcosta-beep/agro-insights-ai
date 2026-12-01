@@ -45,6 +45,12 @@ export function cropsMissingPrice(
   return [...new Set(fields.map((f) => f.crop))].filter((c) => !(c in priceByCrop));
 }
 
+/** Preço mínimo da saca para não ter prejuízo: custo total ÷ (área × produtividade). 0 se faltar custo, área ou produtividade. */
+export function minPricePerBag(totalCost: number, area: number, yieldBag: number): number {
+  const sacas = area * yieldBag;
+  return totalCost > 0 && sacas > 0 ? totalCost / sacas : 0;
+}
+
 export function fieldMetrics(
   field: FieldRow,
   costs: CostRow[],
@@ -61,7 +67,8 @@ export function fieldMetrics(
   const costPerHa = area > 0 ? totalCost / area : 0;
   const profitPerHa = area > 0 ? profit / area : 0;
   const breakevenBagPerHa = price > 0 ? costPerHa / price : 0;
-  return { area, yieldBag, price, totalCost, revenue, profit, costPerHa, profitPerHa, breakevenBagPerHa };
+  const minPrice = minPricePerBag(totalCost, area, yieldBag);
+  return { area, yieldBag, price, totalCost, revenue, profit, costPerHa, profitPerHa, breakevenBagPerHa, minPrice };
 }
 
 /**

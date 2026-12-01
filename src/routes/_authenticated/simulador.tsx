@@ -36,6 +36,7 @@ import {
   type SimulatedScenarioRow,
 } from "@/lib/scenarios.functions";
 import { ExecutiveReportButton } from "@/components/executive-report-button";
+import { MinPriceList } from "@/components/min-price-list";
 import { PremiumRouteGuard } from "@/components/premium-route-guard";
 import { FEATURES } from "@/lib/entitlements";
 
@@ -349,6 +350,7 @@ function SimuladorPage() {
           margin={realMetrics.margin}
           depPct={realMetrics.depPct}
           breakevenByCrop={realMetrics.breakevenByCrop}
+          minPrices={realFarm.perField}
         />
         <ScenarioCard
           title="Cenário Simulado"
@@ -360,6 +362,7 @@ function SimuladorPage() {
           margin={simMetrics.margin}
           depPct={simMetrics.depPct}
           breakevenByCrop={simMetrics.breakevenByCrop}
+          minPrices={simFarm.perField}
         />
       </div>
 
@@ -526,6 +529,7 @@ function ScenarioCard({
   margin,
   depPct,
   breakevenByCrop,
+  minPrices,
 }: {
   title: string;
   tone: "muted" | "pos" | "neg";
@@ -536,6 +540,7 @@ function ScenarioCard({
   margin: number;
   depPct: number;
   breakevenByCrop: Record<string, number>;
+  minPrices?: Parameters<typeof MinPriceList>[0]["rows"];
 }) {
   const scoreCls =
     tone === "pos"
@@ -584,6 +589,7 @@ function ScenarioCard({
             </ul>
           </div>
         )}
+        {minPrices && <MinPriceList rows={minPrices} />}
       </CardContent>
     </Card>
   );

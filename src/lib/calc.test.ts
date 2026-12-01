@@ -164,3 +164,15 @@ describe("preço próprio do talhão (Simulador)", () => {
     expect(agg.totalRevenue).toBe(10 * 60 * 160 + 10 * 60 * 180);
   });
 });
+
+import { minPricePerBag } from "@/lib/calc";
+describe("minPricePerBag", () => {
+  it("custo total ÷ (área × produtividade)", () => {
+    expect(minPricePerBag(600000, 120, 60)).toBeCloseTo(83.33, 2);
+  });
+  it("0 quando falta custo, área ou produtividade", () => {
+    expect(minPricePerBag(0, 120, 60)).toBe(0);
+    expect(minPricePerBag(1000, 0, 60)).toBe(0);
+    expect(minPricePerBag(1000, 120, 0)).toBe(0);
+  });
+});

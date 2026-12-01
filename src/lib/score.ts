@@ -290,7 +290,7 @@ export function computeScoreBreakdown(
     pf.every((f) => {
       const est = Number(f.field.estimated_yield ?? 0);
       if (est <= 0 || f.breakevenBagPerHa <= 0) return true;
-      return f.breakevenBagPerHa / est <= 0.6;
+      return f.breakevenBagPerHa / est <= 0.5;
     });
   if (allBEUnder60) add("Ponto de equilíbrio confortável em todos os talhões", 5);
 
