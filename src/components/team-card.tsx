@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { getSummaryPref, setSummaryPref } from "@/lib/summary.functions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -111,6 +113,7 @@ export function TeamCard() {
             )}
 
             {data.members.length > 0 && <ActivityBlock />}
+            {data.members.length > 0 && <SummaryToggle />}
 
             <Button onClick={() => setEditing({ mode: "new" })} disabled={full}>
               <UserPlus className="mr-2 h-4 w-4" /> Convidar pessoa
@@ -353,5 +356,26 @@ function MemberDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function SummaryToggle() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["summary-pref"], queryFn: () => getSummaryPref(), retry: false });
+  const set = useMutation({
+    mutationFn: (enabled: boolean) => setSummaryPref({ data: { enabled } }),
+    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ["summary-pref"] }); toast.success(r.enabled ? "Resumo diário ligado." : "Resumo diário desligado."); },
+    onError: (e) => toast.error("Não foi possível salvar", { description: toUserMessage(e) }),
+  });
+  if (!q.data?.available) return null;
+  return (
+    <label className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
+      <span>
+        <span className="font-medium">Resumo diário por e-mail</span>
+        <span className="block text-xs text-muted-foreground">Todo dia de manhã, quem lançou o quê no dia anterior. Só chega se houve lançamentos. Você cancela quando quiser.</span>
+      </span>
+      <Switch checked={q.data.enabled} disabled={set.isPending} onCheckedChange={(v) => set.mutate(v)} aria-label="Resumo diário por e-mail" />
+    </label>
   );
 }

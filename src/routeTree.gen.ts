@@ -34,6 +34,8 @@ import { Route as AuthenticatedConfiguracoesAssinaturaRouteImport } from './rout
 import { Route as AuthenticatedConsultorThreadIdRouteImport } from './routes/_authenticated/consultor.$threadId'
 import { Route as ApiPublicChatRouteImport } from './routes/api/public/chat'
 import { Route as ApiPublicBillingStripeRouteImport } from './routes/api/public/billing/stripe'
+import { Route as ApiPublicCronDailySummaryRouteImport } from './routes/api/public/cron/daily-summary'
+import { Route as ApiPublicResumoCancelarRouteImport } from './routes/api/public/resumo/cancelar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -167,6 +169,16 @@ const ApiPublicBillingStripeRoute = ApiPublicBillingStripeRouteImport.update({
   path: '/api/public/billing/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronDailySummaryRoute = ApiPublicCronDailySummaryRouteImport.update({
+  id: '/api/public/cron/daily-summary',
+  path: '/api/public/cron/daily-summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicResumoCancelarRoute = ApiPublicResumoCancelarRouteImport.update({
+  id: '/api/public/resumo/cancelar',
+  path: '/api/public/resumo/cancelar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -193,6 +205,8 @@ export interface FileRoutesByFullPath {
   '/consultor/$threadId': typeof AuthenticatedConsultorThreadIdRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/billing/stripe': typeof ApiPublicBillingStripeRoute
+  '/api/public/cron/daily-summary': typeof ApiPublicCronDailySummaryRoute
+  '/api/public/resumo/cancelar': typeof ApiPublicResumoCancelarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -219,6 +233,8 @@ export interface FileRoutesByTo {
   '/consultor/$threadId': typeof AuthenticatedConsultorThreadIdRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/billing/stripe': typeof ApiPublicBillingStripeRoute
+  '/api/public/cron/daily-summary': typeof ApiPublicCronDailySummaryRoute
+  '/api/public/resumo/cancelar': typeof ApiPublicResumoCancelarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -247,6 +263,8 @@ export interface FileRoutesById {
   '/_authenticated/consultor/$threadId': typeof AuthenticatedConsultorThreadIdRoute
   '/api/public/chat': typeof ApiPublicChatRoute
   '/api/public/billing/stripe': typeof ApiPublicBillingStripeRoute
+  '/api/public/cron/daily-summary': typeof ApiPublicCronDailySummaryRoute
+  '/api/public/resumo/cancelar': typeof ApiPublicResumoCancelarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,6 +293,8 @@ export interface FileRouteTypes {
     | '/consultor/$threadId'
     | '/api/public/chat'
     | '/api/public/billing/stripe'
+    | '/api/public/cron/daily-summary'
+    | '/api/public/resumo/cancelar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -301,6 +321,8 @@ export interface FileRouteTypes {
     | '/consultor/$threadId'
     | '/api/public/chat'
     | '/api/public/billing/stripe'
+    | '/api/public/cron/daily-summary'
+    | '/api/public/resumo/cancelar'
   id:
     | '__root__'
     | '/'
@@ -328,6 +350,8 @@ export interface FileRouteTypes {
     | '/_authenticated/consultor/$threadId'
     | '/api/public/chat'
     | '/api/public/billing/stripe'
+    | '/api/public/cron/daily-summary'
+    | '/api/public/resumo/cancelar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,6 +362,8 @@ export interface RootRouteChildren {
   TermosRoute: typeof TermosRoute
   ApiPublicChatRoute: typeof ApiPublicChatRoute
   ApiPublicBillingStripeRoute: typeof ApiPublicBillingStripeRoute
+  ApiPublicCronDailySummaryRoute: typeof ApiPublicCronDailySummaryRoute
+  ApiPublicResumoCancelarRoute: typeof ApiPublicResumoCancelarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -517,6 +543,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBillingStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/daily-summary': {
+      id: '/api/public/cron/daily-summary'
+      path: '/api/public/cron/daily-summary'
+      fullPath: '/api/public/cron/daily-summary'
+      preLoaderRoute: typeof ApiPublicCronDailySummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/resumo/cancelar': {
+      id: '/api/public/resumo/cancelar'
+      path: '/api/public/resumo/cancelar'
+      fullPath: '/api/public/resumo/cancelar'
+      preLoaderRoute: typeof ApiPublicResumoCancelarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -587,6 +627,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermosRoute: TermosRoute,
   ApiPublicChatRoute: ApiPublicChatRoute,
   ApiPublicBillingStripeRoute: ApiPublicBillingStripeRoute,
+  ApiPublicCronDailySummaryRoute: ApiPublicCronDailySummaryRoute,
+  ApiPublicResumoCancelarRoute: ApiPublicResumoCancelarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
