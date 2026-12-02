@@ -115,6 +115,7 @@ Tabelas novas, todas por usuário, com RLS (`auth.uid() = user_id`) e exclusão 
 - `cattle_costs`: custos de um lote ou gerais da fazenda (categoria, descrição, valor, data).
 - `cattle_sales`: vendas (lote, data, cabeças, arrobas opcionais, valor).
 - `cattle_weighings`: pesagens do lote (data, peso médio por cabeça, observação opcional), usadas para o ganho de peso por dia. `cattle_lots.field_id` guarda o talhão em que o lote pasta (ILP), opcional.
+- `referral_codes` / `referrals`: código de indicação do titular e, por indicação, quem indicou, quem foi indicado, situação (pending/qualified/rewarding/rewarded/void), valor do desconto em centavos e datas. O titular lê só as próprias linhas; o app mostra apenas contagens. Entram na exportação (somente situação, valor e data das indicações feitas).
 - `cattle_losses`: baixas de animais (lote, data, cabeças, causa opcional: morte/roubo/sumiço/outro, observação opcional).
 - `profiles.activities`: quais atividades a pessoa usa (`lavoura`, `pecuaria`).
 

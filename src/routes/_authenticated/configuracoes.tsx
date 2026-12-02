@@ -1,4 +1,5 @@
-import { shareApp } from "@/lib/share";
+import { getMyReferral } from "@/lib/referral.functions";
+import { referralLink, referralWhatsappText, REFERRAL_PERCENT, REFERRAL_MAX_REWARDS } from "@/lib/referral";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -336,16 +337,47 @@ function AccountCard() {
 }
 
 function ShareCard() {
-  const share = shareApp;
+  const q = useQuery({ queryKey: ["my-referral"], queryFn: () => getMyReferral(), staleTime: 60_000 });
+  const r = q.data;
+  const link = r ? referralLink(r.code) : null;
+  const copy = async () => {
+    if (!link) return;
+    try { await navigator.clipboard.writeText(link); toast.success("Link copiado."); } catch { toast.error("Não consegui copiar. Segure o link para copiar."); }
+  };
+  const send = async () => {
+    if (!link) return;
+    const text = referralWhatsappText(link);
+    try {
+      if (navigator.share) { await navigator.share({ title: "AgroIntel AI", text }); return; }
+    } catch (e) { if ((e as Error).name === "AbortError") return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  };
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Indique o AgroIntel</CardTitle>
-        <CardDescription>Conhece outro produtor que controla custos no caderno? Mande o link para ele testar de graça.</CardDescription>
+        <CardTitle>Indique e ganhe</CardTitle>
+        <CardDescription>
+          Cada amigo que testar e assinar o plano pago dá a você {REFERRAL_PERCENT}% de desconto em 1 mensalidade (até {REFERRAL_MAX_REWARDS} descontos).
+          O desconto entra sozinho na sua próxima cobrança.
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        <Button onClick={share}><Share2 className="mr-2 h-4 w-4" />Compartilhar</Button>
-        <FeedbackBonusButton size="default" variant="outline" />
+      <CardContent className="space-y-3 text-sm">
+        {q.isLoading ? <p className="text-muted-foreground">Carregando seu link…</p> : q.isError || !link ? (
+          <p className="text-muted-foreground">Não foi possível carregar seu link agora. Tente de novo mais tarde.</p>
+        ) : (
+          <>
+            <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Seu link de indicação" />
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={send}><Share2 className="mr-2 h-4 w-4" />Enviar pelo WhatsApp</Button>
+              <Button variant="outline" onClick={copy}>Copiar link</Button>
+              <FeedbackBonusButton size="default" variant="outline" />
+            </div>
+            <p className="text-muted-foreground">
+              Amigos que entraram: <strong>{r.invited}</strong> · Já assinaram: <strong>{r.paid}</strong> · Descontos recebidos: <strong>{r.rewarded}</strong>
+              {r.waiting > 0 ? ` · Aguardando você assinar: ${r.waiting}` : ""}
+            </p>
+          </>
+        )}
       </CardContent>
     </Card>
   );

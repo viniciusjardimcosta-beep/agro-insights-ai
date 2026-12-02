@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sanitizeAuditMetadata, type AuditEventType } from "@/lib/audit.server";
 import type { BillingProvider, WebhookVerification } from "./types";
 import { reconcile, type SubState } from "./reconcile";
+import { REFERRAL_MAX_REWARDS, referralCreditCents } from "@/lib/referral";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnySupabase = SupabaseClient<any, any, any>;
@@ -122,7 +123,91 @@ export async function syncSubscription(
       metadata: { source: provider.id, operation: result.patch.plan_code },
     });
   }
+  // Indique e ganhe: nunca pode derrubar o processamento do webhook.
+  try {
+    await settleReferrals(admin, provider, row.user_id, result.patch.status);
+  } catch (e) {
+    console.error("referral_settle_failed", e instanceof Error ? e.message : "unknown");
+  }
   return "processed";
+}
+
+/**
+ * Indique e ganhe. Quando o AMIGO vira pagante (status active), a indicação fica "qualified";
+ * então quem indicou recebe UM crédito de 50% de uma mensalidade (saldo do cliente na Stripe,
+ * abatido da próxima fatura). Também roda quando quem indicou vira pagante, para quitar créditos que esperavam.
+ * Cada passo é reservado com update condicional (status) e a Stripe recebe chave de idempotência por indicação.
+ */
+export async function settleReferrals(
+  admin: AnySupabase,
+  provider: BillingProvider,
+  userId: string,
+  newStatus: string | undefined,
+): Promise<void> {
+  const referrers = new Set<string>([userId]);
+  if (newStatus === "active") {
+    const { data: q } = await admin
+      .from("referrals")
+      .update({ status: "qualified", qualified_at: new Date().toISOString() })
+      .eq("referred_id", userId)
+      .eq("status", "pending")
+      .select("referrer_id");
+    for (const r of (q ?? []) as { referrer_id: string }[]) referrers.add(r.referrer_id);
+  }
+  for (const referrerId of referrers) await rewardReferrer(admin, provider, referrerId);
+}
+
+async function rewardReferrer(admin: AnySupabase, provider: BillingProvider, referrerId: string): Promise<void> {
+  const { data: waiting } = await admin
+    .from("referrals")
+    .select("id")
+    .eq("referrer_id", referrerId)
+    .eq("status", "qualified")
+    .order("qualified_at", { ascending: true });
+  if (!waiting || waiting.length === 0) return;
+
+  const { data: sub } = await admin
+    .from("subscriptions")
+    .select("status, plan_code, provider_customer_id")
+    .eq("user_id", referrerId)
+    .maybeSingle();
+  const s = sub as { status: string; plan_code: string | null; provider_customer_id: string | null } | null;
+  if (!s?.provider_customer_id || !["active", "trialing", "past_due"].includes(s.status)) return; // espera virar assinante
+  const credit = referralCreditCents(s.plan_code);
+  if (!credit) return;
+
+  const { count } = await admin
+    .from("referrals")
+    .select("id", { count: "exact", head: true })
+    .eq("referrer_id", referrerId)
+    .in("status", ["rewarding", "rewarded"]);
+  let given = count ?? 0;
+
+  for (const { id } of waiting as { id: string }[]) {
+    if (given >= REFERRAL_MAX_REWARDS) return;
+    const { data: claimed } = await admin
+      .from("referrals")
+      .update({ status: "rewarding", credit_cents: credit })
+      .eq("id", id)
+      .eq("status", "qualified")
+      .select("id");
+    if (!claimed || claimed.length === 0) continue; // outro processamento já pegou
+    try {
+      await provider.addCustomerCredit({
+        providerCustomerId: s.provider_customer_id,
+        amountCents: credit,
+        description: "Indique e ganhe AgroIntel AI: 50% de desconto em 1 mensalidade",
+        idempotencyKey: `agrointel-referral-${id}`,
+      });
+      await admin.from("referrals").update({ status: "rewarded", rewarded_at: new Date().toISOString() }).eq("id", id);
+      given += 1;
+    } catch (e) {
+      // volta para a fila; a próxima atualização da assinatura tenta de novo (a chave evita crédito duplicado)
+      await admin.from("referrals").update({ status: "qualified" }).eq("id", id).eq("status", "rewarding");
+      console.error("referral_credit_failed", e instanceof Error ? e.message : "unknown");
+      return;
+    }
+  }
 }
 
 type Verified = Extract<WebhookVerification, { ok: true }>;

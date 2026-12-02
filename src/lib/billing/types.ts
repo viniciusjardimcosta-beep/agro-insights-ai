@@ -105,6 +105,11 @@ export type BillingProvider = {
   /** Encerra IMEDIATAMENTE todas as recorrências do customer (exclusão de conta). Lança se não confirmar. */
   cancelAllImmediately(args: { providerCustomerId: string }): Promise<void>;
   fetchSubscription(providerSubscriptionId: string): Promise<SubscriptionSnapshot | null>;
+  /**
+   * Crédito na conta do cliente, abatido automaticamente da(s) próxima(s) fatura(s).
+   * Idempotente por `idempotencyKey` — a mesma chave nunca credita duas vezes.
+   */
+  addCustomerCredit(args: { providerCustomerId: string; amountCents: number; description: string; idempotencyKey: string }): Promise<void>;
   /** Autentica o webhook sobre o raw body e extrai somente referências. */
   verifyWebhook(args: { rawBody: string; headers: Headers }): Promise<WebhookVerification>;
 };

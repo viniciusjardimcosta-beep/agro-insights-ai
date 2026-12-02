@@ -23,6 +23,8 @@ import { AccountMenu } from "@/components/account-menu";
 import { TeamShell } from "@/components/team-shell";
 import { acceptTeamInvite, getMyTeam } from "@/lib/team.functions";
 import { INVITE_STORAGE_KEY } from "@/lib/team";
+import { REFERRAL_STORAGE_KEY, CLAIM_MESSAGES } from "@/lib/referral";
+import { claimReferral } from "@/lib/referral.functions";
 import { toUserMessage } from "@/lib/errors";
 
 const FARM_KEY = "agro-fazenda-escolhida";
@@ -85,6 +87,16 @@ function AuthLayout() {
         setAccepting(false);
       });
   }, [queryClient]);
+  // Indique e ganhe: registra quem indicou (uma vez) e limpa o código guardado, qualquer que seja o resultado.
+  useEffect(() => {
+    let code: string | null = null;
+    try { code = localStorage.getItem(REFERRAL_STORAGE_KEY); } catch { /* sem armazenamento */ }
+    if (!code) return;
+    claimReferral({ data: { code } })
+      .then((r) => { if (r.result === "ok") toast.success(CLAIM_MESSAGES.ok); })
+      .catch(() => { /* tenta de novo no próximo acesso */ return "retry"; })
+      .then((r) => { if (r !== "retry") { try { localStorage.removeItem(REFERRAL_STORAGE_KEY); } catch { /* */ } } });
+  }, []);
   const teamQ = useQuery({ queryKey: ["my-team"], queryFn: () => getMyTeam(), staleTime: 60_000, enabled: !accepting });
   if (accepting || teamQ.isLoading) {
     return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Carregando…</div>;

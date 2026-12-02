@@ -64,6 +64,7 @@ function PrivacyPage() {
           <li><b>Assinatura:</b> plano, datas de teste e de cobrança e identificadores do cliente no Stripe. Não temos número de cartão.</li>
           <li><b>Questionário de avaliação</b> (opcional): suas respostas e, se você quiser, um contato.</li>
           <li><b>Equipe:</b> se você é convidado para a equipe de outra conta, tratamos seu nome, e-mail, perfil e permissões definidos pelo titular e a identificação dos lançamentos que você fez (“lançado por”). Esses lançamentos pertencem à conta do titular, que pode vê-los e vê-lo como autor. Se o titular remover você, seu acesso termina e os lançamentos continuam na conta dele. Para pedir cópia, correção ou exclusão dos seus dados de acesso, escreva para o contato abaixo.</li>
+          <li><b>Indique e ganhe:</b> guardamos o seu código de indicação e, para quem indica, a situação de cada indicação (entrou, assinou, desconto aplicado). Quem indica não vê nome, e-mail nem dados de quem foi indicado; só a contagem. Quem foi indicado tem registrado qual código o indicou, para a conta de quem indicou receber o desconto.</li>
           <li><b>Antiabuso:</b> uma marca irreversível (hash) do e-mail, para que o teste grátis não seja renovado apagando e recriando a conta.</li>
           <li><b>Registros técnicos:</b> dados de acesso e auditoria (como data, tipo de ação e identificadores técnicos), sem o conteúdo financeiro nem as mensagens.</li>
         </ul>

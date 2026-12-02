@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { acceptLegalTerms } from "@/lib/account.functions";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/privacy";
 import { INVITE_STORAGE_KEY } from "@/lib/team";
+import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referral";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -23,9 +24,10 @@ export const Route = createFileRoute("/auth")({
     ],
   }),
   // /auth?modo=criar abre direto a aba "Criar conta" (botões "Começar" da página inicial).
-  validateSearch: (s: Record<string, unknown>): { modo?: "criar"; convite?: string } => {
+  validateSearch: (s: Record<string, unknown>): { modo?: "criar"; convite?: string; ind?: string } => {
+    const ind = typeof s.ind === "string" ? normalizeReferralCode(s.ind) ?? undefined : undefined;
     const convite = typeof s.convite === "string" && s.convite.length >= 20 && s.convite.length <= 200 ? s.convite : undefined;
-    return { ...(s.modo === "criar" || convite ? { modo: "criar" as const } : {}), ...(convite ? { convite } : {}) };
+    return { ...(s.modo === "criar" || convite || ind ? { modo: "criar" as const } : {}), ...(convite ? { convite } : {}), ...(ind ? { ind } : {}) };
   },
   ssr: false,
   component: AuthPage,
@@ -46,7 +48,12 @@ function InviteNotice() {
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { modo, convite } = Route.useSearch();
+  const { modo, convite, ind } = Route.useSearch();
+  // Indique e ganhe: guarda o código do link para a conta nova registrar a indicação depois do login.
+  useEffect(() => {
+    if (!ind) return;
+    try { localStorage.setItem(REFERRAL_STORAGE_KEY, ind); } catch { /* sem armazenamento */ }
+  }, [ind]);
   // Convite da equipe: guarda o código para a conta nova se vincular ao dono depois do login.
   useEffect(() => {
     if (!convite) return;
