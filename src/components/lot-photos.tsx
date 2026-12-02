@@ -101,8 +101,8 @@ export function LotPhotos({ lotId }: { lotId: string }) {
             ) : (
               <div className="h-16 w-16 rounded-md border bg-muted" />
             )}
-            <button type="button" onClick={() => remove(p)} aria-label="Excluir foto" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-background text-destructive shadow ring-1 ring-border">
-              <Trash2 className="h-3 w-3" />
+            <button type="button" onClick={() => remove(p)} aria-label="Excluir foto" className="absolute -right-4 -top-4 grid h-11 w-11 place-items-center text-destructive">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-background shadow ring-1 ring-border"><Trash2 className="h-3 w-3" /></span>
             </button>
           </div>
         ))}
