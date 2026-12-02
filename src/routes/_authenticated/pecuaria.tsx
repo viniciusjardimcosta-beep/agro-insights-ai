@@ -3,7 +3,7 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getTeamActors } from "@/lib/team.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Banknote, Beef, Camera, FileSpreadsheet, Mic, Pencil, Plus, Trash2, HandCoins, HeartCrack } from "lucide-react";
+import { Banknote, Beef, Camera, FileSpreadsheet, Mic, Pencil, Plus, Scale, Trash2, HandCoins, HeartCrack } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, assignLotsToFarm, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteLot, listCattle, saveLot,
+  addCattleBirth, addCattleCost, addCattleLoss, addCattleSale, addCattleWeighing, assignLotsToFarm, deleteCattleCost, deleteCattleLoss, deleteCattleSale, deleteCattleWeighing, deleteLot, listCattle, saveLot,
 } from "@/lib/cattle.functions";
 import {
   CATTLE_COST_CATEGORIES, CATTLE_PHASES, LOSS_CAUSES, ageMonthsNow, avgArrobasPerHead, splitByHeads, breakEvenPerArroba, projectLot, totalSpent, pricePerArroba, summarizeFarm, summarizeLot, summarizeStock, offspringBySire,
   type CattleCost, type CattleLoss, type CattleSale, type Lot,
 } from "@/lib/cattle";
 import { parseMoney } from "@/lib/cost-import";
+import { lotGmd, type Weighing } from "@/lib/cattle-weight";
+import { listFields } from "@/lib/data.functions";
 import { VoiceCostDialog } from "@/components/voice-cost-dialog";
 import { PhotoCostDialog } from "@/components/photo-cost-dialog";
 import { CostImportDialog } from "@/components/cost-import-dialog";
@@ -36,6 +38,7 @@ const submitLock = createSubmitLock();
 const NO_FARM = "__none";
 
 const qCattle = queryOptions({ queryKey: ["cattle"], queryFn: () => listCattle() });
+const qFieldsLite = queryOptions({ queryKey: ["fields"], queryFn: () => listFields() });
 
 export const Route = createFileRoute("/_authenticated/pecuaria")({
   head: () => ({ meta: [{ title: "Pecuária — AgroIntel AI" }] }),
@@ -67,6 +70,10 @@ function Page() {
   const assignLots = useServerFn(assignLotsToFarm);
   const delSale = useServerFn(deleteCattleSale);
   const delLoss = useServerFn(deleteCattleLoss);
+  const delWeigh = useServerFn(deleteCattleWeighing);
+  const fieldsQ = useQuery(qFieldsLite);
+  const fieldList = ((fieldsQ.data ?? []) as { id: string; name: string; crop?: string | null }[]).map((f) => ({ id: f.id, name: f.name }));
+  const fieldName = new Map(fieldList.map((f) => [f.id, f.name]));
 
   const search = Route.useSearch();
   const [lotOpen, setLotOpen] = useState(search.acao === "novo");
@@ -77,6 +84,8 @@ function Page() {
   const [saleLot, setSaleLot] = useState<string>("");
   const [birthOpen, setBirthOpen] = useState(false);
   const [birthLot, setBirthLot] = useState<string>("");
+  const [weighOpen, setWeighOpen] = useState(false);
+  const [weighLot, setWeighLot] = useState<string>("");
   const [lossOpen, setLossOpen] = useState(false);
   const [lossLot, setLossLot] = useState<string>("");
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -112,6 +121,9 @@ function Page() {
     </Card>
   ) : null;
   const lossesReady = data?.lossesReady ?? false;
+  const weighingsReady = (data as { weighingsReady?: boolean } | undefined)?.weighingsReady ?? false;
+  const lotIdSet = new Set(lots.map((l) => l.id));
+  const weighings = (((data as { weighings?: Weighing[] } | undefined)?.weighings ?? []) as Weighing[]).filter((w) => lotIdSet.has(w.lot_id));
   const today = todayIso();
   const stock = useMemo(() => summarizeStock(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
   const sires = useMemo(() => offspringBySire(lots, costs, sales, today, losses), [lots, costs, sales, today, losses]);
@@ -294,6 +306,7 @@ function Page() {
               const lotCosts = costs.filter((c) => c.lot_id === lot.id);
               const lotSales = sales.filter((x) => x.lot_id === lot.id);
               const lotLosses = losses.filter((x) => x.lot_id === lot.id);
+              const lotWeighs = weighings.filter((x) => x.lot_id === lot.id);
               // Todas as cabeças morreram e nenhuma foi vendida: lote encerrado por perda total, não "Vendido".
               const totalLoss = s.headsLost >= lot.head_count && s.headsSold === 0;
               return (
@@ -306,6 +319,7 @@ function Page() {
                           <Badge variant="outline">{PHASE_LABEL[lot.phase] ?? lot.phase}</Badge>
                           {lot.born_here && <Badge variant="outline">Nascido aqui{lot.sire_name ? ` · Pai: ${lot.sire_name}` : ""}</Badge>}
                           {lot.sex && <Badge variant="outline">{SEX_LABEL[lot.sex]}{ageMonthsNow(lot, today) !== null ? ` · ${ageMonthsNow(lot, today)} ${ageMonthsNow(lot, today) === 1 ? "mês" : "meses"}` : ""}</Badge>}
+                          {lot.field_id && fieldName.get(lot.field_id) && <Badge variant="outline">Pasto: {fieldName.get(lot.field_id)}</Badge>}
                           <Badge variant={s.fullySold ? "secondary" : "default"}>{totalLoss ? "Encerrado (perda total)" : s.fullySold ? "Vendido" : "Na fazenda"}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
@@ -346,6 +360,8 @@ function Page() {
                       {lot.entry_avg_weight_kg ? ` · ${NUM.format(Number(lot.entry_avg_weight_kg))} kg em média` : ""}
                     </p>
 
+                    {weighingsReady && gmdLine(lot, weighings, today)}
+
                     {!s.fullySold && <LotPhotos lotId={lot.id} />}
 
                     {s.headsSold > 0 && s.arrobasSold === null && (
@@ -362,15 +378,24 @@ function Page() {
                       {s.headsLeft > 0 && lot.phase === "cria" && (
                         <Button size="sm" variant="outline" onClick={() => { setBirthLot(lot.id); setBirthOpen(true); }}><CalfIcon className="mr-1.5 h-4 w-4" />Nascimento</Button>
                       )}
+                      {s.headsLeft > 0 && weighingsReady && (
+                        <Button size="sm" variant="outline" onClick={() => { setWeighLot(lot.id); setWeighOpen(true); }}><Scale className="mr-1.5 h-4 w-4" />Pesagem</Button>
+                      )}
                       {s.headsLeft > 0 && lossesReady && (
                         <Button size="sm" variant="outline" onClick={() => { setLossLot(lot.id); setLossOpen(true); }}><HeartCrack className="mr-1.5 h-4 w-4" />Baixa</Button>
                       )}
                     </div>
 
-                    {(lotCosts.length > 0 || lotSales.length > 0 || lotLosses.length > 0) && (
+                    {(lotCosts.length > 0 || lotSales.length > 0 || lotLosses.length > 0 || lotWeighs.length > 0) && (
                       <details className="rounded-md border bg-muted/30 p-3 text-sm">
-                        <summary className="cursor-pointer font-medium">Lançamentos ({lotCosts.length} custos, {lotSales.length} vendas{lotLosses.length > 0 ? `, ${lotLosses.length} ${lotLosses.length === 1 ? "baixa" : "baixas"}` : ""})</summary>
+                        <summary className="cursor-pointer font-medium">Lançamentos ({lotCosts.length} custos, {lotSales.length} vendas{lotLosses.length > 0 ? `, ${lotLosses.length} ${lotLosses.length === 1 ? "baixa" : "baixas"}` : ""}{lotWeighs.length > 0 ? `, ${lotWeighs.length} ${lotWeighs.length === 1 ? "pesagem" : "pesagens"}` : ""})</summary>
                         <ul className="mt-2 space-y-1.5">
+                          {lotWeighs.map((x) => (
+                            <li key={x.id} className="flex items-center justify-between gap-2">
+                              <span>{fmtDate(x.date)} · Pesagem: {NUM.format(Number(x.avg_weight_kg))} kg em média{x.notes ? ` · ${x.notes}` : ""}</span>
+                              <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir pesagem" onClick={() => { if (confirm("Excluir esta pesagem?")) run(() => delWeigh({ data: { id: x.id } }), "Pesagem excluída"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                            </li>
+                          ))}
                           {lotLosses.map((x) => (
                             <li key={x.id} className="flex items-center justify-between gap-2">
                               <span>{fmtDate(x.date)} · Baixa de {x.head_count} cab.{x.cause ? ` · ${CAUSE_LABEL[x.cause] ?? x.cause}` : ""}{x.notes ? ` · ${x.notes}` : ""}{by(x)}</span>
@@ -422,11 +447,26 @@ function Page() {
         costs={costs.map((c) => ({ field_id: c.lot_id ?? "geral", date: c.date, category: c.category, amount: c.amount }))}
         cattle
       />
-      <LotDialog open={lotOpen} onOpenChange={setLotOpen} lot={editing} onSaved={refresh} farms={farmSel.farms} defaultFarmId={farmSel.selected?.id ?? ""} />
+      <LotDialog open={lotOpen} onOpenChange={setLotOpen} lot={editing} onSaved={refresh} farms={farmSel.farms} defaultFarmId={farmSel.selected?.id ?? ""} fields={fieldList} />
+      <WeighDialog open={weighOpen} onOpenChange={setWeighOpen} lots={activeLots} initialLot={weighLot} onSaved={refresh} />
       <CostDialog open={costOpen} onOpenChange={setCostOpen} lots={lots} initialLot={costLot} onSaved={refresh} farms={farmSel.farms} defaultFarmId={farmSel.selected?.id ?? ""} />
       <SaleDialog open={saleOpen} onOpenChange={setSaleOpen} lots={activeLots} costs={costs} sales={sales} losses={losses} initialLot={saleLot} onSaved={refresh} />
       <BirthDialog open={birthOpen} onOpenChange={setBirthOpen} dams={activeLots.filter((l) => l.phase === "cria")} sires={[...new Set([...lots.filter((l) => l.phase === "reprodutor").map((l) => l.name), ...lots.map((l) => l.sire_name ?? "").filter(Boolean)])]} initialLot={birthLot} onSaved={refresh} />
       <LossDialog open={lossOpen} onOpenChange={setLossOpen} lots={activeLots} costs={costs} sales={sales} losses={losses} initialLot={lossLot} onSaved={refresh} />
+    </div>
+  );
+}
+
+function gmdLine(lot: Lot, weighings: Weighing[], today: string) {
+  const g = lotGmd(lot, weighings, today);
+  if (!g) return <p className="text-sm text-muted-foreground">Peso: ainda não há peso. Registre uma pesagem para acompanhar o ganho por dia.</p>;
+  const kgDay = (n: number) => `${NUM.format(n)} kg/dia`;
+  return (
+    <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <Line label={`Último peso (${fmtDate(g.lastDate)})`} value={`${NUM.format(g.lastKg)} kg em média`} />
+      {g.total !== null && <Line label={`Ganho por dia, em ${g.totalDays} dias`} value={`${kgDay(g.total)}${g.gainKg !== null ? ` · +${NUM.format(g.gainKg)} kg` : ""}`} tone={g.total} />}
+      {g.recent !== null && g.recentDays !== g.totalDays && <Line label={`Ganho por dia, últimos ${g.recentDays} dias`} value={kgDay(g.recent)} tone={g.recent} />}
+      {g.total === null && <p className="text-xs text-muted-foreground sm:col-span-2">Com mais uma pesagem em outra data, o app calcula o ganho por dia.</p>}
     </div>
   );
 }
@@ -453,7 +493,7 @@ function Line({ label, value, tone }: { label: string; value: string; tone?: num
 }
 
 // ---------------------------------------------------------------- lote
-function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: { open: boolean; onOpenChange: (v: boolean) => void; lot: Lot | null; onSaved: () => Promise<void>; farms: { id: string; name: string }[]; defaultFarmId: string }) {
+function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId, fields }: { open: boolean; onOpenChange: (v: boolean) => void; lot: Lot | null; onSaved: () => Promise<void>; farms: { id: string; name: string }[]; defaultFarmId: string; fields: { id: string; name: string }[] }) {
   const save = useServerFn(saveLot);
   const [name, setName] = useState("");
   const [phase, setPhase] = useState<string>("engorda");
@@ -464,6 +504,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
   const [sex, setSex] = useState<string>("");
   const [ageM, setAgeM] = useState("");
   const [farmId, setFarmId] = useState("");
+  const [fieldId, setFieldId] = useState(NO_FARM);
   // Vários grupos (sexo + idade + quantidade) de uma vez; cada grupo vira um lote. Só para lote novo.
   const [groups, setGroups] = useState<{ sex: string; age: string; heads: string }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -484,6 +525,7 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
       setPaid(lot ? String(lot.purchase_amount).replace(".", ",") : "");
       setSex(lot?.sex ?? "");
       setFarmId(lot ? (lot.property_id ?? NO_FARM) : defaultFarmId);
+      setFieldId(lot?.field_id ?? NO_FARM);
       setGroups([]);
       setAgeM(lot?.entry_age_months !== null && lot?.entry_age_months !== undefined ? String(lot.entry_age_months) : "");
     }
@@ -511,6 +553,12 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
     return {};
   }
 
+  // ILP: só manda o talhão quando há talhões, ou quando o lote já tinha um (para poder tirar).
+  function fieldField() {
+    if (fields.length === 0 && !lot?.field_id) return {};
+    return { field_id: fieldId && fieldId !== NO_FARM ? fieldId : null };
+  }
+
   // O que falta, dito embaixo de cada campo quando a pessoa toca em "Salvar lote".
   const missing = {
     farm: farms.length >= 2 && farmId === "" ? "Escolha a fazenda do lote" : null,
@@ -533,14 +581,14 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
           const sx = g.sex === "macho" || g.sex === "femea" ? g.sex : null;
           const ag = g.age === "" ? null : Math.min(360, Number.parseInt(g.age, 10));
           const label = [sx ? SEX_LABEL[sx] : null, ag !== null ? `${ag} ${ag === 1 ? "mês" : "meses"}` : null].filter(Boolean).join(" ");
-          await save({ data: { name: label ? `${name.trim()} – ${label}` : name.trim(), phase: phase as (typeof CATTLE_PHASES)[number], head_count: groupHeads[i], entry_date: entry, entry_avg_weight_kg: weightN, purchase_amount: amounts[i], sex: sx, entry_age_months: ag, ...farmField() } });
+          await save({ data: { name: label ? `${name.trim()} – ${label}` : name.trim(), phase: phase as (typeof CATTLE_PHASES)[number], head_count: groupHeads[i], entry_date: entry, entry_avg_weight_kg: weightN, purchase_amount: amounts[i], sex: sx, entry_age_months: ag, ...farmField(), ...fieldField() } });
         }
         await onSaved();
         toast.success(`${groups.length} lotes cadastrados`);
         onOpenChange(false);
         return;
       }
-      await save({ data: { id: lot?.id, name: name.trim(), phase: phase as (typeof CATTLE_PHASES)[number], head_count: headsN, entry_date: entry, entry_avg_weight_kg: weightN, purchase_amount: paidN, ...detailFields(), ...farmField() } });
+      await save({ data: { id: lot?.id, name: name.trim(), phase: phase as (typeof CATTLE_PHASES)[number], head_count: headsN, entry_date: entry, entry_avg_weight_kg: weightN, purchase_amount: paidN, ...detailFields(), ...farmField(), ...fieldField() } });
       await onSaved();
       toast.success(lot ? "Lote atualizado" : "Lote cadastrado");
       onOpenChange(false);
@@ -570,6 +618,18 @@ function LotDialog({ open, onOpenChange, lot, onSaved, farms, defaultFarmId }: {
                 </SelectContent>
               </Select>
               {touched && missing.farm && <p className="mt-1 text-xs text-destructive">{missing.farm}</p>}
+            </div>
+          )}
+          {fields.length > 0 && (
+            <div>
+              <Label>Talhão do pasto (lavoura-pecuária), se for o caso</Label>
+              <Select value={fieldId} onValueChange={setFieldId}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_FARM}>Nenhum</SelectItem>
+                  {fields.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -907,6 +967,68 @@ function LossDialog({ open, onOpenChange, lots, costs, sales, losses, initialLot
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button className="font-semibold" disabled={!valid || busy} onClick={submit}>{busy ? "Salvando…" : "Registrar baixa"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function WeighDialog({ open, onOpenChange, lots, initialLot, onSaved }: {
+  open: boolean; onOpenChange: (v: boolean) => void; lots: Lot[]; initialLot: string; onSaved: () => Promise<void>;
+}) {
+  const add = useServerFn(addCattleWeighing);
+  const [lotId, setLotId] = useState("");
+  const [date, setDate] = useState(todayIso());
+  const [kg, setKg] = useState("");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [seed, setSeed] = useState(false);
+  if (open !== seed) {
+    setSeed(open);
+    if (open) { setLotId(initialLot); setDate(todayIso()); setKg(""); setNotes(""); }
+  }
+  const kgN = parseMoney(kg);
+  const entry = lots.find((l) => l.id === lotId)?.entry_date ?? "";
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= entry && date <= todayIso();
+  const valid = lotId !== "" && kgN !== null && kgN > 0 && kgN <= 2000 && dateOk;
+
+  async function submit() {
+    if (!valid || kgN === null) return;
+    if (!submitLock.take()) return;
+    setBusy(true);
+    try {
+      await add({ data: { lot_id: lotId, date, avg_weight_kg: kgN, notes: notes.trim() || null } });
+      await onSaved();
+      toast.success("Pesagem registrada");
+      onOpenChange(false);
+    } catch (e) { toast.error((e as Error).message); } finally { submitLock.release(); setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Registrar pesagem</DialogTitle>
+          <DialogDescription>Peso médio por cabeça do lote (pesou uma amostra ou o lote todo e dividiu). Com duas pesagens o app calcula o ganho de peso por dia.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Lote</Label>
+            <Select value={lotId} onValueChange={setLotId}>
+              <SelectTrigger><SelectValue placeholder="Escolha o lote" /></SelectTrigger>
+              <SelectContent>{lots.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label htmlFor="w-kg">Peso médio (kg)</Label><Input id="w-kg" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="Ex.: 345" /></div>
+            <div><Label htmlFor="w-date">Data</Label><Input id="w-date" type="date" value={date} min={entry || undefined} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+              {lotId !== "" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < entry && <p role="alert" className="mt-1 text-sm font-medium text-amber-700">A data não pode ser antes da entrada do lote ({fmtDate(entry)}).</p>}</div>
+          </div>
+          <div><Label htmlFor="w-notes">Observação (opcional)</Label><Input id="w-notes" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex.: pesou 10 animais" /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button className="font-semibold" disabled={!valid || busy} onClick={submit}>{busy ? "Salvando…" : "Registrar pesagem"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

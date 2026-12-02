@@ -62,6 +62,7 @@ export type ExportSource = {
   cattleCosts?: Row[] | null;
   cattleSales?: Row[] | null;
   cattleLosses?: Row[] | null;
+  cattleWeighings?: Row[] | null;
   /** Venda de safra e equipe (opcionais: só existem depois do SQL da equipe). */
   cropSales?: Row[] | null;
   team?: Row[] | null;
@@ -85,6 +86,7 @@ export type ExportPayload = {
   cattle_costs: Row[];
   cattle_sales: Row[];
   cattle_losses: Row[];
+  cattle_weighings: Row[];
   crop_sales: Row[];
   team: Row[];
   subscription: Row | null;
@@ -136,6 +138,7 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     cattle_costs: withActor(src.cattleCosts),
     cattle_sales: withActor(src.cattleSales),
     cattle_losses: withActor(src.cattleLosses),
+    cattle_weighings: clean(src.cattleWeighings),
     crop_sales: withActor(src.cropSales),
     team: (src.team ?? []).map((m) => ({
       nome: m["display_name"], perfil: m["profile"], permissoes: m["permissions"], desde: m["created_at"],

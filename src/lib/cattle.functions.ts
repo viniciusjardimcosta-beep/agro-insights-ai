@@ -61,21 +61,25 @@ export const setPecuariaEnabled = createServerFn({ method: "POST" })
 export const listCattle = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const [lots, costs, sales, losses] = await Promise.all([
+    const [lots, costs, sales, losses, weighings] = await Promise.all([
       context.supabase.from("cattle_lots").select("*").order("entry_date", { ascending: false }).limit(500),
       context.supabase.from("cattle_costs").select("*").order("date", { ascending: false }).limit(5000),
       context.supabase.from("cattle_sales").select("*").order("date", { ascending: false }).limit(2000),
       context.supabase.from("cattle_losses").select("*").order("date", { ascending: false }).limit(2000),
+      context.supabase.from("cattle_weighings").select("*").order("date", { ascending: false }).limit(5000),
     ]);
     const err = lots.error ?? costs.error ?? sales.error;
     if (err) {
-      if (isMissing(err)) return { ready: false as const, lossesReady: false, lots: [], costs: [], sales: [], losses: [] };
+      if (isMissing(err)) return { ready: false as const, lossesReady: false, weighingsReady: false, lots: [], costs: [], sales: [], losses: [], weighings: [] };
       throw dbError(err);
     }
     // Baixas são uma tabela mais nova: se ainda não existe, o resto da pecuária segue funcionando.
     if (losses.error && !isMissing(losses.error)) throw dbError(losses.error);
     const lossesReady = !losses.error;
-    return { ready: true as const, lossesReady, lots: lots.data ?? [], costs: costs.data ?? [], sales: sales.data ?? [], losses: lossesReady ? losses.data ?? [] : [] };
+    // Pesagens também são uma tabela nova: sem ela, o resto da pecuária segue funcionando.
+    if (weighings.error && !isMissing(weighings.error)) throw dbError(weighings.error);
+    const weighingsReady = !weighings.error;
+    return { ready: true as const, lossesReady, weighingsReady, weighings: weighingsReady ? weighings.data ?? [] : [], lots: lots.data ?? [], costs: costs.data ?? [], sales: sales.data ?? [], losses: lossesReady ? losses.data ?? [] : [] };
   });
 
 async function ownsLot(context: { supabase: any }, lotId: string): Promise<{ head_count: number; status: string }> {
@@ -106,6 +110,8 @@ const lotInput = z.object({
   entry_age_months: z.number().int().min(0).max(360).nullable().optional(),
   // Fazenda do lote (só quando a pessoa tem mais de uma). Sem informar, o lote fica "sem fazenda".
   property_id: z.string().uuid().nullable().optional(),
+  // ILP: talhão em que o lote pasta (opcional). null tira o vínculo.
+  field_id: z.string().uuid().nullable().optional(),
 });
 
 export const saveLot = createServerFn({ method: "POST" })
@@ -119,14 +125,20 @@ export const saveLot = createServerFn({ method: "POST" })
       const headsLost = await lostHeads(context, data.id);
       if (data.head_count < headsSold + headsLost) throw new Error(`Este lote já teve ${headsSold} vendidas e ${headsLost} baixas. A quantidade não pode ser menor que ${headsSold + headsLost}.`);
     }
+    if (data.field_id) {
+      const { data: f } = await context.supabase.from("fields").select("id").eq("id", data.field_id).maybeSingle();
+      if (!f) throw new Error("Talhão não encontrado.");
+    }
     const row = { ...data, user_id: context.userId, entry_avg_weight_kg: data.entry_avg_weight_kg ?? null, notes: data.notes ?? null };
     const { error } = await context.supabase.from("cattle_lots").upsert(row);
     if (error) {
+      if (data.field_id !== undefined && isMissing(error)) throw new Error("Ligar o lote a um talhão ainda não está disponível nesta conta. Avise o suporte.");
       if (data.property_id !== undefined && isMissing(error)) throw new Error("Escolher a fazenda do lote ainda não está disponível nesta conta. Avise o suporte.");
       const detail = data.sex !== undefined || data.entry_age_months !== undefined || data.phase === "cria" || data.phase === "reprodutor";
       if (detail && (isMissing(error) || error.code === "23514")) throw new Error("Os detalhes do rebanho (sexo, idade, matrizes e reprodutores) ainda não estão disponíveis nesta conta.");
       throw dbError(error);
     }
+    await resync(context);
     return { ok: true };
   });
 
@@ -140,6 +152,7 @@ export const deleteLot = createServerFn({ method: "POST" })
     await removeLotPhotos(context.supabase, { lotId: data.id }).catch(() => {});
     const { error } = await context.supabase.from("cattle_lots").delete().eq("id", data.id);
     if (error) throw dbError(error);
+    await resync(context);
     return { ok: true };
   });
 
@@ -260,6 +273,7 @@ export const addCattleSale = createServerFn({ method: "POST" })
       const { removeLotPhotos } = await import("@/lib/lot-photos.server");
       await removeLotPhotos(context.supabase, { lotId: data.lot_id }).catch(() => {});
     }
+    await resync(context);
     return { ok: true };
   });
 
@@ -273,6 +287,7 @@ export const deleteCattleSale = createServerFn({ method: "POST" })
     if (error) throw dbError(error);
     const lot = await ownsLot(context, (sale as { lot_id: string }).lot_id);
     await refreshLotStatus(context, (sale as { lot_id: string }).lot_id, lot.head_count);
+    await resync(context);
     return { ok: true };
   });
 
@@ -301,6 +316,7 @@ export const addCattleLoss = createServerFn({ method: "POST" })
       throw dbError(error);
     }
     await refreshLotStatus(context, data.lot_id, lot.head_count);
+    await resync(context);
     return { ok: true };
   });
 
@@ -315,6 +331,7 @@ export const deleteCattleLoss = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("cattle_losses").delete().eq("id", data.id);
     if (error) throw dbError(error);
     await refreshLotStatus(context, lotId, lot.head_count);
+    await resync(context);
     return { ok: true };
   });
 
@@ -355,5 +372,47 @@ export const addCattleBirth = createServerFn({ method: "POST" })
       if (isMissing(error)) throw new Error("O registro de nascimentos ainda não está disponível nesta conta.");
       throw dbError(error);
     }
+    return { ok: true };
+  });
+
+
+// ---------------- Pesagens (GMD) ----------------
+const weighInput = z.object({
+  lot_id: z.string().uuid(),
+  date: isoDate,
+  avg_weight_kg: z.number().gt(0).max(2000),
+  notes: z.string().trim().max(300).nullable().optional(),
+});
+
+async function resync(context: { supabase: any; userId: string }) {
+  const { resyncAlerts } = await import("@/lib/alerts.server");
+  await resyncAlerts(context.supabase, context.userId);
+}
+
+export const addCattleWeighing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => weighInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: lot } = await context.supabase.from("cattle_lots").select("entry_date").eq("id", data.lot_id).maybeSingle();
+    if (!lot) throw new Error(NOT_FOUND);
+    if (data.date < (lot as { entry_date: string }).entry_date) throw new Error("A pesagem não pode ser antes da entrada do lote.");
+    if (data.date > new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)) throw new Error("A data da pesagem não pode ser no futuro.");
+    const { error } = await context.supabase.from("cattle_weighings").insert({ ...data, notes: data.notes || null, user_id: context.userId });
+    if (error) {
+      if (isMissing(error)) throw new Error("O registro de pesagens ainda não está disponível nesta conta. Avise o suporte.");
+      throw dbError(error);
+    }
+    await resync(context);
+    return { ok: true };
+  });
+
+export const deleteCattleWeighing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: gone, error } = await context.supabase.from("cattle_weighings").delete().eq("id", data.id).select("id");
+    if (error) throw dbError(error);
+    if (!gone || gone.length === 0) throw new Error(NOT_FOUND);
+    await resync(context);
     return { ok: true };
   });
