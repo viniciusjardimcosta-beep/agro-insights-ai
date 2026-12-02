@@ -100,7 +100,7 @@ export const memberAddCosts = createServerFn({ method: "POST" })
       amount: r.amount, date: r.date, notes: "Lido de foto do caderno (equipe).",
     }));
     const cattleRows = data.rows.filter((r) => r.target.kind !== "field").map((r) => ({
-      user_id: owner, category: r.category, description: r.description || null, amount: r.amount, date: r.date,
+      user_id: owner, category: r.category, description: r.description || null, amount: r.amount, date: r.date, notes: "Lido de foto do caderno (equipe).",
       ...(r.target.kind === "lot" ? { lot_id: r.target.id } : { lot_id: null, property_id: r.target.id }),
     }));
     if (fieldRows.length > 0) {
@@ -144,7 +144,7 @@ export const memberImportCosts = createServerFn({ method: "POST" })
       amount: r.amount, date: r.date, notes: "Importado de planilha (equipe).",
     }));
     const cattleRows = data.rows.filter((r) => r.target.kind !== "field").map((r) => ({
-      user_id: owner, category: r.category, description: r.description || null, amount: r.amount, date: r.date,
+      user_id: owner, category: r.category, description: r.description || null, amount: r.amount, date: r.date, notes: "Importado de planilha (equipe).",
       ...(r.target.kind === "lot" ? { lot_id: r.target.id } : { lot_id: null, property_id: r.target.id }),
     }));
     if (fieldRows.length > 0) {
