@@ -319,7 +319,7 @@ function Page() {
                           <Badge variant="outline">{PHASE_LABEL[lot.phase] ?? lot.phase}</Badge>
                           {lot.born_here && <Badge variant="outline">Nascido aqui{lot.sire_name ? ` · Pai: ${lot.sire_name}` : ""}</Badge>}
                           {lot.sex && <Badge variant="outline">{SEX_LABEL[lot.sex]}{ageMonthsNow(lot, today) !== null ? ` · ${ageMonthsNow(lot, today)} ${ageMonthsNow(lot, today) === 1 ? "mês" : "meses"}` : ""}</Badge>}
-                          {lot.field_id && fieldName.get(lot.field_id) && <Badge variant="outline">Pasto: {fieldName.get(lot.field_id)}</Badge>}
+                          {lot.field_id && !s.fullySold && fieldName.get(lot.field_id) && <Badge variant="outline">Pasto: {fieldName.get(lot.field_id)}</Badge>}
                           <Badge variant={s.fullySold ? "secondary" : "default"}>{totalLoss ? "Encerrado (perda total)" : s.fullySold ? "Vendido" : "Na fazenda"}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
@@ -1066,7 +1066,7 @@ function BirthDialog({ open, onOpenChange, dams, sires, initialLot, onSaved }: {
     try {
       await add({ data: { dam_lot_id: damId, date, sex, head_count: headsN, sire_name: sire.trim() || null } });
       await onSaved();
-      toast.success(sex === "femea" ? "Bezerra registrada" : "Bezerro registrado");
+      toast.success(headsN > 1 ? (sex === "femea" ? `${headsN} bezerras registradas` : `${headsN} bezerros registrados`) : sex === "femea" ? "Bezerra registrada" : "Bezerro registrado");
       onOpenChange(false);
     } catch (e) { toast.error((e as Error).message); } finally { submitLock.release(); setBusy(false); }
   }
