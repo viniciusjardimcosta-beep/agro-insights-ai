@@ -1,3 +1,4 @@
+import { TeamWatchCard } from "@/components/team-watch-card";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -183,6 +184,7 @@ function Dashboard() {
         )}
         {!isEmpty && <ExecutiveReportButton />}
       </div>
+      <TeamWatchCard />
 
       {isEmpty && <OnboardingCard />}
 
