@@ -29,6 +29,8 @@ export type Lot = {
   born_here?: boolean; sire_name?: string | null; dam_lot_id?: string | null;
   /** Fazenda do lote (null/ausente = sem fazenda escolhida). */
   property_id?: string | null;
+  /** ILP: talhão em que o lote pasta (opcional). */
+  field_id?: string | null;
 };
 export type CattleSex = "macho" | "femea";
 export type CattleCost = { id: string; lot_id: string | null; category: string; description: string | null; amount: number; date: string; notes?: string | null; created_by?: string | null };

@@ -1,3 +1,4 @@
+import { FieldGrazing } from "@/components/field-grazing";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -140,6 +141,7 @@ function Page() {
                     <h3 className="text-lg font-semibold">{f.name}</h3>
                     <p className="text-sm capitalize text-primary">{f.crop} · {f.season ?? "—"}</p>
                     <p className="mt-2 text-sm">{NUM.format(Number(f.area))} ha · {f.estimated_yield ? `${NUM.format(Number(f.estimated_yield))} sc/ha est.` : "produtividade não informada"}</p>
+                    <FieldGrazing fieldId={f.id} />
                   </div>
                   <div className="flex gap-1">
                     <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => openEdit(f)}><Pencil className="h-4 w-4" /></Button>

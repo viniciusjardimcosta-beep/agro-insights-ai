@@ -114,6 +114,7 @@ Tabelas novas, todas por usuário, com RLS (`auth.uid() = user_id`) e exclusão 
 - `cattle_lots` e `cattle_lot_photos`: lotes de animais (nome, fase cria/recria/engorda/reprodutor, cabeças, data e valor de compra, peso médio, sexo e idade na entrada — estes três opcionais; nascimentos: nascido na fazenda, nome do touro pai e lote de matrizes da mãe; fazenda do lote; até 5 fotos da compra, apagadas na venda total, exclusão do lote ou da conta).
 - `cattle_costs`: custos de um lote ou gerais da fazenda (categoria, descrição, valor, data).
 - `cattle_sales`: vendas (lote, data, cabeças, arrobas opcionais, valor).
+- `cattle_weighings`: pesagens do lote (data, peso médio por cabeça, observação opcional), usadas para o ganho de peso por dia. `cattle_lots.field_id` guarda o talhão em que o lote pasta (ILP), opcional.
 - `cattle_losses`: baixas de animais (lote, data, cabeças, causa opcional: morte/roubo/sumiço/outro, observação opcional).
 - `profiles.activities`: quais atividades a pessoa usa (`lavoura`, `pecuaria`).
 

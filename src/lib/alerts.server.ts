@@ -14,6 +14,7 @@ import {
 import { recordAuditEvent } from "@/lib/audit.server";
 import { snapshotOfFarm } from "@/lib/farms";
 import { fetchAll } from "@/lib/db-utils";
+import { cattleAlerts } from "@/lib/cattle-alerts";
 
 type DB = SupabaseClient<Database>;
 
@@ -66,9 +67,10 @@ async function runSync(supabase: DB, userId: string) {
     props.length >= 2
       ? props.flatMap((p) => buildPersistableAlerts(mk(snapshotOfFarm(all, p.id as string), false), (p.id as string) ?? null))
       : buildPersistableAlerts(mk(all, true), (props[0]?.id as string | undefined) ?? null);
+  const cattle = await loadCattleAlerts(supabase);
   const { inserts, updates } = reconcileAlerts(
     (existing.data ?? []) as unknown as ExistingAlert[],
-    incoming,
+    [...incoming, ...cattle],
     new Date().toISOString(),
   );
 
@@ -104,6 +106,26 @@ async function runSync(supabase: DB, userId: string) {
   }
 
   return { created: inserts.length, updated: updates.length };
+}
+
+/** Alertas da pecuária. Sem as tabelas da pecuária (ou sem lotes) não há alerta, e nada quebra. */
+async function loadCattleAlerts(supabase: DB) {
+  try {
+    const sb = supabase as any;
+    const lots = await sb.from("cattle_lots").select("*").limit(500);
+    if (lots.error || !lots.data || lots.data.length === 0) return [];
+    const [costs, sales, losses, weighings] = await Promise.all([
+      sb.from("cattle_costs").select("id, lot_id, category, description, amount, date").limit(5000),
+      sb.from("cattle_sales").select("*").limit(2000),
+      sb.from("cattle_losses").select("*").limit(2000),
+      sb.from("cattle_weighings").select("*").limit(5000),
+    ]);
+    const today = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10); // data de Brasília
+    return cattleAlerts(lots.data, costs.data ?? [], sales.data ?? [], losses.error ? [] : losses.data ?? [], weighings.error ? [] : weighings.data ?? [], today);
+  } catch (e) {
+    console.error("[alertas] pecuária", (e as Error).message);
+    return [];
+  }
 }
 
 /** Reavaliação disparada por mudanças de dados — nunca quebra a operação principal. */

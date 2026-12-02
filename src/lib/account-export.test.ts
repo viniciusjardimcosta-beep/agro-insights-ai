@@ -111,6 +111,7 @@ describe("exportação da pecuária", () => {
     const empty = buildExportPayload({ profile: null, properties: [], fields: [], costs: [], prices: [], diagnostics: [], scenarios: [], alerts: [], threads: [], messages: [] });
     expect(empty.cattle_lots).toEqual([]);
     expect(empty.cattle_losses).toEqual([]);
+    expect(empty.cattle_weighings).toEqual([]);
     const full = buildExportPayload({
       profile: null, properties: [], fields: [], costs: [], prices: [], diagnostics: [], scenarios: [], alerts: [], threads: [], messages: [],
       cattleLots: [{ id: "l1", name: "Lote 1", user_id: "u1" }], cattleCosts: [{ id: "c1", amount: 10 }], cattleSales: [{ id: "s1", amount: 20 }], cattleLosses: [{ id: "b1", head_count: 1 }],
