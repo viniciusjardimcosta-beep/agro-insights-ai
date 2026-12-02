@@ -26,6 +26,7 @@ import { INVITE_STORAGE_KEY } from "@/lib/team";
 import { REFERRAL_STORAGE_KEY, CLAIM_MESSAGES } from "@/lib/referral";
 import { claimReferral } from "@/lib/referral.functions";
 import { toUserMessage } from "@/lib/errors";
+import { LegalGate } from "@/components/legal-gate";
 
 const FARM_KEY = "agro-fazenda-escolhida";
 
@@ -101,8 +102,8 @@ function AuthLayout() {
   if (accepting || teamQ.isLoading) {
     return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Carregando…</div>;
   }
-  if (teamQ.data?.is_member) return <TeamShell me={teamQ.data} />;
-  return <OwnerLayout />;
+  if (teamQ.data?.is_member) return <LegalGate><TeamShell me={teamQ.data} /></LegalGate>;
+  return <LegalGate><OwnerLayout /></LegalGate>;
 }
 
 function OwnerLayout() {
