@@ -121,12 +121,16 @@ function getRecognition(): (new () => Recognition) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+function lotLabel(name: string) {
+  return /^lote\b/i.test(name.trim()) ? name.trim() : `Lote ${name}`;
+}
+
 function CostForm({ options, cattle }: { options: Options; cattle: boolean }) {
   const qc = useQueryClient();
   const targets = useMemo(() => {
     const t: { value: string; label: string }[] = options.fields.map((f) => ({ value: `field:${f.id}`, label: `${f.name} (${f.crop})` }));
     if (cattle) {
-      for (const l of options.lots) t.push({ value: `lot:${l.id}`, label: `Lote ${l.name}` });
+      for (const l of options.lots) t.push({ value: `lot:${l.id}`, label: lotLabel(l.name) });
       for (const p of options.farms.filter((x) => x.activity !== "lavoura")) t.push({ value: `farm:${p.id}`, label: `Geral — ${p.name}` });
     }
     return t;
@@ -305,7 +309,7 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
   const names = useMemo(() => {
     const m = new Map<string, string>();
     for (const f of options.fields) m.set(f.id, f.name);
-    for (const l of options.lots) m.set(l.id, `Lote ${l.name}`);
+    for (const l of options.lots) m.set(l.id, lotLabel(l.name));
     for (const p of options.farms) m.set(p.id, p.name);
     return m;
   }, [options]);
@@ -408,6 +412,8 @@ function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
   }
 
   const chosen = (rows ?? []).filter((r) => r.picked);
+  const missingTarget = chosen.filter((r) => r.target === "").length;
+  const missingAmount = chosen.filter((r) => !(num(r.amountStr) > 0)).length;
   const ready = chosen.length > 0 && chosen.every((r) => r.target !== "" && num(r.amountStr) > 0);
 
   async function confirm() {
@@ -467,6 +473,12 @@ function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
                 )}
               </div>
             ))}
+            {chosen.length > 0 && !ready && (
+              <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                {[missingTarget > 0 ? `Escolha "Onde?" em ${missingTarget} ${missingTarget === 1 ? "item" : "itens"}` : "", missingAmount > 0 ? `Informe o valor em ${missingAmount} ${missingAmount === 1 ? "item" : "itens"}` : ""].filter(Boolean).join(" · ")}. Ou desmarque o que não quer lançar.
+              </p>
+            )}
+            {chosen.length === 0 && <p className="text-sm text-muted-foreground">Marque ao menos um item para lançar.</p>}
             <Button className="w-full" disabled={!ready || busy} onClick={confirm}>{busy ? "Lançando…" : `Lançar ${chosen.length} ${chosen.length === 1 ? "custo" : "custos"}`}</Button>
           </div>
         )}
