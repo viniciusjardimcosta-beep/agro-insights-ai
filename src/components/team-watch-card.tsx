@@ -31,7 +31,7 @@ export function TeamWatchCard() {
   });
   const remove = useMutation({
     mutationFn: (row: string) => removeTeamMember({ data: { id: row } }),
-    onSuccess: () => { toast.success("Acesso removido. Os lançamentos dela continuam na conta."); qc.invalidateQueries(); },
+    onSuccess: () => { toast.success("Acesso removido. Os lançamentos da pessoa continuam na conta."); qc.invalidateQueries(); },
     onError: (e) => toast.error("Não foi possível remover", { description: toUserMessage(e) }),
   });
 
@@ -61,13 +61,13 @@ export function TeamWatchCard() {
           ))}
         </ul>
         {data.entries.length > 5 && (
-          <Button size="sm" variant="link" className="h-auto p-0" onClick={() => setAll((v) => !v)}>{all ? "Mostrar menos" : `Ver todos (${data.entries.length}${data.more ? "+" : ""})`}</Button>
+          <Button size="sm" variant="link" className="h-11 px-0" onClick={() => setAll((v) => !v)}>{all ? "Mostrar menos" : `Ver todos (${data.entries.length}${data.more ? "+" : ""})`}</Button>
         )}
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           <Button size="sm" onClick={() => { writeSeen(new Date().toISOString()); setHidden(true); }}>Ok, vi tudo</Button>
           {people.map(([row, name]) => (
             <Button key={row} size="sm" variant="outline" disabled={remove.isPending}
-              onClick={() => { if (confirm(`Remover o acesso de ${name}? Ela deixa de entrar na conta; o que já lançou continua.`)) remove.mutate(row); }}>
+              onClick={() => { if (confirm(`Remover o acesso de ${name}? A pessoa deixa de entrar na conta; o que já lançou continua.`)) remove.mutate(row); }}>
               Remover acesso de {name.split(" ")[0]}
             </Button>
           ))}

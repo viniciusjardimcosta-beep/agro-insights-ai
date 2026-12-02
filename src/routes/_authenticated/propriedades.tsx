@@ -83,7 +83,7 @@ function Page() {
   }
 
   async function onDelete(id: string) {
-    if (!confirm("Excluir esta fazenda? Talhões e custos vinculados também serão excluídos.")) return;
+    if (!confirm("Excluir esta fazenda? Talhões e custos vinculados também serão excluídos. Lotes de gado não são apagados: ficam na Pecuária, sem fazenda.")) return;
     try {
       await del({ data: { id } });
       await qc.invalidateQueries();

@@ -15,6 +15,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
     </div>
   );
 }
+const money = (n: number) => (n < 0 ? `prejuízo de ${BRL.format(Math.abs(n))}` : BRL.format(n));
 const tone = (n: number) => (n > 0 ? "good" : n < 0 ? "bad" : undefined);
 
 /** Resultados só para leitura (perfil Contador, Sócio ou quem tem "Ver resultados"). */
@@ -30,6 +31,7 @@ export function TeamResults() {
   if (!r) return null;
   const t = r.totals;
   const empty = r.fields.length === 0 && r.lots.length === 0;
+  const scoped = q.data?.scoped === true; // preços valem para a conta toda: quem tem limite por fazenda não os vê
   return (
     <div className="space-y-4">
       <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Só leitura. Os números vêm dos lançamentos da fazenda. “Caixa” é o que já foi vendido menos o que já foi gasto, sem previsão de safra.</p>
@@ -40,8 +42,9 @@ export function TeamResults() {
         <Stat label="Gasto na pecuária" value={BRL.format(t.cattleSpent)} />
         <Stat label="Vendas de gado" value={BRL.format(t.cattleSold)} />
       </div>
-      <Stat label="Caixa (vendido − gasto)" value={BRL.format(t.cashResult)} tone={tone(t.cashResult)} />
-      {t.missingPriceCrops.length > 0 && <p className="text-xs text-amber-700">Sem preço cadastrado para: {t.missingPriceCrops.join(", ")}. A previsão de lucro desses talhões fica de fora.</p>}
+      <Stat label="Caixa (vendido − gasto)" value={money(t.cashResult)} tone={tone(t.cashResult)} />
+      {scoped && <p className="text-xs text-muted-foreground">Como seu acesso é de uma fazenda, a previsão de lucro da safra não aparece (ela usa os preços da conta toda).</p>}
+      {!scoped && t.missingPriceCrops.length > 0 && <p className="text-xs text-amber-700">Sem preço cadastrado para: {t.missingPriceCrops.join(", ")}. A previsão de lucro desses talhões fica de fora.</p>}
 
       {r.fields.length > 0 && (
         <Card>
@@ -51,12 +54,12 @@ export function TeamResults() {
               <div key={f.id} className="rounded-lg border p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{f.name} <span className="font-normal text-muted-foreground">· {f.crop} · {NUM.format(f.area)} ha</span></span>
-                  {!f.counted && <Badge variant="outline">sem previsão</Badge>}
+                  {!f.counted && !scoped && <Badge variant="outline">sem previsão</Badge>}
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
                   <dt className="text-muted-foreground">Custo</dt><dd className="text-right">{BRL.format(f.totalCost)}</dd>
-                  {f.counted && <><dt className="text-muted-foreground">Receita prevista</dt><dd className="text-right">{BRL.format(f.revenue)}</dd>
-                  <dt className="text-muted-foreground">Lucro previsto</dt><dd className={`text-right font-medium ${f.profit < 0 ? "text-destructive" : "text-emerald-600"}`}>{BRL.format(f.profit)}</dd></>}
+                  {f.counted && !scoped && <><dt className="text-muted-foreground">Receita prevista</dt><dd className="text-right">{BRL.format(f.revenue)}</dd>
+                  <dt className="text-muted-foreground">Lucro previsto</dt><dd className={`text-right font-medium ${f.profit < 0 ? "text-destructive" : "text-emerald-600"}`}>{money(f.profit)}</dd></>}
                   <dt className="text-muted-foreground">Já vendido</dt><dd className="text-right">{f.soldBags > 0 ? `${NUM.format(f.soldBags)} sacas · ` : ""}{BRL.format(f.soldAmount)}</dd>
                 </dl>
               </div>
@@ -79,7 +82,7 @@ export function TeamResults() {
                   <dt className="text-muted-foreground">Investido</dt><dd className="text-right">{BRL.format(l.invested)}</dd>
                   <dt className="text-muted-foreground">Vendido ({l.headsSold} cab.)</dt><dd className="text-right">{BRL.format(l.soldAmount)}</dd>
                   <dt className="text-muted-foreground">Resultado</dt>
-                  <dd className={`text-right font-medium ${l.result === null ? "" : l.result < 0 ? "text-destructive" : "text-emerald-600"}`}>{l.result === null ? "em aberto" : BRL.format(l.result)}</dd>
+                  <dd className={`text-right font-medium ${l.result === null ? "" : l.result < 0 ? "text-destructive" : "text-emerald-600"}`}>{l.result === null ? "em aberto" : money(l.result)}</dd>
                 </dl>
               </div>
             ))}

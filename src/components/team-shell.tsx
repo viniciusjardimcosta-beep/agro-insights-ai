@@ -136,7 +136,7 @@ function ImportCard({ options, cattle }: { options: Options; cattle: boolean }) 
     const t: { id: string; name: string }[] = options.fields.map((f) => ({ id: `field:${f.id}`, name: f.name }));
     if (cattle) {
       for (const l of options.lots) t.push({ id: `lot:${l.id}`, name: lotLabel(l.name) });
-      for (const p of options.farms.filter((x) => x.activity !== "lavoura")) t.push({ id: `farm:${p.id}`, name: `Geral — ${p.name}` });
+      for (const p of options.farms.filter((x) => x.activity === "pecuaria" || x.activity === "ilp")) t.push({ id: `farm:${p.id}`, name: `Geral — ${p.name}` });
     }
     return t;
   }, [options, cattle]);
@@ -178,7 +178,7 @@ function CostForm({ options, cattle }: { options: Options; cattle: boolean }) {
     const t: { value: string; label: string }[] = options.fields.map((f) => ({ value: `field:${f.id}`, label: `${f.name} (${f.crop})` }));
     if (cattle) {
       for (const l of options.lots) t.push({ value: `lot:${l.id}`, label: lotLabel(l.name) });
-      for (const p of options.farms.filter((x) => x.activity !== "lavoura")) t.push({ value: `farm:${p.id}`, label: `Geral — ${p.name}` });
+      for (const p of options.farms.filter((x) => x.activity === "pecuaria" || x.activity === "ilp")) t.push({ value: `farm:${p.id}`, label: `Geral — ${p.name}` });
     }
     return t;
   }, [options, cattle]);
