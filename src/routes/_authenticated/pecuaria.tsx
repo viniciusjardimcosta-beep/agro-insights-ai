@@ -72,7 +72,7 @@ function Page() {
   const delLoss = useServerFn(deleteCattleLoss);
   const delWeigh = useServerFn(deleteCattleWeighing);
   const fieldsQ = useQuery(qFieldsLite);
-  const fieldList = ((fieldsQ.data ?? []) as { id: string; name: string; crop?: string | null }[]).map((f) => ({ id: f.id, name: f.name }));
+  const fieldList = ((fieldsQ.data ?? []) as { id: string; name: string; property_id?: string | null; properties?: { name?: string | null } | null }[]).map((f) => ({ id: f.id, name: f.properties?.name ? `${f.name} · ${f.properties.name}` : f.name }));
   const fieldName = new Map(fieldList.map((f) => [f.id, f.name]));
 
   const search = Route.useSearch();
@@ -360,7 +360,7 @@ function Page() {
                       {lot.entry_avg_weight_kg ? ` · ${NUM.format(Number(lot.entry_avg_weight_kg))} kg em média` : ""}
                     </p>
 
-                    {weighingsReady && gmdLine(lot, weighings, today)}
+                    {weighingsReady && gmdLine(lot, weighings, today, s.headsLeft > 0)}
 
                     {!s.fullySold && <LotPhotos lotId={lot.id} />}
 
@@ -457,16 +457,16 @@ function Page() {
   );
 }
 
-function gmdLine(lot: Lot, weighings: Weighing[], today: string) {
+function gmdLine(lot: Lot, weighings: Weighing[], today: string, active: boolean) {
   const g = lotGmd(lot, weighings, today);
-  if (!g) return <p className="text-sm text-muted-foreground">Peso: ainda não há peso. Registre uma pesagem para acompanhar o ganho por dia.</p>;
+  if (!g) return active ? <p className="text-sm text-muted-foreground">Peso: ainda não há peso. Registre uma pesagem para acompanhar o ganho por dia.</p> : null;
   const kgDay = (n: number) => `${NUM.format(n)} kg/dia`;
   return (
     <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <Line label={`Último peso (${fmtDate(g.lastDate)})`} value={`${NUM.format(g.lastKg)} kg em média`} />
       {g.total !== null && <Line label={`Ganho por dia, em ${g.totalDays} dias`} value={`${kgDay(g.total)}${g.gainKg !== null ? ` · +${NUM.format(g.gainKg)} kg` : ""}`} tone={g.total} />}
       {g.recent !== null && g.recentDays !== g.totalDays && <Line label={`Ganho por dia, últimos ${g.recentDays} dias`} value={kgDay(g.recent)} tone={g.recent} />}
-      {g.total === null && <p className="text-xs text-muted-foreground sm:col-span-2">Com mais uma pesagem em outra data, o app calcula o ganho por dia.</p>}
+      {g.total === null && active && <p className="text-xs text-muted-foreground sm:col-span-2">Com mais uma pesagem em outra data, o app calcula o ganho por dia.</p>}
     </div>
   );
 }
@@ -1024,6 +1024,9 @@ function WeighDialog({ open, onOpenChange, lots, initialLot, onSaved }: {
             <div><Label htmlFor="w-date">Data</Label><Input id="w-date" type="date" value={date} min={entry || undefined} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
               {lotId !== "" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < entry && <p role="alert" className="mt-1 text-sm font-medium text-amber-700">A data não pode ser antes da entrada do lote ({fmtDate(entry)}).</p>}</div>
           </div>
+          {lotId !== "" && kg.trim() !== "" && (kgN === null || kgN <= 0 || kgN > 2000) && <p role="alert" className="text-sm font-medium text-amber-700">Peso inválido: use um número entre 1 e 2.000 kg.</p>}
+          {/^\d{4}-\d{2}-\d{2}$/.test(date) && date > todayIso() && <p role="alert" className="text-sm font-medium text-amber-700">A data da pesagem não pode ser no futuro.</p>}
+          {lotId === "" && <p className="text-xs text-muted-foreground">Escolha o lote para registrar.</p>}
           <div><Label htmlFor="w-notes">Observação (opcional)</Label><Input id="w-notes" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex.: pesou 10 animais" /></div>
         </div>
         <DialogFooter>

@@ -95,7 +95,7 @@ function Page() {
   }
 
   async function onDelete(id: string) {
-    if (!confirm("Excluir este talhão? Os custos vinculados serão removidos.")) return;
+    if (!confirm("Excluir este talhão? Os custos vinculados serão removidos. Lotes de gado que pastam nele ficam, só perdem o vínculo com o talhão.")) return;
     await del({ data: { id } });
     await qc.invalidateQueries();
     toast.success("Excluído");
