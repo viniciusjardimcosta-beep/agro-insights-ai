@@ -2,6 +2,8 @@
 // A conta é por lote: investido = compra + custos do lote; resultado = venda - parte do investido que corresponde às cabeças vendidas.
 
 export const ARROBA_KG = 15;
+/** Nome do lote para frases ("Lote 12", sem repetir a palavra se o nome já começa com ela). */
+export const lotLabel = (name: string) => (/^lote\b/i.test(name.trim()) ? name.trim() : `Lote ${name.trim()}`);
 // cria = matrizes (vacas de cria); reprodutor = touros. Recria e engorda são os lotes de venda.
 export const CATTLE_PHASES = ["cria", "recria", "engorda", "reprodutor"] as const;
 export type CattlePhase = (typeof CATTLE_PHASES)[number];

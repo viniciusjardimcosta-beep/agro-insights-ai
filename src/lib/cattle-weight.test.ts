@@ -59,3 +59,19 @@ describe("alertas da pecuária", () => {
     expect(cattleAlerts([{ ...lot, phase: "cria" } as never], none, none, none, none, "2026-09-01")).toEqual([]);
   });
 });
+
+describe("alerta de GMD coerente com o cartão", () => {
+  const none: never[] = [];
+  it("usa o ganho desde a entrada (300 -> 312 em 89 dias = 0,13)", () => {
+    const l = { ...lot, entry_date: "2026-09-03" };
+    const ws = [{ id: "a", lot_id: "L1", date: "2026-09-03", avg_weight_kg: 305 }, { id: "b", lot_id: "L1", date: "2026-12-01", avg_weight_kg: 312 }];
+    const g = lotGmd(l as never, ws as never, "2026-12-02")!;
+    const a = cattleAlerts([l as never], none, none, none, ws as never, "2026-12-02").find((x) => x.alert_key === "pecuaria-gmd:L1")!;
+    expect(a.metric_value).toBe(`${Math.round(g.total! * 100) / 100}`.replace(".", ",") + " kg/dia");
+    expect(a.title).toBe("Ganho de peso baixo: Lote 1");
+  });
+  it("não repete a palavra Lote no título", () => {
+    const a = cattleAlerts([{ ...lot, name: "Lote 12" } as never], none, none, none, none, "2026-12-02");
+    expect(a[0].title).toBe("Sem pesagem: Lote 12");
+  });
+});

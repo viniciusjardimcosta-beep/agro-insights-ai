@@ -126,8 +126,10 @@ export const saveLot = createServerFn({ method: "POST" })
       if (data.head_count < headsSold + headsLost) throw new Error(`Este lote já teve ${headsSold} vendidas e ${headsLost} baixas. A quantidade não pode ser menor que ${headsSold + headsLost}.`);
     }
     if (data.field_id) {
-      const { data: f } = await context.supabase.from("fields").select("id").eq("id", data.field_id).maybeSingle();
+      const { data: f } = await context.supabase.from("fields").select("id, property_id").eq("id", data.field_id).maybeSingle();
       if (!f) throw new Error("Talhão não encontrado.");
+      const fp = (f as { property_id?: string | null }).property_id ?? null;
+      if (data.property_id && fp && fp !== data.property_id) throw new Error("O talhão do pasto precisa ser da mesma fazenda do lote.");
     }
     const row = { ...data, user_id: context.userId, entry_avg_weight_kg: data.entry_avg_weight_kg ?? null, notes: data.notes ?? null };
     const { error } = await context.supabase.from("cattle_lots").upsert(row);
