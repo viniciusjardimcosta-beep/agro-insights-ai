@@ -234,6 +234,15 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       if (remaining.length > 0) throw new StripeRequestError(409);
     },
 
+    async addCustomerCredit({ providerCustomerId, amountCents, description, idempotencyKey }) {
+      if (!Number.isInteger(amountCents) || amountCents <= 0) throw new StripeRequestError(400);
+      const res = await call(`/customers/${encodeURIComponent(providerCustomerId)}/balance_transactions`, {
+        idempotencyKey,
+        body: { amount: -amountCents, currency: "brl", description },
+      });
+      if (typeof res["id"] !== "string") throw new StripeRequestError(502);
+    },
+
     async fetchSubscription(id) {
       return snapshot(await call(`/subscriptions/${encodeURIComponent(id)}`));
     },

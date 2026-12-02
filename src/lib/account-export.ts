@@ -63,6 +63,8 @@ export type ExportSource = {
   cattleSales?: Row[] | null;
   cattleLosses?: Row[] | null;
   cattleWeighings?: Row[] | null;
+  /** Indique e ganhe: só as indicações feitas por mim (sem dados do indicado). */
+  referrals?: Row[] | null;
   /** Venda de safra e equipe (opcionais: só existem depois do SQL da equipe). */
   cropSales?: Row[] | null;
   team?: Row[] | null;
@@ -87,6 +89,7 @@ export type ExportPayload = {
   cattle_sales: Row[];
   cattle_losses: Row[];
   cattle_weighings: Row[];
+  indicacoes: Row[];
   crop_sales: Row[];
   team: Row[];
   subscription: Row | null;
@@ -139,6 +142,7 @@ export function buildExportPayload(src: ExportSource, generatedAt = new Date().t
     cattle_sales: withActor(src.cattleSales),
     cattle_losses: withActor(src.cattleLosses),
     cattle_weighings: clean(src.cattleWeighings),
+    indicacoes: (src.referrals ?? []).map((r) => ({ situacao: r["status"], desconto_centavos: r["credit_cents"], criada_em: r["created_at"] })),
     crop_sales: withActor(src.cropSales),
     team: (src.team ?? []).map((m) => ({
       nome: m["display_name"], perfil: m["profile"], permissoes: m["permissions"], desde: m["created_at"],

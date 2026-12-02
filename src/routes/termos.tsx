@@ -68,6 +68,7 @@ function TermsPage() {
           <li>Você responde pela veracidade dos dados cadastrados e pelo sigilo da sua senha. Avise-nos se desconfiar de acesso indevido.</li>
           <li>Cada conta acessa apenas os próprios dados. Uma pessoa, um cadastro: não é permitido criar várias contas para renovar o teste grátis.</li>
           <li><b>Equipe.</b> O titular da conta pode convidar até 2 pessoas (funcionário, gerente, contador ou sócio) para entrar com login próprio e escolhe o que cada uma pode fazer. O titular responde por quem convida e pelas permissões que dá, e deve avisar essas pessoas de que os lançamentos delas ficam na conta dele, identificados com o nome de quem lançou. Assinatura, equipe e exclusão da conta são sempre só do titular. Quem entra na equipe usa o serviço pela assinatura do titular e precisa aceitar estes Termos e a Política de Privacidade.</li>
+          <li><b>Indique e ganhe.</b> Cada titular tem um link de indicação. Quando uma pessoa nova criar conta pelo seu link e pagar a primeira mensalidade do plano pago, você recebe 50% de desconto em uma mensalidade, aplicado como crédito na sua próxima cobrança, até 6 descontos por titular. O amigo indicado não recebe desconto. Não vale indicar a si mesmo, contas duplicadas ou criadas só para obter desconto; podemos cancelar descontos obtidos assim. O desconto não tem valor em dinheiro e a regra pode mudar, sem afetar descontos já concedidos.</li>
         </ul>
       </Sec>
 
