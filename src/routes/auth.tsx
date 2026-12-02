@@ -118,7 +118,7 @@ function AuthPage() {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: pendingEmail,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: `${window.location.origin}/auth` },
     });
     if (error) {
       toast.error("Não foi possível reenviar", { description: translateAuthError(error.message) });
@@ -218,7 +218,7 @@ function AuthPage() {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: `${window.location.origin}/auth`,
         data: { name: String(fd.get("name") || "") },
       },
     });
