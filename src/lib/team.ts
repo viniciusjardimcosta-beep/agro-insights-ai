@@ -20,15 +20,17 @@ export const ACTIVE_PERMISSIONS: Permission[] = [
   "lancar_custos",
   "lancar_vendas",
   "ver_lancamentos",
+  "importar_planilha",
+  "ver_resultados",
   "editar_alheios",
 ];
 
 export const PERMISSION_INFO: Record<Permission, { label: string; hint: string }> = {
   lancar_custos: { label: "Lançar custos", hint: "Por voz, foto do caderno ou digitando." },
-  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez. Chega em uma próxima atualização (por enquanto vale a foto do caderno)." },
+  importar_planilha: { label: "Importar planilha", hint: "Lançar vários custos de uma vez a partir de uma planilha (Excel ou CSV), conferindo antes de confirmar." },
   lancar_vendas: { label: "Lançar vendas e baixas", hint: "Venda de safra, venda de gado e baixas de animais." },
   ver_lancamentos: { label: "Ver todos os lançamentos", hint: "Enxerga os valores lançados por todos. Sem isso, vê só o que ele mesmo lançou." },
-  ver_resultados: { label: "Ver resultados", hint: "Lucro, relatórios, extrato e diagnóstico, só para ler. A tela para o funcionário chega nas próximas atualizações." },
+  ver_resultados: { label: "Ver resultados", hint: "Resultado por talhão e por lote, custos e vendas, só para ler. A pessoa também passa a ver todos os lançamentos." },
   usar_ia: { label: "Usar o Consultor IA", hint: "Conversar com o Consultor sobre os números da propriedade." },
   editar_cadastros: { label: "Editar cadastros", hint: "Fazendas, talhões, lotes e preços." },
   editar_alheios: { label: "Corrigir lançamentos de outros", hint: "Editar e apagar lançamentos de qualquer pessoa, inclusive do dono." },

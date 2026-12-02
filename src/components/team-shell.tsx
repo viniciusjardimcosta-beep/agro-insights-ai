@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Camera, Loader2, LogOut, Mic, Sprout, Square, Trash2 } from "lucide-react";
+import { Camera, FileSpreadsheet, Loader2, LogOut, Mic, Sprout, Square, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,12 +17,15 @@ import { clearMonitoringUser } from "@/lib/monitoring";
 import { toUserMessage } from "@/lib/errors";
 import { BRL } from "@/lib/calc";
 import { COST_CATEGORY_NAMES } from "@/lib/cost-import";
+import { CATTLE_COST_CATEGORIES } from "@/lib/cattle";
+import { CostImportDialog } from "@/components/cost-import-dialog";
+import { TeamResults } from "@/components/team-results";
 import { cleanDescription, parseSpokenCost } from "@/lib/voice-parse";
 import { createSubmitLock } from "@/lib/submit-lock";
 import { can, PROFILE_INFO, type TeamProfile } from "@/lib/team";
 import { getTeamOptions, type MyTeam } from "@/lib/team.functions";
 import {
-  memberAddCattleLoss, memberAddCattleSale, memberAddCost, memberAddCosts, memberAddCropSale, memberDeleteEntry,
+  memberAddCattleLoss, memberAddCattleSale, memberAddCost, memberAddCosts, memberAddCropSale, memberDeleteEntry, memberImportCosts,
   memberListEntries, type MemberEntry,
 } from "@/lib/team-entry.functions";
 import { readNotebookPhotoAsMember } from "@/lib/photo.functions";
@@ -46,6 +49,8 @@ export function TeamShell({ me }: { me: Member }) {
   const canCost = can(me.permissions, "lancar_custos");
   const canSale = can(me.permissions, "lancar_vendas") && (options.data?.fields.length ?? 0) > 0;
   const canCattle = can(me.permissions, "lancar_vendas") && (options.data?.lots.some((l) => (l.remaining ?? 1) > 0) ?? false);
+  const canImport = can(me.permissions, "importar_planilha");
+  const canResults = can(me.permissions, "ver_resultados");
   const first = canCost ? "custo" : canSale ? "venda" : canCattle ? "gado" : "lista";
   const seesAll = can(me.permissions, "ver_lancamentos");
 
@@ -87,20 +92,24 @@ export function TeamShell({ me }: { me: Member }) {
               {canCost && <TabsTrigger value="custo" className="flex-1">Lançar custo</TabsTrigger>}
               {canSale && <TabsTrigger value="venda" className="flex-1">Venda de safra</TabsTrigger>}
               {canCattle && <TabsTrigger value="gado" className="flex-1">Venda de gado</TabsTrigger>}
+              {canImport && <TabsTrigger value="planilha" className="flex-1">Planilha</TabsTrigger>}
+              {canResults && <TabsTrigger value="resultados" className="flex-1">Resultados</TabsTrigger>}
               <TabsTrigger value="lista" className="flex-1">{seesAll || !(canCost || canSale) ? "Lançamentos" : "Meus lançamentos"}</TabsTrigger>
             </TabsList>
             {canCost && (
               <TabsContent value="custo"><CostForm options={options.data} cattle={(me.activities ?? []).includes("pecuaria")} /></TabsContent>
             )}
+            {canImport && <TabsContent value="planilha"><ImportCard options={options.data} cattle={(me.activities ?? []).includes("pecuaria")} /></TabsContent>}
+            {canResults && <TabsContent value="resultados"><TeamResults /></TabsContent>}
             {canSale && <TabsContent value="venda"><SaleForm options={options.data} /></TabsContent>}
             {canCattle && <TabsContent value="gado"><CattleForm options={options.data} /></TabsContent>}
             <TabsContent value="lista"><EntryList options={options.data} seesAll={seesAll} canEditOthers={can(me.permissions, "editar_alheios")} canCost={canCost} canSale={can(me.permissions, "lancar_vendas")} /></TabsContent>
           </Tabs>
         )}
 
-        {!canCost && !can(me.permissions, "lancar_vendas") && (
+        {!canCost && !can(me.permissions, "lancar_vendas") && !canResults && (
           <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-            Seu perfil é de consulta. Resultados e relatórios para você chegam nas próximas atualizações.
+            Seu perfil é de consulta. Se precisar lançar ou ver resultados, peça ao dono da conta.
           </p>
         )}
       </main>
@@ -119,6 +128,44 @@ function getRecognition(): (new () => Recognition) | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+function ImportCard({ options, cattle }: { options: Options; cattle: boolean }) {
+  const [open, setOpen] = useState(false);
+  const targets = useMemo(() => {
+    const t: { id: string; name: string }[] = options.fields.map((f) => ({ id: `field:${f.id}`, name: f.name }));
+    if (cattle) {
+      for (const l of options.lots) t.push({ id: `lot:${l.id}`, name: lotLabel(l.name) });
+      for (const p of options.farms.filter((x) => x.activity !== "lavoura")) t.push({ id: `farm:${p.id}`, name: `Geral — ${p.name}` });
+    }
+    return t;
+  }, [options, cattle]);
+  const categories = useMemo(() => [...new Set([...COST_CATEGORY_NAMES, ...(cattle ? CATTLE_COST_CATEGORIES : [])])], [cattle]);
+  async function save(rows: Parameters<typeof memberImportCosts>[0]["data"]["rows"]) {
+    // Cada destino aceita só as categorias dele; o que não se encaixa vai como "Outros".
+    const fix = (r: (typeof rows)[number]) => {
+      const list: readonly string[] = r.target.kind === "field" ? COST_CATEGORY_NAMES : CATTLE_COST_CATEGORIES;
+      return list.includes(r.category) ? r : { ...r, category: "Outros" };
+    };
+    await memberImportCosts({ data: { rows: rows.map(fix) } });
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Importar planilha</CardTitle>
+        <CardDescription>Excel (.xlsx) ou CSV. Você confere as linhas antes de lançar; nada entra sem a sua confirmação.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {targets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Ainda não há talhão ou lote liberado para você lançar.</p>
+        ) : (
+          <Button className="w-full" onClick={() => setOpen(true)}><FileSpreadsheet className="mr-2 h-4 w-4" /> Escolher planilha</Button>
+        )}
+        <p className="text-xs text-muted-foreground">Uma linha por custo, com data e valor. Coloque o nome do talhão{cattle ? " ou do lote" : ""} em uma coluna, ou escolha o destino na tela seguinte.</p>
+        <CostImportDialog open={open} onOpenChange={setOpen} fields={targets} costs={[]} member={{ save, categories }} />
+      </CardContent>
+    </Card>
+  );
 }
 
 function lotLabel(name: string) {

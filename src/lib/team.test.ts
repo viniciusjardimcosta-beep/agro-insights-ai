@@ -43,3 +43,14 @@ describe("equipe: permissões", () => {
     expect(scopeLabel(["x"], farms)).toBe("Fazenda removida");
   });
 });
+
+describe("permissões ativas (parte 3)", () => {
+  it("importar planilha e ver resultados passam a valer", async () => {
+    const { ACTIVE_PERMISSIONS, can, profilePerms } = await import("./team");
+    expect(ACTIVE_PERMISSIONS).toContain("importar_planilha");
+    expect(ACTIVE_PERMISSIONS).toContain("ver_resultados");
+    expect(can(profilePerms("contador", []), "ver_resultados")).toBe(true);
+    expect(can(profilePerms("lancador", []), "importar_planilha")).toBe(false);
+    expect(can(profilePerms("gerente", []), "importar_planilha")).toBe(true);
+  });
+});
