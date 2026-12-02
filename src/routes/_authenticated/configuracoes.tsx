@@ -366,7 +366,7 @@ function ShareCard() {
           <p className="text-muted-foreground">Não foi possível carregar seu link agora. Tente de novo mais tarde.</p>
         ) : (
           <>
-            <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Seu link de indicação" />
+            <p className="break-all rounded-md border bg-muted/40 p-2 font-mono text-xs select-all">{link}</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={send}><Share2 className="mr-2 h-4 w-4" />Enviar pelo WhatsApp</Button>
               <Button variant="outline" onClick={copy}>Copiar link</Button>
