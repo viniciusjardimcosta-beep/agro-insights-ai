@@ -101,7 +101,7 @@ function Page() {
         <ul className="space-y-1.5 text-sm">
           {costs.filter((c) => c.lot_id === null).map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-2">
-              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}{by(c)}</span>
+              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}{c.notes?.includes("Lido de foto") ? " · lido de foto" : ""}{by(c)}</span>
               <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
                 <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
               </span>
@@ -387,7 +387,7 @@ function Page() {
                           ))}
                           {lotCosts.map((c) => (
                             <li key={c.id} className="flex items-center justify-between gap-2">
-                              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}{by(c)}</span>
+                              <span>{fmtDate(c.date)} · {c.category}{c.description ? ` · ${c.description}` : ""}{c.notes?.includes(IMPORT_NOTE_MARK) ? " · importado de planilha" : ""}{c.notes?.includes("Lido de foto") ? " · lido de foto" : ""}{by(c)}</span>
                               <span className="flex items-center gap-1">{BRL.format(Number(c.amount))}
                                 <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Excluir custo" onClick={() => { if (confirm("Excluir este custo?")) run(() => delCost({ data: { id: c.id } }), "Custo excluído"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </span>
