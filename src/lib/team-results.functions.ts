@@ -15,10 +15,24 @@ export const getTeamResultsData = createServerFn({ method: "GET" })
     const all = (t: string, cols = "*") => fetchAll<any>((f, to) => sb.from(t).select(cols).order("id").range(f, to));
     const [fields, costs, prices, cropSales, lots, cattleCosts, cattleSales, cattleLosses] = await Promise.all([
       all("fields"), all("costs", "id, field_id, category, amount"), all("prices"), all("crop_sales", "id, field_id, bags, amount"),
-      all("cattle_lots"), all("cattle_costs", "id, lot_id, category, description, amount, date"),
+      all("cattle_lots"), all("cattle_costs", "id, lot_id, property_id, category, description, amount, date"),
       all("cattle_sales", "id, lot_id, date, head_count, arrobas, amount, created_at"),
       all("cattle_losses", "id, lot_id, date, head_count, cause, created_at"),
     ]);
     const scoped = Array.isArray(m.property_ids) && m.property_ids.length > 0;
-    return { scoped, fields, costs, prices, cropSales, lots, cattleCosts, cattleSales, cattleLosses, today: new Date().toISOString().slice(0, 10) };
+    // O banco também deixa a pessoa ler o que ELA lançou, mesmo fora das fazendas liberadas hoje. Os totais só
+    // podem contar o que está dentro das fazendas permitidas: talhões e lotes visíveis (e o geral dessas fazendas).
+    const fieldIds = new Set<string>(fields.map((f: any) => f.id));
+    const lotIds = new Set<string>(lots.map((l: any) => l.id));
+    const farmIds = new Set<string>((m.property_ids as string[] | null) ?? []);
+    const inScope = <T,>(rows: T[], ok: (r: T) => boolean) => (scoped ? rows.filter(ok) : rows);
+    return {
+      scoped, fields, prices, lots,
+      costs: inScope(costs, (r: any) => fieldIds.has(r.field_id)),
+      cropSales: inScope(cropSales, (r: any) => fieldIds.has(r.field_id)),
+      cattleCosts: inScope(cattleCosts, (r: any) => (r.lot_id ? lotIds.has(r.lot_id) : farmIds.has(r.property_id))),
+      cattleSales: inScope(cattleSales, (r: any) => lotIds.has(r.lot_id)),
+      cattleLosses: inScope(cattleLosses, (r: any) => lotIds.has(r.lot_id)),
+      today: new Date().toISOString().slice(0, 10),
+    };
   });
