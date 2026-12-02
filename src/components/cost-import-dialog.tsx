@@ -46,6 +46,7 @@ export function CostImportDialog({
   fields,
   costs,
   cattle,
+  member,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -53,13 +54,18 @@ export function CostImportDialog({
   costs: CostLite[];
   /** Pecuária: "fields" são lotes e "Geral da fazenda" (id "geral") é o custo sem lote. farmId = fazenda dos custos gerais. */
   cattle?: { farmId: string | null };
+  /**
+   * Funcionário: "fields" traz os destinos permitidos com id "field:ID", "lot:ID" ou "farm:ID" (já filtrados pela
+   * fazenda dele). Não há "Todos" nem "Geral": cada linha precisa de um destino. `save` grava no máximo 100 linhas.
+   */
+  member?: { save: (rows: { target: { kind: "field" | "lot" | "farm"; id: string }; category: string; description: string | null; amount: number; date: string }[]) => Promise<void>; categories: readonly string[] };
 }) {
   const qc = useQueryClient();
   const send = useServerFn(importCosts);
   const sendCattle = useServerFn(addCattleCosts);
   const GENERAL = "geral";
-  const noun = cattle ? "Lote" : "Talhão";
-  const catNames: readonly string[] = cattle ? CATTLE_COST_CATEGORIES : COST_CATEGORY_NAMES;
+  const noun = member ? "Destino" : cattle ? "Lote" : "Talhão";
+  const catNames: readonly string[] = member ? member.categories : cattle ? CATTLE_COST_CATEGORIES : COST_CATEGORY_NAMES;
   const roleLabel = (r: ColumnRole) => (r === "field" ? noun : ROLE_LABEL[r]);
   // Mensagens da lógica de leitura falam em "talhão"; na pecuária é "lote".
   const say = (t: string) => (cattle ? t.replace(/Talhão/g, "Lote") : t);
@@ -72,7 +78,7 @@ export function CostImportDialog({
   const [sheetIdx, setSheetIdx] = useState(0);
   const [roles, setRoles] = useState<ColumnRole[]>([]);
   const [skipFirst, setSkipFirst] = useState(true);
-  const [defaultTarget, setDefaultTarget] = useState<string>(cattle ? "geral" : "all");
+  const [defaultTarget, setDefaultTarget] = useState<string>(member ? "" : cattle ? "geral" : "all");
   const [edits, setEdits] = useState<Record<number, Partial<Draft>>>({});
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -120,7 +126,7 @@ export function CostImportDialog({
   );
 
   const built = useMemo(
-    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields: targets, defaultTarget, existing, skipFirst, mapCategory: cattle ? (c) => (catNames.includes(c) ? c : "Outros") : undefined })),
+    () => (rows.length === 0 ? null : buildDrafts(rows, { roles, fields: targets, defaultTarget: defaultTarget || null, existing, skipFirst, mapCategory: cattle || member ? (c) => (catNames.includes(c) ? c : "Outros") : undefined })),
     [rows, roles, targets, defaultTarget, existing, skipFirst, cattle, catNames],
   );
 
@@ -163,6 +169,27 @@ export function CostImportDialog({
     if (finalRows.length === 0) return;
     setBusy(true);
     try {
+      if (member) {
+        const all = finalRows.map((d) => {
+          const [kind, id] = (d.target as string).split(":") as ["field" | "lot" | "farm", string];
+          return { target: { kind, id }, category: d.category, description: d.description || null, amount: d.amount as number, date: d.date as string };
+        });
+        let saved = 0;
+        try {
+          for (let i = 0; i < all.length; i += 100) {
+            await member.save(all.slice(i, i + 100));
+            saved += Math.min(100, all.length - i);
+          }
+        } catch (e) {
+          await qc.invalidateQueries({ queryKey: ["member-entries"] });
+          throw new Error(`${saved > 0 ? `Entraram ${saved} de ${all.length}. ` : ""}${e instanceof Error ? e.message : "Não foi possível importar."}${saved > 0 ? " Confira os lançamentos antes de importar de novo para não duplicar." : ""}`);
+        }
+        await qc.invalidateQueries({ queryKey: ["member-entries"] });
+        toast.success(`${saved} lançamento(s) importado(s).`);
+        reset();
+        onOpenChange(false);
+        return;
+      }
       if (cattle) {
         // O servidor aceita até 100 por vez; vai em blocos e, se um falhar, diz quantos já entraram.
         const all = finalRows.map((d) => ({
@@ -285,11 +312,11 @@ export function CostImportDialog({
                 A primeira linha é título (não importar)
               </label>
               <div className="mt-3 flex items-center gap-2 text-sm">
-                <span>{noun} quando a planilha não disser:</span>
+                <span>{member ? "Destino" : noun} quando a planilha não disser:</span>
                 <Select value={defaultTarget} onValueChange={setDefaultTarget}>
-                  <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-8 w-56"><SelectValue placeholder={member ? "Escolher (opcional)" : undefined} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>
+                    {!member && <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>}
                     {fields.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -334,7 +361,7 @@ export function CostImportDialog({
                           <Select value={d.target ?? ""} onValueChange={(v) => patch(d.row, { target: v })}>
                             <SelectTrigger className="h-8 w-44"><SelectValue placeholder="Escolher" /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>
+                              {!member && <SelectItem value={cattle ? GENERAL : "all"}>{cattle ? "Geral da fazenda (sem lote)" : "Todos (dividir pela área)"}</SelectItem>}
                               {fields.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
                             </SelectContent>
                           </Select>

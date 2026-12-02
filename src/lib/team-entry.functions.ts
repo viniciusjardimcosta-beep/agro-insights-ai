@@ -124,6 +124,40 @@ function rpcError(message: string | undefined): Error {
   return new Error("Não foi possível lançar agora. Tente de novo em instantes.");
 }
 
+export const memberImportCosts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) =>
+    z.object({
+      rows: z.array(z.object({
+        target,
+        category: z.string().min(1).max(60),
+        description: z.string().trim().max(300).nullable().optional(),
+        amount: z.number().gt(0).max(1e12),
+        date: isoDate,
+      })).min(1).max(100),
+    }).parse(i),
+  )
+  .handler(async ({ context, data }) => {
+    const owner = await membership(context, "importar_planilha");
+    const fieldRows = data.rows.filter((r) => r.target.kind === "field").map((r) => ({
+      user_id: owner, field_id: r.target.id, category: r.category, description: r.description || null,
+      amount: r.amount, date: r.date, notes: "Importado de planilha (equipe).",
+    }));
+    const cattleRows = data.rows.filter((r) => r.target.kind !== "field").map((r) => ({
+      user_id: owner, category: r.category, description: r.description || null, amount: r.amount, date: r.date,
+      ...(r.target.kind === "lot" ? { lot_id: r.target.id } : { lot_id: null, property_id: r.target.id }),
+    }));
+    if (fieldRows.length > 0) {
+      const { error } = await context.supabase.from("costs").insert(fieldRows);
+      if (error) throw dbError(error);
+    }
+    if (cattleRows.length > 0) {
+      const { error } = await context.supabase.from("cattle_costs").insert(cattleRows);
+      if (error) throw dbError(error);
+    }
+    return { count: data.rows.length };
+  });
+
 export const memberAddCattleSale = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
