@@ -20,7 +20,7 @@ const tone = (n: number) => (n > 0 ? "good" : n < 0 ? "bad" : undefined);
 
 /** Resultados só para leitura (perfil Contador, Sócio ou quem tem "Ver resultados"). */
 export function TeamResults() {
-  const q = useQuery({ queryKey: ["team-results"], queryFn: () => getTeamResultsData(), retry: false });
+  const q = useQuery({ queryKey: ["team-results"], queryFn: () => getTeamResultsData(), retry: false, staleTime: 0, refetchOnMount: "always" });
   const r = useMemo(() => (q.data ? buildTeamResults({
     fields: q.data.fields, costs: q.data.costs, prices: q.data.prices, cropSales: q.data.cropSales, lots: q.data.lots,
     cattleCosts: q.data.cattleCosts, cattleSales: q.data.cattleSales, cattleLosses: q.data.cattleLosses, todayIso: q.data.today,

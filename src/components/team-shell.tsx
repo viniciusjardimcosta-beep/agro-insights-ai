@@ -239,7 +239,7 @@ function CostForm({ options, cattle }: { options: Options; cattle: boolean }) {
     onSuccess: () => {
       toast.success("Custo lançado");
       setAmount(""); setDescription(""); setHeard("");
-      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["member-entries"] }); qc.invalidateQueries({ queryKey: ["team-results"] });
     },
     onError: (e) => toast.error("Não foi possível lançar", { description: toUserMessage(e) }),
     onSettled: () => lock.release(),
@@ -314,7 +314,7 @@ function SaleForm({ options }: { options: Options }) {
     onSuccess: () => {
       toast.success("Venda lançada");
       setBags(""); setPrice(""); setBuyer("");
-      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["member-entries"] }); qc.invalidateQueries({ queryKey: ["team-results"] });
     },
     onError: (e) => toast.error("Não foi possível lançar", { description: toUserMessage(e) }),
     onSettled: () => lock.release(),
@@ -364,7 +364,7 @@ function EntryList({ options, seesAll, canEditOthers, canCost, canSale }: { opti
     mutationFn: (e: MemberEntry) => memberDeleteEntry({ data: { kind: e.kind, id: e.id } }),
     onSuccess: () => {
       toast.success("Lançamento apagado");
-      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["member-entries"] }); qc.invalidateQueries({ queryKey: ["team-results"] });
       qc.invalidateQueries({ queryKey: ["team-options"] }); // o saldo do lote volta e a aba "Venda de gado" reaparece
     },
     onError: (e) => toast.error("Não foi possível apagar", { description: toUserMessage(e) }),
@@ -476,7 +476,7 @@ function PhotoDialog({ open, onOpenChange, targets, defaultTarget }: {
         },
       });
       toast.success(`${chosen.length} ${chosen.length === 1 ? "custo lançado" : "custos lançados"}`);
-      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["member-entries"] }); qc.invalidateQueries({ queryKey: ["team-results"] });
       close(false);
     } catch (e) {
       toast.error("Não foi possível lançar", { description: toUserMessage(e) });
@@ -557,7 +557,7 @@ function CattleForm({ options }: { options: Options }) {
     onSuccess: () => {
       toast.success(mode === "venda" ? "Venda lançada" : "Baixa lançada");
       setHeads(""); setArrobas(""); setAmount(""); setNotes("");
-      qc.invalidateQueries({ queryKey: ["member-entries"] });
+      qc.invalidateQueries({ queryKey: ["member-entries"] }); qc.invalidateQueries({ queryKey: ["team-results"] });
       qc.invalidateQueries({ queryKey: ["team-options"] });
     },
     onError: (e) => toast.error("Não foi possível lançar", { description: toUserMessage(e) }),

@@ -181,10 +181,10 @@ export function CostImportDialog({
             saved += Math.min(100, all.length - i);
           }
         } catch (e) {
-          await qc.invalidateQueries({ queryKey: ["member-entries"] });
+          await qc.invalidateQueries({ queryKey: ["member-entries"] }); await qc.invalidateQueries({ queryKey: ["team-results"] });
           throw new Error(`${saved > 0 ? `Entraram ${saved} de ${all.length}. ` : ""}${e instanceof Error ? e.message : "Não foi possível importar."}${saved > 0 ? " Confira os lançamentos antes de importar de novo para não duplicar." : ""}`);
         }
-        await qc.invalidateQueries({ queryKey: ["member-entries"] });
+        await qc.invalidateQueries({ queryKey: ["member-entries"] }); await qc.invalidateQueries({ queryKey: ["team-results"] });
         toast.success(`${saved} lançamento(s) importado(s).`);
         reset();
         onOpenChange(false);
