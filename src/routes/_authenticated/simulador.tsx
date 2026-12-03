@@ -85,7 +85,8 @@ function buildEdits(
   const priceByCrop: Record<string, number> = {};
   for (const p of sortedPrices)
     if (!(p.crop in priceByCrop)) priceByCrop[p.crop] = Number(p.price_per_bag);
-  return fields.map((f) => {
+  const sorted = [...fields].sort((x, y) => String(x.name).localeCompare(String(y.name), "pt-BR", { numeric: true }));
+  return sorted.map((f) => {
     const area = Number(f.area || 0);
     const totalCost = costs
       .filter((c) => c.field_id === f.id)
@@ -135,7 +136,14 @@ function SimuladorPage() {
   const { data: allData, isLoading } = useQuery(snapshotQuery);
   const farmSel = useFarm();
   const data = useMemo(() => (allData ? snapshotOfFarm(allData, farmSel.selected?.id ?? null) : allData), [allData, farmSel.selected?.id]);
-  const { data: scenarios = [] } = useQuery(scenariosQuery);
+  const { data: allScenarios = [] } = useQuery(scenariosQuery);
+  // Com uma fazenda escolhida, só aparecem os cenários feitos nela (os de "Todas" e de outras fazendas ficam ocultos).
+  const selectedFarmId = farmSel.selected?.id ?? null;
+  const scenarios = useMemo(
+    () => (selectedFarmId ? allScenarios.filter((s) => s.property_id === selectedFarmId) : allScenarios),
+    [allScenarios, selectedFarmId],
+  );
+  const hiddenScenarios = allScenarios.length - scenarios.length;
   const qc = useQueryClient();
   const createFn = useServerFn(createScenario);
   const deleteFn = useServerFn(deleteScenario);
@@ -177,8 +185,7 @@ function SimuladorPage() {
       const found = byId.get(b.id);
       return found ? { ...b, ...found } : b;
     });
-    // Also include cenário-only fields (in case a field was later deleted).
-    for (const e of loaded) if (!merged.some((m) => m.id === e.id)) merged.push(e);
+    // Talhões que não estão na seleção atual (outra fazenda ou já excluídos) ficam de fora.
     setEdits(merged);
     setScenarioName(`${row.name} (editando)`);
     toast.success(`Cenário "${row.name}" carregado para edição.`);
@@ -241,22 +248,24 @@ function SimuladorPage() {
   }
 
   const createMut = useMutation({
-    mutationFn: () =>
-      createFn({
+    mutationFn: () => {
+      if (!scenarioName.trim()) throw new Error("Dê um nome ao cenário antes de salvar.");
+      return createFn({
         data: {
-          name: scenarioName.trim() || "Cenário simulado",
+          name: scenarioName.trim(),
           property_id: scenarioFarmId,
           scenario_data: { edits: edits as unknown as Record<string, unknown>[] } as never,
           metrics_snapshot: simMetrics as unknown as Record<string, unknown>,
           score_breakdown: simScore.breakdown,
           simulated_score: simScore.score,
         },
-      }),
+      });
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["scenarios"] });
       toast.success("Cenário salvo!", { description: "Veja e exclua seus cenários em “Cenários salvos”, no fim desta página." });
     },
-    onError: (e) => toast.error("Erro ao salvar", { description: (e as Error).message }),
+    onError: (e) => toast.error("Não foi possível salvar", { description: (e as Error).message }),
   });
 
   const deleteMut = useMutation({
@@ -288,7 +297,7 @@ function SimuladorPage() {
         </CardHeader>
         <CardContent>
           {scenarios.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum cenário salvo ainda.</p>
+            <p className="text-sm text-muted-foreground">Nenhum cenário salvo {selectedFarmId ? "nesta fazenda " : ""}ainda.</p>
           ) : (
             <ul className="divide-y">
               {scenarios.map((s) => (
@@ -301,6 +310,11 @@ function SimuladorPage() {
                 />
               ))}
             </ul>
+          )}
+          {hiddenScenarios > 0 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {hiddenScenarios} cenário{hiddenScenarios > 1 ? "s" : ""} de outras fazendas (ou de “Todas as fazendas”) não aparece{hiddenScenarios > 1 ? "m" : ""} aqui. Escolha “Todas as fazendas” para ver.
+            </p>
           )}
         </CardContent>
       </Card>
@@ -735,11 +749,19 @@ function ruleKey(label: string): { key: string; display: string } | null {
   return { key: `outro:${label}`, display: label };
 }
 
-function extractValue(label: string): string | null {
+function extractValue(label: string, key: string): string | null {
+  // Regras por talhão: mostra os talhões e os valores de cada um (a faixa do texto não é o valor).
+  if (key === "breakeven" || key === "custo_ha" || key === "neg_fields") {
+    const i = label.indexOf(": ");
+    return i >= 0 ? ptPercentDecimals(label.slice(i + 2)) : null;
+  }
+  if (key === "custo_alto") return ptPercentDecimals(label.replace(/^Custo elevado \(>70% da receita\) em\s*/, ""));
   const pctMatch = label.match(/(-?\d+[.,]?\d*)\s*%/);
   if (pctMatch) return `${pctMatch[1].replace(".", ",")}%`;
   return null;
 }
+
+const joinVal = (a: string | null, b: string | null) => (a && b ? `${a} · ${b}` : (a ?? b));
 
 type DiffRow = {
   key: string;
@@ -766,7 +788,7 @@ function diffBreakdowns(prev: ScoreBreakdownEntry[], next: ScoreBreakdownEntry[]
       after: null,
     };
     row.prevPts += Number(b.points) || 0;
-    row.before = extractValue(b.label) ?? row.before;
+    row.before = joinVal(row.before, extractValue(b.label, r.key));
     byKey.set(r.key, row);
   }
   for (const b of next) {
@@ -782,7 +804,7 @@ function diffBreakdowns(prev: ScoreBreakdownEntry[], next: ScoreBreakdownEntry[]
       after: null,
     };
     row.nextPts += Number(b.points) || 0;
-    row.after = extractValue(b.label) ?? row.after;
+    row.after = joinVal(row.after, extractValue(b.label, r.key));
     row.display = r.display;
     byKey.set(r.key, row);
   }
@@ -881,10 +903,9 @@ function DiffSection({
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{r.display}</div>
                 {hasValues ? (
-                  <div className="mt-1 flex items-center gap-2 font-mono text-xs">
-                    <span className="text-muted-foreground">{r.before ?? "—"}</span>
-                    <span className="text-muted-foreground">↓</span>
-                    <span className={toneText}>{r.after ?? "—"}</span>
+                  <div className="mt-1 space-y-0.5 text-xs">
+                    <div className="break-words text-muted-foreground">Antes: {r.before ?? "sem penalidade"}</div>
+                    <div className={`break-words ${toneText}`}>Depois: {r.after ?? "sem penalidade"}</div>
                   </div>
                 ) : (
                   <div className="mt-1 font-mono text-xs text-muted-foreground">
@@ -1075,7 +1096,7 @@ function ScenarioCompare({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
         <CompareColumn row={a} view={va} winners={winners} side="a" onUseAsBase={onUseAsBase} />
         <CompareColumn row={b} view={vb} winners={winners} side="b" onUseAsBase={onUseAsBase} />
       </div>
@@ -1129,14 +1150,14 @@ function CompareColumn({
     .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
     .slice(0, 5);
   return (
-    <Card>
+    <Card className="min-w-0 overflow-hidden">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center justify-between text-base">
-          <span className="truncate">
+        <CardTitle className="flex items-center justify-between gap-2 text-base">
+          <span className="min-w-0 truncate">
             <span className="mr-2 text-xs text-muted-foreground">Cenário {side.toUpperCase()}</span>
             {row.name}
           </span>
-          <Button size="sm" variant="outline" onClick={() => onUseAsBase(row)}>
+          <Button size="sm" variant="outline" className="shrink-0" onClick={() => onUseAsBase(row)}>
             <Upload className="mr-1 h-4 w-4" /> Usar como base
           </Button>
         </CardTitle>
@@ -1190,7 +1211,7 @@ function CompareColumn({
             <ul className="space-y-1 text-xs">
               {topRules.map((r, i) => (
                 <li key={i} className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground" title={ptPercentDecimals(r.label)}>
+                  <span className="min-w-0 flex-1 break-words text-muted-foreground">
                     {ptPercentDecimals(r.label)}
                   </span>
                   <span

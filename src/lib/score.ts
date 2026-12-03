@@ -354,11 +354,13 @@ export function computeMetrics(
       topRev = v.revenue;
       topCrop = crop;
     }
+    // Preço médio efetivo da cultura = receita ÷ sacas (considera o preço de cada talhão). Sem produção, usa o último preço.
+    const effPrice = v.yieldSum > 0 && v.revenue > 0 ? v.revenue / v.yieldSum : v.price;
     costByCrop[crop] = v.cost;
-    priceByCrop[crop] = v.price;
+    priceByCrop[crop] = effPrice;
     costPerHaByCrop[crop] = v.area > 0 ? v.cost / v.area : 0;
     profitPerHaByCrop[crop] = v.area > 0 ? v.profit / v.area : 0;
-    breakevenByCrop[crop] = v.price > 0 && v.area > 0 ? v.cost / v.area / v.price : 0;
+    breakevenByCrop[crop] = effPrice > 0 && v.area > 0 ? v.cost / v.area / effPrice : 0;
   }
   return {
     margin,

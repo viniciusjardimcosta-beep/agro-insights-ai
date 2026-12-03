@@ -135,3 +135,24 @@ describe("ponto de equilíbrio: faixas sem sobreposição", () => {
     expect(l.some((x) => x.startsWith("Ponto de equilíbrio 50%"))).toBe(false);
   });
 });
+
+describe("ponto de equilíbrio por cultura com preço por talhão (Etapa 53)", () => {
+  it("usa o preço médio efetivo, não o de um talhão só", async () => {
+    const { computeMetrics } = await import("./score");
+    const fields = [
+      field("A", "Milho", 40, { estimated_yield: 100, price_override: 70 }),
+      field("B", "Milho", 40, { estimated_yield: 100, price_override: 50 }),
+    ];
+    const costs = [{ field_id: "A", amount: 120000, category: "x" }, { field_id: "B", amount: 120000, category: "x" }];
+    const prices = [{ crop: "Milho", price_per_bag: 60, date: "2026-01-01", created_at: "2026-01-01" }];
+    const farm = aggregateFarm(fields as never, costs as never, prices as never);
+    const m = computeMetrics(farm);
+    // receita = 40*100*70 + 40*100*50 = 480000; sacas = 8000 → preço médio 60; custo/ha 3000 → 50 sc/ha
+    expect(Math.round(m.priceByCrop["Milho"] * 100) / 100).toBe(60);
+    expect(Math.round(m.breakevenByCrop["Milho"] * 100) / 100).toBe(50);
+    // mudar só o preço de um talhão muda o ponto de equilíbrio da cultura
+    const f2 = [{ ...fields[0], price_override: 80 }, fields[1]];
+    const m2 = computeMetrics(aggregateFarm(f2 as never, costs as never, prices as never));
+    expect(m2.breakevenByCrop["Milho"] < 50).toBe(true);
+  });
+});
