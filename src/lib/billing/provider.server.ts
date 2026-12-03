@@ -1,6 +1,6 @@
 // Registro do provedor de pagamentos — server-only.
 //
-// Fail-closed: sem BILLING_PROVIDER=stripe, STRIPE_ENVIRONMENT=test, chave sk_test_
+// Fail-closed: sem BILLING_PROVIDER=stripe, STRIPE_ENVIRONMENT (test|live), chave do mesmo ambiente (sk_test_|sk_live_)
 // e STRIPE_WEBHOOK_SECRET, NENHUMA cobrança é iniciada (BILLING_NOT_CONFIGURED).
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import type { BillingProvider } from "./types";

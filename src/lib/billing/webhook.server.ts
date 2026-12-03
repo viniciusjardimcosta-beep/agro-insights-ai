@@ -95,7 +95,7 @@ export async function syncSubscription(
     throw new Error("customer_mismatch"); // nunca associa assinatura de A ao usuário B
   }
 
-  const result = reconcile(row, snap);
+  const result = reconcile(row, snap, provider.livemode);
   if (!result.patch) return "ignored";
 
   const { data: updated, error } = await admin

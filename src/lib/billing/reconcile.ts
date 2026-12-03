@@ -49,8 +49,8 @@ export function mapStripeStatus(s: string): string | null {
   return null; // incomplete / paused / desconhecido → não altera status
 }
 
-export function reconcile(current: SubState, snap: SubscriptionSnapshot): ReconcileResult {
-  if (snap.livemode) return NOOP;
+export function reconcile(current: SubState, snap: SubscriptionSnapshot, expectLivemode = false): ReconcileResult {
+  if (snap.livemode !== expectLivemode) return NOOP; // assinatura de outro ambiente (teste x produção)
   // Ownership: customer do snapshot precisa ser o customer persistido do usuário.
   if (!current.provider_customer_id || current.provider_customer_id !== snap.providerCustomerId) return NOOP;
   if (!snap.planCode || !findPlanVariant(snap.planCode)) return NOOP; // Price não autorizado
