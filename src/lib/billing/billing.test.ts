@@ -18,6 +18,7 @@ import {
   verifyStripeSignature,
 } from "./providers/stripe";
 import { RATE_LIMITS } from "@/lib/rate-limit.server";
+import { isLiveSecretKey } from "./providers/stripe";
 import { readStripeConfig } from "./providers/stripe.server";
 import { resolveProvider } from "./provider.server";
 import { hasLiveRecurrence, hasOpenSubscription } from "./billing.server";
@@ -397,5 +398,28 @@ describe("segredos fora do cliente", () => {
       if (/STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET/.test(s) && !f.includes("/routes/api/")) expect(f.endsWith(".server.ts")).toBe(true);
       expect(s).not.toMatch(/ASAAS_/);
     }
+  });
+});
+
+describe("modo live (Etapa 55)", () => {
+  const LIVE = { ...ENV_OK, STRIPE_ENVIRONMENT: "live", STRIPE_SECRET_KEY: "sk_live_abc123" };
+  it("live exige chave live; misturar ambiente e chave é recusado", () => {
+    expect(isLiveSecretKey("sk_live_abc")).toBe(true);
+    expect(isLiveSecretKey("sk_test_abc")).toBe(false);
+    expect(readStripeConfig(LIVE)?.livemode).toBe(true);
+    expect(readStripeConfig({ ...LIVE, STRIPE_SECRET_KEY: "sk_test_abc" })).toBeNull();
+    expect(readStripeConfig({ ...ENV_OK, STRIPE_SECRET_KEY: "sk_live_abc" })).toBeNull();
+    expect(readStripeConfig({ ...LIVE, STRIPE_ENVIRONMENT: "producao" })).toBeNull();
+    expect(readStripeConfig(ENV_OK)?.livemode).toBe(false);
+  });
+  it("price e assinatura precisam ser do ambiente configurado", () => {
+    const v = findPlanVariant("pro_monthly")!;
+    const liveOk = { active: true, livemode: true, type: "recurring", currency: "brl", unit_amount: 9990, recurring: { interval: "month", interval_count: 1, trial_period_days: null } };
+    expect(priceMatchesVariant(liveOk, v, true)).toBe(true);
+    expect(priceMatchesVariant(liveOk, v, false)).toBe(false);
+    expect(priceMatchesVariant({ ...liveOk, livemode: false }, v, true)).toBe(false);
+    const base = { user_id: "u", status: "trialing", plan_code: "trial", provider_customer_id: "cus_A", provider_subscription_id: null, current_period_ends_at: null, cancel_at_period_end: false, updated_at: "2026-01-01T00:00:00Z" };
+    expect(reconcile(base as never, snap({ livemode: true }), true).patch).not.toBeNull();
+    expect(reconcile(base as never, snap({ livemode: false }), true).patch).toBeNull();
   });
 });

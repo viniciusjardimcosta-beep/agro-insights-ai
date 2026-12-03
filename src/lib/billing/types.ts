@@ -62,6 +62,8 @@ export type WebhookVerification =
 export type BillingProvider = {
   id: BillingProviderId;
   hasCustomerPortal: boolean;
+  /** Ambiente configurado: true = produção (cobra de verdade), false = teste. */
+  livemode: boolean;
   /** Cria o Customer no gateway (idempotente por usuário). */
   createCustomer(args: { userId: string; email: string | null }): Promise<string>;
   /** Valida o Price configurado contra o catálogo e devolve o Price ID autorizado. */

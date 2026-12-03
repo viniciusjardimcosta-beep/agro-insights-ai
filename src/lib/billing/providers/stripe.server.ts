@@ -1,7 +1,7 @@
 // Adapter Stripe — server-only. Único módulo que fala com a API da Stripe.
 //
-// FAIL-CLOSED: nesta fase só opera com STRIPE_ENVIRONMENT=test e chave sk_test_/rk_test_.
-// Objetos livemode=true (prices, subscriptions, eventos) são sempre recusados.
+// FAIL-CLOSED: opera com STRIPE_ENVIRONMENT=test + chave sk_test_/rk_test_, ou STRIPE_ENVIRONMENT=live + chave sk_live_/rk_live_.
+// Misturar é recusado. Todo objeto da Stripe (prices, subscriptions, eventos) precisa ter o livemode do ambiente configurado.
 import type { BillingProvider, PlanVariant } from "../types";
 import {
   STRIPE_API_BASE,
@@ -9,6 +9,7 @@ import {
   buildSetupCheckoutParams,
   encodeForm,
   extractEventRefs,
+  isLiveSecretKey,
   isTestSecretKey,
   priceMatchesVariant,
   subscriptionToSnapshot,
@@ -30,20 +31,22 @@ export const STRIPE_ENV_NAMES = {
   },
 } as const;
 
-export type StripeConfig = { secretKey: string; webhookSecret: string; prices: Record<string, string> };
+export type StripeConfig = { secretKey: string; webhookSecret: string; prices: Record<string, string>; livemode: boolean };
 
-/** Lê a configuração; null (fail-closed) se não for test mode ou faltar secret. */
+/** Lê a configuração; null (fail-closed) se o ambiente não bater com a chave ou faltar secret. */
 export function readStripeConfig(env: Record<string, string | undefined> = process.env): StripeConfig | null {
-  if ((env[STRIPE_ENV_NAMES.environment] ?? "").trim().toLowerCase() !== "test") return null;
+  const mode = (env[STRIPE_ENV_NAMES.environment] ?? "").trim().toLowerCase();
+  if (mode !== "test" && mode !== "live") return null;
+  const livemode = mode === "live";
   const secretKey = (env[STRIPE_ENV_NAMES.secretKey] ?? "").trim();
   const webhookSecret = (env[STRIPE_ENV_NAMES.webhookSecret] ?? "").trim();
-  if (!isTestSecretKey(secretKey) || !webhookSecret.startsWith("whsec_")) return null;
+  if (!(livemode ? isLiveSecretKey(secretKey) : isTestSecretKey(secretKey)) || !webhookSecret.startsWith("whsec_")) return null;
   const prices: Record<string, string> = {};
   for (const [plan, name] of Object.entries(STRIPE_ENV_NAMES.prices)) {
     const v = (env[name] ?? "").trim();
     if (/^price_[A-Za-z0-9]+$/.test(v)) prices[plan] = v;
   }
-  return { secretKey, webhookSecret, prices };
+  return { secretKey, webhookSecret, prices, livemode };
 }
 
 export class StripeRequestError extends Error {
@@ -74,7 +77,8 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
     // Corpo de erro nunca é repassado ao usuário nem logado.
     if (!res.ok) throw new StripeRequestError(res.status);
     const data = (await res.json()) as Record<string, unknown>;
-    if (data["livemode"] === true) throw new StripeRequestError(403); // nunca live nesta sprint
+    // Objeto de outro ambiente (teste x produção): nunca usa.
+    if (typeof data["livemode"] === "boolean" && data["livemode"] !== cfg.livemode) throw new StripeRequestError(403);
     return data;
   };
 
@@ -94,7 +98,11 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
     const created = await call("/billing_portal/configurations", {
       idempotencyKey: `portal-config-${PORTAL_CONFIG_MARKER}`,
       body: {
-        business_profile: { headline: "AgroIntel AI — gerencie sua assinatura" },
+        business_profile: {
+          headline: "AgroIntel AI — gerencie sua assinatura",
+          privacy_policy_url: "https://agrointelai.com.br/privacidade",
+          terms_of_service_url: "https://agrointelai.com.br/termos",
+        },
         features: {
           payment_method_update: { enabled: true },
           invoice_history: { enabled: true },
@@ -111,6 +119,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
   return {
     id: "stripe",
     hasCustomerPortal: true,
+    livemode: cfg.livemode,
     planCodeForPrice,
 
     async createCustomer({ userId, email }) {
@@ -127,7 +136,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       const priceId = cfg.prices[variant.planCode];
       if (!priceId) throw new StripeRequestError(412);
       const price = await call(`/prices/${encodeURIComponent(priceId)}`);
-      if (!priceMatchesVariant(price, variant)) throw new StripeRequestError(409);
+      if (!priceMatchesVariant(price, variant, cfg.livemode)) throw new StripeRequestError(409);
       return priceId;
     },
 
@@ -263,7 +272,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       const id = typeof event["id"] === "string" ? event["id"] : null;
       if (!id || !id.startsWith("evt_") || id.length > 200) return { ok: false, reason: "malformed" };
       const refs = extractEventRefs(event);
-      if (refs.livemode) return { ok: false, reason: "live_mode" };
+      if (refs.livemode !== cfg.livemode) return { ok: false, reason: "live_mode" }; // evento de outro ambiente
       return {
         ok: true,
         providerEventId: id,

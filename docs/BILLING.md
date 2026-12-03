@@ -27,10 +27,12 @@ A integração Asaas foi removida (nunca recebeu credenciais nem processou cobra
 | Nome | Valor |
 |---|---|
 | `BILLING_PROVIDER` | `stripe` |
-| `STRIPE_ENVIRONMENT` | `test` (qualquer outro valor desliga a cobrança) |
-| `STRIPE_SECRET_KEY` | `sk_test_…` ou `rk_test_…` — chave `sk_live_` é recusada |
+| `STRIPE_ENVIRONMENT` | `test` ou `live` (qualquer outro valor desliga a cobrança) |
+| `STRIPE_SECRET_KEY` | `sk_test_…`/`rk_test_…` com `test`; `sk_live_…`/`rk_live_…` com `live`. Misturar ambiente e chave desliga a cobrança |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` do endpoint de webhook |
-| `STRIPE_PRICE_PRO_MONTHLY` / `_PRO_YEARLY` / `_PRO_FOUNDER_MONTHLY` | `price_…` de test mode |
+| `STRIPE_PRICE_PRO_MONTHLY` / `_PRO_YEARLY` / `_PRO_FOUNDER_MONTHLY` | `price_…` do MESMO ambiente da chave |
+
+Passagem para produção: ver `docs/STRIPE_LIVE.md`.
 
 Nenhum com `VITE_`. Não há chave publicável: o Checkout é hospedado (redirect), então ela não é necessária.
 
@@ -40,7 +42,7 @@ Nenhum com `VITE_`. Não há chave publicável: o Checkout é hospedado (redirec
 | pro_monthly | BRL 99,90, recorrente mensal |
 | pro_yearly | BRL 999,00, recorrente anual |
 | pro_founder_monthly | BRL 69,90, recorrente mensal |
-Sem trial no Price. Antes de cada checkout o servidor confere moeda, valor, ciclo, `active`, `livemode=false` e ausência de trial; divergência → contratação recusada.
+Sem trial no Price. Antes de cada checkout o servidor confere moeda, valor, ciclo, `active`, `livemode` igual ao do ambiente configurado e ausência de trial; divergência → contratação recusada.
 
 ## Webhook
 URL: `https://project--997eb3bd-6a18-4733-81ce-d1f75d24208f-dev.lovable.app/api/public/billing/stripe`
@@ -53,7 +55,7 @@ URL: `https://project--997eb3bd-6a18-4733-81ce-d1f75d24208f-dev.lovable.app/api/
 | `invoice.paid` | pagamento/renovação confirmados |
 | `invoice.payment_failed` | falha → past_due |
 
-Processamento: corpo bruto lido como texto → `Stripe-Signature` verificado (HMAC-SHA256, tolerância 5 min, comparação em tempo constante) → evento `livemode` recusado → reserva `billing_events(provider, provider_event_id)` UNIQUE (duplicado = 200 sem efeito) → **busca a Subscription atual na Stripe pelo ID** e reconcilia (`reconcile.ts`, puro). Como sempre aplicamos o estado mais recente, eventos fora de ordem não regridem nada; ainda assim um período mais antigo nunca sobrescreve um mais novo e assinatura encerrada não "revive". Atualização com concorrência otimista; conflito → 503 (Stripe retenta).
+Processamento: corpo bruto lido como texto → `Stripe-Signature` verificado (HMAC-SHA256, tolerância 5 min, comparação em tempo constante) → evento de outro ambiente (`livemode` diferente do configurado) recusado → reserva `billing_events(provider, provider_event_id)` UNIQUE (duplicado = 200 sem efeito) → **busca a Subscription atual na Stripe pelo ID** e reconcilia (`reconcile.ts`, puro). Como sempre aplicamos o estado mais recente, eventos fora de ordem não regridem nada; ainda assim um período mais antigo nunca sobrescreve um mais novo e assinatura encerrada não "revive". Atualização com concorrência otimista; conflito → 503 (Stripe retenta).
 
 Identidade: o Customer é criado pelo servidor antes do Checkout e gravado em `subscriptions.provider_customer_id` (índice único). Toda assinatura só é aplicada se o customer dela for o customer gravado do usuário. `metadata` nunca é autoridade.
 

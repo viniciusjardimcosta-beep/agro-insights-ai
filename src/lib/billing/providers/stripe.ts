@@ -22,6 +22,11 @@ export function isTestSecretKey(key: string): boolean {
   return /^(sk|rk)_test_[A-Za-z0-9]+$/.test(key.trim());
 }
 
+/** Chaves de produção começam com sk_live_ / rk_live_. */
+export function isLiveSecretKey(key: string): boolean {
+  return /^(sk|rk)_live_[A-Za-z0-9]+$/.test(key.trim());
+}
+
 /** Codifica objeto aninhado no formato application/x-www-form-urlencoded da Stripe. */
 export function encodeForm(obj: Record<string, unknown>, prefix = ""): string {
   const parts: string[] = [];
@@ -125,11 +130,11 @@ export function buildSetupCheckoutParams(args: {
 }
 
 /** Confere o Price da Stripe contra o catálogo interno. Divergência → false (fail-closed). */
-export function priceMatchesVariant(price: Record<string, unknown>, variant: PlanVariant): boolean {
+export function priceMatchesVariant(price: Record<string, unknown>, variant: PlanVariant, livemode = false): boolean {
   const rec = (price["recurring"] ?? null) as Record<string, unknown> | null;
   return (
     price["active"] === true &&
-    price["livemode"] === false &&
+    price["livemode"] === livemode &&
     price["type"] === "recurring" &&
     String(price["currency"] ?? "").toLowerCase() === variant.currency.toLowerCase() &&
     price["unit_amount"] === variant.amountCents &&
