@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSubscription } from "@/hooks/use-subscription";
 import { BillingActions } from "@/components/billing-actions";
-import { PREMIUM_FEATURES, SUBSCRIPTION_STATUS, TRIAL_DAYS } from "@/lib/entitlements";
+import { PREMIUM_FEATURES, SUBSCRIPTION_STATUS } from "@/lib/entitlements";
 
 export const Route = createFileRoute("/_authenticated/configuracoes_/assinatura")({
   head: () => ({
@@ -79,7 +79,7 @@ function SubscriptionPage() {
             {isLoading
               ? "Carregando seu status…"
               : access?.isTrial
-                ? `Teste gratuito de ${TRIAL_DAYS} dias com todos os recursos do plano Pro.`
+                ? "Teste gratuito com todos os recursos do plano Pro."
                 : access?.accessLevel === "full"
                   ? "Todos os recursos estão liberados."
                   : "Os recursos premium estão bloqueados até a contratação de um plano."}
