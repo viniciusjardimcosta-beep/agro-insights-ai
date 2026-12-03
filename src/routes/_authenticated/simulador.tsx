@@ -290,6 +290,11 @@ function SimuladorPage() {
     return computeScoreBreakdown(aggregateFarm(fs, scoped.costs ?? [], scoped.prices ?? [])).score;
   };
 
+  const farmNameOf = (id: string): string => {
+    const props = ((allData as { properties?: { id: string; name?: string }[] } | undefined)?.properties ?? []);
+    return props.find((p) => p.id === id)?.name ?? "outra fazenda";
+  };
+
   const historyCard = (
       <Card>
         <CardHeader>
@@ -305,6 +310,7 @@ function SimuladorPage() {
                   key={s.id}
                   row={s}
                   currentRealScore={scoreOfScenarioFarm(s)}
+                  farmLabel={s.property_id ? farmNameOf(s.property_id) : "Todas as fazendas"}
                   onDelete={() => { if (confirm(`Excluir o cenário "${s.name}"?`)) deleteMut.mutate(s.id); }}
                   onUseAsBase={realFields.length > 0 ? () => loadScenarioAsBase(s) : undefined}
                 />
@@ -954,11 +960,14 @@ function NumInput({
 function ScenarioHistoryRow({
   row,
   currentRealScore,
+  farmLabel,
   onDelete,
   onUseAsBase,
 }: {
   row: SimulatedScenarioRow;
   currentRealScore: number | null;
+  /** Em qual fazenda o cenário foi feito ("Todas as fazendas" quando não tem fazenda). */
+  farmLabel: string;
   onDelete: () => void;
   onUseAsBase?: () => void;
 }) {
@@ -969,7 +978,7 @@ function ScenarioHistoryRow({
       <div>
         <div className="font-medium">{row.name}</div>
         <div className="text-xs text-muted-foreground">
-          {new Date(row.created_at).toLocaleString("pt-BR")}
+          Feito em: {farmLabel} · {new Date(row.created_at).toLocaleString("pt-BR")}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4">
@@ -984,7 +993,7 @@ function ScenarioHistoryRow({
           <div className="font-bold">{row.simulated_score}/100</div>
         </div>
         <div className="text-right">
-          <div className="text-xs text-muted-foreground">vs. nota atual da fazenda</div>
+          <div className="text-xs text-muted-foreground">vs. nota atual de {farmLabel}</div>
           <div
             className={`font-mono text-sm font-semibold ${
               diff !== null && diff > 0 ? "text-primary" : diff !== null && diff < 0 ? "text-destructive" : ""
