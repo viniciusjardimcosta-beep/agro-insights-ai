@@ -29,6 +29,9 @@ export const PLAN_CODES = {
   PRO: "pro",
 } as const;
 
+/** Plano de parceiro: acesso total sem cobrança (ver `computeAccess`). */
+export const PARTNER_PLAN_CODE = "partner";
+
 export type PlanCode = (typeof PLAN_CODES)[keyof typeof PLAN_CODES];
 
 /** Catálogo central de funcionalidades. */
@@ -160,6 +163,24 @@ export function computeAccess(
   const status: SubscriptionStatus = isStatus(sub.status)
     ? sub.status
     : SUBSCRIPTION_STATUS.EXPIRED;
+
+  // Conta parceira (concedida pelo dono do produto direto no banco): acesso total sem assinar e sem prazo.
+  // O usuário não consegue gravar em `subscriptions` (RLS só leitura), então não dá para se autoconceder.
+  if (sub.plan_code === PARTNER_PLAN_CODE && status === SUBSCRIPTION_STATUS.ACTIVE) {
+    return {
+      planCode: PARTNER_PLAN_CODE,
+      status,
+      effectiveStatus: status,
+      accessLevel: "full",
+      isTrial: false,
+      trialEndsAt: null,
+      currentPeriodEndsAt: null,
+      cancelAtPeriodEnd: false,
+      trialDaysRemaining: 0,
+      features: ENTITLEMENT_MATRIX.full,
+      serverNow,
+    };
+  }
 
   const trialEnd = time(sub.trial_ends_at);
   const periodEnd = time(sub.current_period_ends_at);

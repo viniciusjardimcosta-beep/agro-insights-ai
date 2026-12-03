@@ -159,3 +159,20 @@ describe("conta de administração", () => {
     for (const f of [...BASELINE_FEATURES, ...PREMIUM_FEATURES]) expect(hasEntitlement(a, f)).toBe(true);
   });
 });
+
+describe("conta parceira", () => {
+  const partner = (over: Partial<SubscriptionRow> = {}): SubscriptionRow => ({
+    plan_code: "partner", status: SUBSCRIPTION_STATUS.ACTIVE, trial_started_at: null, trial_ends_at: null,
+    current_period_started_at: null, current_period_ends_at: null, cancel_at_period_end: false, canceled_at: null, ...over,
+  });
+  it("acesso total sem prazo e sem período pago", () => {
+    const a = computeAccess(partner(), NOW);
+    expect(a.accessLevel).toBe("full");
+    expect(a.planCode).toBe("partner");
+    for (const f of [...BASELINE_FEATURES, ...PREMIUM_FEATURES]) expect(hasEntitlement(a, f)).toBe(true);
+    expect(computeAccess(partner(), new Date("2040-01-01T00:00:00Z")).accessLevel).toBe("full");
+  });
+  it("só vale com status ativo", () => {
+    expect(computeAccess(partner({ status: SUBSCRIPTION_STATUS.EXPIRED }), NOW).accessLevel).toBe("baseline");
+  });
+});

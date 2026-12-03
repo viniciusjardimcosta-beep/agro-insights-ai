@@ -179,6 +179,8 @@ function SubscriptionSummaryCard() {
   const { access, isLoading } = useSubscription();
   const label = !access
     ? "Carregando…"
+    : access.planCode === "partner"
+      ? "Conta parceira — acesso total"
     : access.planCode === "admin"
       ? "Administrador — acesso total"
       : access.isTrial

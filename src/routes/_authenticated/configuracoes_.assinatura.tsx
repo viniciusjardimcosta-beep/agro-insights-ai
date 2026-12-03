@@ -42,6 +42,7 @@ function SubscriptionPage() {
   const title = (() => {
     if (!access) return "Assinatura";
     if (access.planCode === "admin") return "Conta de administração";
+    if (access.planCode === "partner") return "Conta parceira";
     if (access.isTrial) return "Teste gratuito";
     if (access.effectiveStatus === SUBSCRIPTION_STATUS.ACTIVE) return access.cancelAtPeriodEnd ? "Cancelamento agendado" : "Plano ativo";
     if (access.status === SUBSCRIPTION_STATUS.CANCELED) return access.accessLevel === "full" ? "Cancelamento agendado" : "Assinatura encerrada";
@@ -51,7 +52,7 @@ function SubscriptionPage() {
 
   const badge = (() => {
     if (!access) return null;
-    if (access.planCode === "admin") return <Badge>Acesso total</Badge>;
+    if (access.planCode === "admin" || access.planCode === "partner") return <Badge>Acesso total</Badge>;
     if (access.isTrial) return <Badge>Em teste</Badge>;
     if (access.accessLevel === "full") return <Badge>Ativo</Badge>;
     return <Badge variant="destructive">Sem acesso premium</Badge>;
@@ -102,7 +103,7 @@ function SubscriptionPage() {
             </div>
           )}
 
-          {access && !access.isTrial && access.planCode !== "admin" && access.accessLevel === "full" && (
+          {access && !access.isTrial && access.planCode !== "admin" && access.planCode !== "partner" && access.accessLevel === "full" && (
             <p className="text-sm text-muted-foreground">
               {access.cancelAtPeriodEnd
                 ? `Acesso garantido até ${fmtDate(access.currentPeriodEndsAt)}. Nenhuma nova cobrança será feita.`
@@ -117,7 +118,7 @@ function SubscriptionPage() {
             </p>
           )}
 
-          {access?.planCode !== "admin" && <BillingActions />}
+          {access?.planCode !== "admin" && access?.planCode !== "partner" && <BillingActions />}
         </CardContent>
       </Card>
 
