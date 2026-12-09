@@ -11,9 +11,9 @@ import { AiChat, BeforeAfter, DashboardPanel, LotePanel, TalhaoPanel, TrustCards
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AgroIntel AI — quanto cada talhão e cada lote dá de lucro" },
+      { title: "Da Porteira — quanto cada talhão e cada lote dá de lucro" },
       { name: "description", content: "Lavoura e pecuária num só lugar: custos, produção, lucro por hectare e resultado por lote, com um consultor de IA conectado aos dados da sua fazenda." },
-      { property: "og:title", content: "AgroIntel AI — quanto cada talhão e cada lote dá de lucro" },
+      { property: "og:title", content: "Da Porteira — quanto cada talhão e cada lote dá de lucro" },
       { property: "og:description", content: "Lavoura e pecuária num só lugar: custos, lucro por hectare, resultado por lote e consultor de IA." },
     ],
     links: [{ rel: "canonical", href: "https://agrointelai.com.br/" }],
@@ -29,7 +29,7 @@ function Index() {
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Sprout className="h-5 w-5" />
           </span>
-          AgroIntel <span className="text-primary">AI</span>
+          Da Porteira
         </Link>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm"><Link to="/auth">Entrar</Link></Button>
@@ -48,7 +48,7 @@ function Index() {
         <div className="container mx-auto grid items-center gap-10 px-6 pb-10 pt-12 md:pb-14 md:pt-20 lg:grid-cols-2 lg:gap-12">
           <div className="text-center lg:text-left">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
-              <Sprout className="h-3.5 w-3.5" /> Para quem planta e para quem cria gado
+              <Sprout className="h-3.5 w-3.5" /> Da porteira para dentro: para quem planta e para quem cria gado
             </span>
             <h1 className="mt-6 text-4xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl">
               Saiba quanto cada talhão e cada lote <span className="text-primary">dá de lucro</span>
@@ -77,7 +77,7 @@ function Index() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold md:text-4xl">Desorganização custa dinheiro</h2>
           <p className="mt-3 text-muted-foreground">
-            Quem não enxerga o custo de cada talhão e de cada lote deixa lucro no campo. É isso que o AgroIntel resolve, sem dar trabalho extra.
+            Quem não enxerga o custo de cada talhão e de cada lote deixa lucro no campo. É isso que o Da Porteira resolve, sem dar trabalho extra.
           </p>
         </Reveal>
         <div className="mt-10">
@@ -173,7 +173,7 @@ function Index() {
           <div>
             <p className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Sprout className="h-4 w-4" /></span>
-              AgroIntel <span className="text-primary">AI</span>
+              Da Porteira
             </p>
             <p className="mt-3 max-w-xs text-muted-foreground">Gestão de custos e lucro para lavoura e pecuária.</p>
           </div>
@@ -200,7 +200,7 @@ function Index() {
             </nav>
           </div>
         </div>
-        <div className="border-t py-4 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} AgroIntel AI · Feito para o campo brasileiro 🌱</div>
+        <div className="border-t py-4 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Da Porteira · Feito para o campo brasileiro 🌱</div>
       </footer>
     </div>
   );

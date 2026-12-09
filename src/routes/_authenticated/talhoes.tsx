@@ -21,7 +21,7 @@ const qFields = queryOptions({ queryKey: ["fields"], queryFn: () => listFields()
 const qProps = queryOptions({ queryKey: ["properties"], queryFn: () => listProperties() });
 
 export const Route = createFileRoute("/_authenticated/talhoes")({
-  head: () => ({ meta: [{ title: "Talhões — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Talhões — Da Porteira" }] }),
   component: Page,
   errorComponent: ({ error }) => <p className="text-destructive">{(error as Error).message}</p>,
 });

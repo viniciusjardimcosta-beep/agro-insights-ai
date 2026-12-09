@@ -24,7 +24,7 @@ import { areaOverruns, areaOverrunText } from "@/lib/farms";
 import { diagnosticFreshness } from "@/lib/diagnostic-freshness";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Da Porteira" }] }),
   component: Dashboard,
   errorComponent: ({ error }) => (
     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">

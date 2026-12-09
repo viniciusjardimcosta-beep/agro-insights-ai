@@ -99,7 +99,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       idempotencyKey: `portal-config-${PORTAL_CONFIG_MARKER}`,
       body: {
         business_profile: {
-          headline: "AgroIntel AI — gerencie sua assinatura",
+          headline: "Da Porteira — gerencie sua assinatura",
           privacy_policy_url: "https://agrointelai.com.br/privacidade",
           terms_of_service_url: "https://agrointelai.com.br/termos",
         },

@@ -30,7 +30,7 @@ const qCosts = queryOptions({ queryKey: ["costs"], queryFn: () => listCosts() })
 const qFields = queryOptions({ queryKey: ["fields"], queryFn: () => listFields() });
 
 export const Route = createFileRoute("/_authenticated/custos")({
-  head: () => ({ meta: [{ title: "Custos — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Custos — Da Porteira" }] }),
   // ?acao=falar abre o "Falar custo" direto (vem dos alertas de próximo passo).
   validateSearch: (s: Record<string, unknown>): { acao?: "falar" } => (s.acao === "falar" ? { acao: "falar" } : {}),
   component: Page,

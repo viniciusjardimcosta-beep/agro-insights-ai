@@ -23,11 +23,11 @@ import { toUserMessage } from "@/lib/errors";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Administração — AgroIntel AI" },
-      { name: "description", content: "Painel administrativo operacional do AgroIntel AI." },
+      { title: "Administração — Da Porteira" },
+      { name: "description", content: "Painel administrativo operacional do Da Porteira." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Administração — AgroIntel AI" },
-      { property: "og:description", content: "Painel administrativo operacional do AgroIntel AI." },
+      { property: "og:title", content: "Administração — Da Porteira" },
+      { property: "og:description", content: "Painel administrativo operacional do Da Porteira." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -47,7 +47,7 @@ function AdminGate() {
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-destructive" /> Acesso negado
           </CardTitle>
-          <CardDescription>Esta área é restrita à administração do AgroIntel.</CardDescription>
+          <CardDescription>Esta área é restrita à administração do Da Porteira.</CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild>

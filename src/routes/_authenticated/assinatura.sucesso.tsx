@@ -11,10 +11,10 @@ import { getBillingStatus } from "@/lib/billing/billing.functions";
 export const Route = createFileRoute("/_authenticated/assinatura/sucesso")({
   head: () => ({
     meta: [
-      { title: "Confirmando assinatura — AgroIntel AI" },
-      { name: "description", content: "Estamos confirmando sua assinatura do AgroIntel AI." },
-      { property: "og:title", content: "Confirmando assinatura — AgroIntel AI" },
-      { property: "og:description", content: "Estamos confirmando sua assinatura do AgroIntel AI." },
+      { title: "Confirmando assinatura — Da Porteira" },
+      { name: "description", content: "Estamos confirmando sua assinatura do Da Porteira." },
+      { property: "og:title", content: "Confirmando assinatura — Da Porteira" },
+      { property: "og:description", content: "Estamos confirmando sua assinatura do Da Porteira." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

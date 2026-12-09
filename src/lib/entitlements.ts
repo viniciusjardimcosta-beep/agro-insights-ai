@@ -1,4 +1,4 @@
-// Núcleo puro de autorização comercial (entitlements) do AgroIntel.
+// Núcleo puro de autorização comercial (entitlements) do Da Porteira.
 //
 // REGRAS:
 // - Este módulo é PURO e determinístico: recebe a assinatura e o "agora" do

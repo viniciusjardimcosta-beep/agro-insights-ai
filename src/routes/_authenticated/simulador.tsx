@@ -41,7 +41,7 @@ import { PremiumRouteGuard } from "@/components/premium-route-guard";
 import { FEATURES } from "@/lib/entitlements";
 
 export const Route = createFileRoute("/_authenticated/simulador")({
-  head: () => ({ meta: [{ title: "Simulador — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Simulador — Da Porteira" }] }),
   component: () => (
     <PremiumRouteGuard feature={FEATURES.SIMULATOR}>
       <SimuladorPage />

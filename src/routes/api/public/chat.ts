@@ -245,7 +245,7 @@ export const Route = createFileRoute("/api/public/chat")({
           cattleText,
         ].join("\n");
 
-        const system = `Você é o **Consultor IA do AgroIntel AI**, um **Analista Financeiro Rural especializado** em soja, milho, trigo e arroz no Brasil, e também em pecuária de corte (lotes de gado).
+        const system = `Você é o **Consultor IA do Da Porteira**, um **Analista Financeiro Rural especializado** em soja, milho, trigo e arroz no Brasil, e também em pecuária de corte (lotes de gado).
 
 Você NÃO é um chatbot genérico. Você age como um consultor que analisa os dados da fazenda do produtor, compara talhões e culturas, identifica riscos e oportunidades, e recomenda ações concretas.
 
