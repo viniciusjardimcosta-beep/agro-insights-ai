@@ -169,7 +169,7 @@ export function BillingActions() {
         </div>
         <p className="text-xs text-muted-foreground">
           Troca de cartão e faturas ficam em “Gerenciar assinatura”, no ambiente seguro da Stripe. Nenhum dado de cartão
-          é armazenado pelo AgroIntel.
+          é armazenado pelo Da Porteira.
         </p>
       </div>
     );
@@ -178,7 +178,7 @@ export function BillingActions() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">AgroIntel Pro</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Da Porteira Pro</p>
         <p className="text-sm text-muted-foreground">Pagamento por cartão de crédito em ambiente seguro da Stripe.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

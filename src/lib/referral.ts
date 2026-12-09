@@ -16,7 +16,7 @@ export const normalizeReferralCode = (raw: string): string | null => {
 export const referralLink = (code: string, origin = "https://agrointelai.com.br") => `${origin}/auth?ind=${encodeURIComponent(code)}`;
 
 export function referralWhatsappText(link: string): string {
-  return `Estou usando o AgroIntel AI para controlar custos e ver o lucro da lavoura e do gado. Teste grátis por 7 dias pelo meu link: ${link}`;
+  return `Estou usando o Da Porteira para controlar custos e ver o lucro da lavoura e do gado. Teste grátis por 7 dias pelo meu link: ${link}`;
 }
 
 /**

@@ -29,7 +29,7 @@ const SUGGESTIONS = [
 ];
 
 export const Route = createFileRoute("/_authenticated/consultor/$threadId")({
-  head: () => ({ meta: [{ title: "Consultor IA — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Consultor IA — Da Porteira" }] }),
   component: ThreadPage,
   errorComponent: ({ error }) => <p className="text-destructive">{(error as Error).message}</p>,
 });

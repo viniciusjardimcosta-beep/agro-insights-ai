@@ -1,4 +1,4 @@
-// Contratos provider-agnostic de cobrança do AgroIntel.
+// Contratos provider-agnostic de cobrança do Da Porteira.
 //
 // REGRAS:
 // - Módulo PURO: nenhum SDK, nenhuma chamada de rede, nenhum segredo.

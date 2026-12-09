@@ -6,7 +6,7 @@ export const PLAN_CATALOG: readonly PlanVariant[] = [
   {
     planCode: "pro_monthly",
     interval: "month",
-    label: "AgroIntel Pro Mensal",
+    label: "Da Porteira Pro Mensal",
     amountCents: 9990,
     currency: "BRL",
     requiresFounderEligibility: false,
@@ -15,7 +15,7 @@ export const PLAN_CATALOG: readonly PlanVariant[] = [
   {
     planCode: "pro_yearly",
     interval: "year",
-    label: "AgroIntel Pro Anual",
+    label: "Da Porteira Pro Anual",
     amountCents: 99900,
     currency: "BRL",
     requiresFounderEligibility: false,
@@ -24,7 +24,7 @@ export const PLAN_CATALOG: readonly PlanVariant[] = [
   {
     planCode: "pro_founder_monthly",
     interval: "month",
-    label: "AgroIntel Pro Fundador",
+    label: "Da Porteira Pro Fundador",
     amountCents: 6990,
     currency: "BRL",
     requiresFounderEligibility: true,

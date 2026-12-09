@@ -61,7 +61,7 @@ export function DashboardPanel() {
   );
 }
 
-/** "Hoje" x "Com o AgroIntel", lado a lado, em cinza e verde (sem vermelho, que lembra erro). */
+/** "Hoje" x "Com o Da Porteira", lado a lado, em cinza e verde (sem vermelho, que lembra erro). */
 export function BeforeAfter({ rows }: { rows: { before: string; after: string }[] }) {
   return (
     <div className="space-y-4">
@@ -77,7 +77,7 @@ export function BeforeAfter({ rows }: { rows: { before: string; after: string }[
           <div className="flex gap-3 bg-primary/5 p-5">
             <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" /></span>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Com o AgroIntel</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Com o Da Porteira</p>
               <p className="mt-1 font-medium">{r.after}</p>
             </div>
           </div>

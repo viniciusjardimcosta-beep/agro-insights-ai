@@ -168,7 +168,7 @@ function OwnerLayout() {
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
             <Sprout className="h-4 w-4" />
           </span>
-          AgroIntel <span className="text-sidebar-primary">AI</span>
+          Da Porteira
         </div>
         <FarmSelector className="shrink-0 px-3 pt-3" />
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -230,7 +230,7 @@ function OwnerLayout() {
           <span className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
             <Sprout className="h-4 w-4" />
           </span>
-          <span className="hidden min-[400px]:inline">AgroIntel AI</span>
+          <span className="hidden min-[400px]:inline">Da Porteira</span>
         </Link>
         <FarmSelector className="mx-2 min-w-0 flex-1" />
         <AccountMenu

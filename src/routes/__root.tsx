@@ -86,10 +86,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // O app já está em português: evita a tradução automática do navegador, que altera a
       // página e causa erros do tipo "insertBefore/removeChild em Node".
       { name: "google", content: "notranslate" },
-      { title: "AgroIntel AI" },
+      { title: "Da Porteira" },
       { name: "description", content: "O copiloto inteligente do produtor rural. Controle talhões, custos e lucro por hectare." },
-      { name: "author", content: "AgroIntel AI" },
-      { property: "og:title", content: "AgroIntel AI" },
+      { name: "author", content: "Da Porteira" },
+      { property: "og:title", content: "Da Porteira" },
       { property: "og:description", content: "O copiloto inteligente do produtor rural." },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://agrointelai.com.br/og.png" },
@@ -100,7 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#166534" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "AgroIntel" },
+      { name: "apple-mobile-web-app-title", content: "Da Porteira" },
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },

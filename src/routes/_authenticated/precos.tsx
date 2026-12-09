@@ -19,7 +19,7 @@ import { BRL, CROPS } from "@/lib/calc";
 const q = queryOptions({ queryKey: ["prices"], queryFn: () => listPrices() });
 
 export const Route = createFileRoute("/_authenticated/precos")({
-  head: () => ({ meta: [{ title: "Preços — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Preços — Da Porteira" }] }),
   // ?acao=novo abre o "Novo preço" direto (vem dos alertas de próximo passo).
   validateSearch: (s: Record<string, unknown>): { acao?: "novo" } => (s.acao === "novo" ? { acao: "novo" } : {}),
   component: Page,

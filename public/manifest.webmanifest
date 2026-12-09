@@ -1,7 +1,7 @@
 {
-  "name": "AgroIntel AI",
-  "short_name": "AgroIntel",
-  "description": "Controle de custos e lucro da sua lavoura.",
+  "name": "Da Porteira",
+  "short_name": "Da Porteira",
+  "description": "Da porteira para dentro: custos e lucro da lavoura e do gado.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
