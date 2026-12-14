@@ -372,6 +372,7 @@ export type Database = {
           entry_age_months: number | null
           entry_avg_weight_kg: number | null
           entry_date: string
+          field_id: string | null
           head_count: number
           id: string
           name: string
@@ -392,6 +393,7 @@ export type Database = {
           entry_age_months?: number | null
           entry_avg_weight_kg?: number | null
           entry_date: string
+          field_id?: string | null
           head_count: number
           id?: string
           name: string
@@ -411,6 +413,7 @@ export type Database = {
           entry_age_months?: number | null
           entry_avg_weight_kg?: number | null
           entry_date?: string
+          field_id?: string | null
           head_count?: number
           id?: string
           name?: string
@@ -429,6 +432,13 @@ export type Database = {
             columns: ["dam_lot_id"]
             isOneToOne: false
             referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cattle_lots_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "fields"
             referencedColumns: ["id"]
           },
           {
@@ -481,6 +491,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "cattle_sales_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "cattle_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cattle_weighings: {
+        Row: {
+          avg_weight_kg: number
+          created_at: string
+          date: string
+          id: string
+          lot_id: string
+          notes: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avg_weight_kg: number
+          created_at?: string
+          date: string
+          id?: string
+          lot_id: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          avg_weight_kg?: number
+          created_at?: string
+          date?: string
+          id?: string
+          lot_id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cattle_weighings_lot_id_fkey"
             columns: ["lot_id"]
             isOneToOne: false
             referencedRelation: "cattle_lots"
@@ -865,6 +914,59 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          credit_cents: number | null
+          id: string
+          qualified_at: string | null
+          referred_id: string
+          referrer_id: string
+          rewarded_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credit_cents?: number | null
+          id?: string
+          qualified_at?: string | null
+          referred_id: string
+          referrer_id: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          credit_cents?: number | null
+          id?: string
+          qualified_at?: string | null
+          referred_id?: string
+          referrer_id?: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       simulated_scenarios: {
         Row: {
           created_at: string
@@ -974,6 +1076,7 @@ export type Database = {
           owner_id: string
           permissions: string[]
           profile: string
+          property_ids: string[] | null
           token_hash: string
           used_at: string | null
           used_by: string | null
@@ -987,6 +1090,7 @@ export type Database = {
           owner_id: string
           permissions?: string[]
           profile: string
+          property_ids?: string[] | null
           token_hash: string
           used_at?: string | null
           used_by?: string | null
@@ -999,6 +1103,7 @@ export type Database = {
           owner_id?: string
           permissions?: string[]
           profile?: string
+          property_ids?: string[] | null
           token_hash?: string
           used_at?: string | null
           used_by?: string | null
@@ -1014,6 +1119,7 @@ export type Database = {
           owner_id: string
           permissions: string[]
           profile: string
+          property_ids: string[] | null
         }
         ComputedFields: never
         Insert: {
@@ -1024,6 +1130,7 @@ export type Database = {
           owner_id: string
           permissions?: string[]
           profile?: string
+          property_ids?: string[] | null
         }
         Update: {
           created_at?: string
@@ -1033,6 +1140,7 @@ export type Database = {
           owner_id?: string
           permissions?: string[]
           profile?: string
+          property_ids?: string[] | null
         }
         Relationships: []
       }
@@ -1110,6 +1218,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_referral: { Args: { _code: string }; Returns: string }
       consume_rate_limit: {
         Args: { _day_limit: number; _event_type: string; _hour_limit: number }
         Returns: Json
@@ -1142,8 +1251,12 @@ export type Database = {
         }
       }
       my_bonus_used: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_referral_code: { Args: Record<PropertyKey, never>; Returns: string }
       my_team: { Args: Record<PropertyKey, never>; Returns: Json }
       norm_email: { Args: { _e: string }; Returns: string }
+      owns_field: { Args: { _id: string }; Returns: boolean }
+      owns_lot: { Args: { _id: string }; Returns: boolean }
+      owns_property: { Args: { _id: string }; Returns: boolean }
       record_audit_event: {
         Args: {
           _correlation_id?: string
@@ -1159,15 +1272,43 @@ export type Database = {
       record_usage_event: { Args: { _event_type: string }; Returns: undefined }
       submit_feedback: { Args: { _answers: Json; _nps: number }; Returns: Json }
       team_accept_invite: { Args: { _token: string }; Returns: Json }
+      team_activity: { Args: { _days?: number }; Returns: Json }
       team_actors: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_add_cattle_loss: {
+        Args: {
+          _cause: string
+          _date: string
+          _head: number
+          _lot: string
+          _notes: string
+        }
+        Returns: undefined
+      }
+      team_add_cattle_sale: {
+        Args: {
+          _amount: number
+          _arrobas: number
+          _date: string
+          _head: number
+          _lot: string
+        }
+        Returns: undefined
+      }
       team_all_perms: { Args: Record<PropertyKey, never>; Returns: string[] }
       team_can: { Args: { _owner: string; _perm: string }; Returns: boolean }
       team_cancel_invite: { Args: { _id: string }; Returns: undefined }
       team_create_invite: {
-        Args: { _name: string; _perms: string[]; _profile: string }
+        Args: {
+          _name: string
+          _perms: string[]
+          _profile: string
+          _props?: string[]
+        }
         Returns: string
       }
+      team_field_prop: { Args: { _id: string }; Returns: string }
       team_is_member_of: { Args: { _owner: string }; Returns: boolean }
+      team_lot_prop: { Args: { _id: string }; Returns: string }
       team_normalize_perms: { Args: { _in: string[] }; Returns: string[] }
       team_options: { Args: Record<PropertyKey, never>; Returns: Json }
       team_overview: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1185,9 +1326,20 @@ export type Database = {
         Returns: string[]
       }
       team_remove_member: { Args: { _id: string }; Returns: undefined }
+      team_scope_ok: {
+        Args: { _owner: string; _property: string }
+        Returns: boolean
+      }
       team_seat_limit: { Args: { _owner: string }; Returns: number }
       team_update_member: {
-        Args: { _id: string; _name: string; _perms: string[]; _profile: string }
+        Args: {
+          _id: string
+          _name: string
+          _perms: string[]
+          _profile: string
+          _props?: string[]
+          _set_props?: boolean
+        }
         Returns: undefined
       }
     }
