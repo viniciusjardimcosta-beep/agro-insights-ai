@@ -74,7 +74,7 @@ Trial interno de 7 dias continua a única fonte e NINGUÉM é cobrado antes do f
 | incomplete / paused | sem mudança de status | — |
 
 ## Cancelamento, reativação e Portal
-- Botão "Cancelar" e Portal resultam no mesmo estado: `cancel_at_period_end`. A configuração do Portal criada pelo AgroIntel (`metadata.agrointel=agrointel_v1`) permite cancelamento **somente no fim do período**, troca de cartão e faturas; troca de plano e edição de dados desabilitadas.
+- Botão "Cancelar" e Portal resultam no mesmo estado: `cancel_at_period_end`. A configuração do Portal criada pelo Da Porteira (`metadata.daporteira=daporteira_v1`) permite cancelamento **somente no fim do período**, troca de cartão e faturas; troca de plano e edição de dados desabilitadas.
 - "Manter assinatura" desfaz o agendamento na mesma assinatura (mesmo preço; Fundador preservado).
 - Portal: o customer vem sempre da conta autenticada.
 

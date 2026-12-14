@@ -1,4 +1,4 @@
-export const SHARE_URL = "https://agrointelai.com.br";
+export const SHARE_URL = "https://daporteira.com.br";
 export const SHARE_TEXT = "Estou usando o Da Porteira para controlar custos e lucro da lavoura e do gado. Dá para testar de graça:";
 
 /** Abre o compartilhamento do celular; sem ele, cai no WhatsApp. */

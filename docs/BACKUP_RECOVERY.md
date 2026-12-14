@@ -1,10 +1,10 @@
-# Backup e Recuperação — AgroIntel AI
+# Backup e Recuperação — Da Porteira
 
 Versão 1.0 · Sprint 3.3
 
 ## 1. Estado atual dos backups
 
-O banco do AgroIntel é um Postgres gerenciado provisionado pela plataforma
+O banco do Da Porteira é um Postgres gerenciado provisionado pela plataforma
 (Lovable Cloud). O que é possível afirmar com o acesso disponível ao projeto:
 
 - **Backups automáticos diários**: fornecidos pela plataforma gerenciada no plano padrão, com retenção típica de 7 dias.

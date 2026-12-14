@@ -3,4 +3,4 @@ Allow: /
 Disallow: /dashboard
 Disallow: /auth
 
-Sitemap: https://agrointelai.com.br/sitemap.xml
+Sitemap: https://daporteira.com.br/sitemap.xml

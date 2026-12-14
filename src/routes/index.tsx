@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Da Porteira — quanto cada talhão e cada lote dá de lucro" },
       { property: "og:description", content: "Lavoura e pecuária num só lugar: custos, lucro por hectare, resultado por lote e consultor de IA." },
     ],
-    links: [{ rel: "canonical", href: "https://agrointelai.com.br/" }],
+    links: [{ rel: "canonical", href: "https://daporteira.com.br/" }],
   }),
   component: Index,
 });
@@ -175,7 +175,7 @@ function Index() {
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Sprout className="h-4 w-4" /></span>
               Da Porteira
             </p>
-            <p className="mt-3 max-w-xs text-muted-foreground">Gestão de custos e lucro para lavoura e pecuária.</p>
+            <p className="mt-3 max-w-xs text-muted-foreground">Da porteira para dentro: gestão de custos e lucro para lavoura e pecuária.</p>
           </div>
           <div>
             <p className="font-semibold text-foreground">Produto</p>

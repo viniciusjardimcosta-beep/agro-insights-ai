@@ -1,4 +1,4 @@
-# Inventário de dados pessoais — AgroIntel AI
+# Inventário de dados pessoais — Da Porteira
 
 > **Para quem é:** advogado ou especialista em LGPD que vai revisar a Política de Privacidade e os Termos.
 > **O que é:** levantamento técnico do que o sistema faz hoje, tirado do código e das migrations (versão 1.0 dos textos).
@@ -10,7 +10,7 @@
 
 | Papel | Quem | Observação |
 |---|---|---|
-| Controlador | AgroIntel AI (a empresa/responsável ainda **não está identificada** nos textos) | **[confirmar]** razão social, CNPJ, endereço |
+| Controlador | Da Porteira (a empresa/responsável ainda **não está identificada** nos textos) | **[confirmar]** razão social, CNPJ, endereço |
 | Encarregado (DPO) | Não indicado nos textos | **[confirmar]** necessidade e nome |
 | Contato de privacidade | `agrointelgerenciador@gmail.com` (definido em `src/lib/privacy.ts`) | caixa confirmada pelo responsável em 26/11/2026; trocar por e-mail do domínio quando existir |
 

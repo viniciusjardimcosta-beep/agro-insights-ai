@@ -1,4 +1,4 @@
-# Observabilidade, auditoria e monitoramento — AgroIntel AI
+# Observabilidade, auditoria e monitoramento — Da Porteira
 
 ## 1. Separação de responsabilidades
 

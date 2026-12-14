@@ -165,7 +165,7 @@ export function exportFileName(generatedAt = new Date()): string {
     }).formatToParts(generatedAt).map((x) => [x.type, x.value]),
   ) as Record<string, string>;
   const iso = `${p.year}-${p.month}-${p.day}-${p.hour}-${p.minute}-${p.second}`;
-  return `agrointel-meus-dados-${iso}.json`;
+  return `da-porteira-meus-dados-${iso}.json`;
 }
 
 /** Acrescenta o status "de verdade" (teste vencido = expired) ao lado do status gravado no banco. */
