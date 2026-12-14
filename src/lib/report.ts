@@ -186,7 +186,7 @@ export function generateExecutiveReport(input: ExecutiveReportInput): void {
     ["Lucro por hectare", farm.hasRevenue ? BRL.format(farm.profitPerHa) : DASH],
     ["Área cultivada", farm.hasRevenue ? `${NUM.format(farm.totalArea)} ha` : DASH],
     ...(farm.hasRevenue && farm.excluded.length > 0
-      ? [["Fora do cálculo", `${farm.excluded.length} ${farm.excluded.length === 1 ? "talhão" : "talhões"}`]]
+      ? [["Fora do cálculo" as string, `${farm.excluded.length} ${farm.excluded.length === 1 ? "talhão" : "talhões"}`] as [string, string]]
       : []),
     ["Número de talhões", String(input.fields.length)],
   ];

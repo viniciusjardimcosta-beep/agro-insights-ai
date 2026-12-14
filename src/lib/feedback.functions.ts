@@ -27,7 +27,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
     if (Object.keys(errors).length > 0) throw new Error("Falta responder alguma pergunta. Confira as marcadas em vermelho.");
     const clean = cleanAnswers(answers);
     const nps = typeof clean.indicaria === "number" ? clean.indicaria : null;
-    const { data: res, error } = await context.supabase.rpc("submit_feedback", { _answers: clean, _nps: nps });
+    const { data: res, error } = await context.supabase.rpc("submit_feedback", { _answers: clean, _nps: nps } as any);
     if (error) {
       if (missing(error)) throw new Error("O questionário ainda não está disponível nesta conta. Avise o suporte.");
       console.error("[feedback] falha", { error_code: error.code ?? "unknown" });

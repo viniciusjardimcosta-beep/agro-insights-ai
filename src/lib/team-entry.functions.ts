@@ -168,8 +168,8 @@ export const memberAddCattleSale = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.rpc("team_add_cattle_sale", {
-      _lot: data.lot_id, _date: data.date, _head: data.head_count, _arrobas: data.arrobas ?? null, _amount: data.amount,
-    });
+      ...({ _lot: data.lot_id, _date: data.date, _head: data.head_count, _arrobas: data.arrobas ?? null, _amount: data.amount,
+    } as any) });
     if (error) throw rpcError(error.message);
     return { ok: true };
   });
@@ -185,8 +185,8 @@ export const memberAddCattleLoss = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.rpc("team_add_cattle_loss", {
-      _lot: data.lot_id, _date: data.date, _head: data.head_count, _cause: data.cause ?? null, _notes: data.notes ?? null,
-    });
+      ...({ _lot: data.lot_id, _date: data.date, _head: data.head_count, _cause: data.cause ?? null, _notes: data.notes ?? null,
+    } as any) });
     if (error) throw rpcError(error.message);
     return { ok: true };
   });

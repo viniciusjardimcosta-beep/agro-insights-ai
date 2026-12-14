@@ -12,7 +12,7 @@ export const getTeamResultsData = createServerFn({ method: "GET" })
     const { data: m } = await sb.from("team_members").select("permissions, property_ids").eq("member_id", context.userId).maybeSingle();
     if (!m) throw new Error("Você não faz parte de nenhuma equipe.");
     if (!can(m.permissions as string[], "ver_resultados")) throw new Error("Você não tem permissão para ver os resultados. Fale com o dono da conta.");
-    const all = (t: string, cols = "*") => fetchAll<any>((f, to) => sb.from(t).select(cols).order("id").range(f, to));
+    const all = (t: string, cols = "*") => fetchAll<any>((f, to) => (sb as any).from(t).select(cols).order("id").range(f, to));
     const [fields, costs, prices, cropSales, lots, cattleCosts, cattleSales, cattleLosses] = await Promise.all([
       all("fields"), all("costs", "id, field_id, category, amount"), all("prices"), all("crop_sales", "id, field_id, bags, amount"),
       all("cattle_lots"), all("cattle_costs", "id, lot_id, property_id, category, description, amount, date"),

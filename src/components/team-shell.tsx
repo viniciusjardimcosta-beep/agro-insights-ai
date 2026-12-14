@@ -141,7 +141,7 @@ function ImportCard({ options, cattle }: { options: Options; cattle: boolean }) 
     return t;
   }, [options, cattle]);
   const categories = useMemo(() => [...new Set([...COST_CATEGORY_NAMES, ...(cattle ? CATTLE_COST_CATEGORIES : [])])], [cattle]);
-  async function save(rows: Parameters<typeof memberImportCosts>[0]["data"]["rows"]) {
+  async function save(rows: any[]) {
     // Cada destino aceita só as categorias dele; o que não se encaixa vai como "Outros".
     const fix = (r: (typeof rows)[number]) => {
       const list: readonly string[] = r.target.kind === "field" ? COST_CATEGORY_NAMES : CATTLE_COST_CATEGORIES;

@@ -29,7 +29,7 @@ export const createTeamInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ name, profile, permissions: z.array(perm).max(PERMISSIONS.length).default([]), property_ids: z.array(z.string().uuid()).max(50).nullable().optional() }).parse(i))
   .handler(async ({ context, data }): Promise<{ token: string }> => {
-    const token = unwrap<string>(await context.supabase.rpc("team_create_invite", { _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null }));
+    const token = unwrap<string>(await context.supabase.rpc("team_create_invite", { _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null } as any));
     return { token };
   });
 
@@ -42,7 +42,7 @@ export const updateTeamMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), name, profile, permissions: z.array(perm).default([]), property_ids: z.array(z.string().uuid()).max(50).nullable().optional() }).parse(i))
   .handler(async ({ context, data }) => {
-    unwrap(await context.supabase.rpc("team_update_member", { _id: data.id, _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null, _set_props: data.property_ids !== undefined }));
+    unwrap(await context.supabase.rpc("team_update_member", { _id: data.id, _name: data.name, _profile: data.profile, _perms: data.permissions, _props: data.property_ids && data.property_ids.length > 0 ? data.property_ids : null, _set_props: data.property_ids !== undefined } as any));
     return { ok: true };
   });
 
