@@ -1,4 +1,4 @@
-# Política de Retenção e Ciclo de Vida de Dados — AgroIntel AI
+# Política de Retenção e Ciclo de Vida de Dados — Da Porteira
 
 Versão 1.0 · Sprint 3.3
 

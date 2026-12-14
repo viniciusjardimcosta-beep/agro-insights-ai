@@ -68,7 +68,7 @@ export function TeamShell({ me }: { me: Member }) {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background px-4">
         <div className="flex min-w-0 items-center gap-2 font-bold">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Sprout className="h-4 w-4" /></span>
-          <span className="truncate">AgroIntel AI</span>
+          <span className="truncate">Da Porteira</span>
         </div>
         <Button variant="ghost" size="sm" onClick={logout}><LogOut className="mr-1 h-4 w-4" /> Sair</Button>
       </header>

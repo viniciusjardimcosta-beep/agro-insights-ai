@@ -28,7 +28,7 @@ describe("equipe: permissões", () => {
     expect(teamErrorMessage("boom")).toContain("Tente de novo");
   });
   it("monta o link do convite", () => {
-    expect(inviteLink("https://agrointelai.com.br/", "abc 1")).toBe("https://agrointelai.com.br/auth?convite=abc%201");
+    expect(inviteLink("https://daporteira.com.br/", "abc 1")).toBe("https://daporteira.com.br/auth?convite=abc%201");
   });
   it("texto do WhatsApp usa o primeiro nome e o link", () => {
     const t = inviteWhatsappText("João da Silva", "https://x/auth?convite=a");

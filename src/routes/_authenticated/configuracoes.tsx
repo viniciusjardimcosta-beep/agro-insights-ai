@@ -26,13 +26,13 @@ import { getActivities, setActivities } from "@/lib/cattle.functions";
 export const Route = createFileRoute("/_authenticated/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações e privacidade — AgroIntel AI" },
+      { title: "Configurações e privacidade — Da Porteira" },
       {
         name: "description",
-        content: "Exporte seus dados da fazenda, consulte a política de privacidade e exclua sua conta do AgroIntel AI.",
+        content: "Exporte seus dados da fazenda, consulte a política de privacidade e exclua sua conta do Da Porteira.",
       },
-      { property: "og:title", content: "Configurações e privacidade — AgroIntel AI" },
-      { property: "og:description", content: "Portabilidade, privacidade e exclusão de conta no AgroIntel AI." },
+      { property: "og:title", content: "Configurações e privacidade — Da Porteira" },
+      { property: "og:description", content: "Portabilidade, privacidade e exclusão de conta no Da Porteira." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -78,7 +78,7 @@ function SettingsPage() {
       await queryClient.cancelQueries();
       queryClient.clear();
       await supabase.auth.signOut();
-      toast.success("Conta excluída", { description: "Seus dados foram removidos do AgroIntel." });
+      toast.success("Conta excluída", { description: "Seus dados foram removidos do Da Porteira." });
       navigate({ to: "/", replace: true });
     } catch (err) {
       // Falha parcial não pode deixar a interface em estado inconsistente:
@@ -148,7 +148,7 @@ function SettingsPage() {
             <ShieldAlert className="h-5 w-5" /> Excluir minha conta
           </CardTitle>
           <CardDescription>
-            A exclusão da conta removerá permanentemente seus dados do AgroIntel: propriedades, talhões, custos,
+            A exclusão da conta removerá permanentemente seus dados do Da Porteira: propriedades, talhões, custos,
             preços, diagnósticos, cenários, alertas e conversas com o Consultor IA. Esta ação não pode ser desfeita.
             Registros técnicos de auditoria são mantidos de forma anonimizada, sem vínculo com você.
           </CardDescription>
@@ -350,7 +350,7 @@ function ShareCard() {
     if (!link) return;
     const text = referralWhatsappText(link);
     try {
-      if (navigator.share) { await navigator.share({ title: "AgroIntel AI", text }); return; }
+      if (navigator.share) { await navigator.share({ title: "Da Porteira", text }); return; }
     } catch (e) { if ((e as Error).name === "AbortError") return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   };

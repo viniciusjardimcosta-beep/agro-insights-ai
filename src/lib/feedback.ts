@@ -34,11 +34,11 @@ export const QUESTIONS: Question[] = [
     options: ["Caderno", "Planilha", "Outro aplicativo", "Contador ou escritório", "De cabeça", "Não controlo"],
   },
   {
-    id: "usou_lavoura", label: "Na lavoura, o que você mais usou no AgroIntel?", kind: "multi", required: true, when: (a) => a.perfil !== "Só gado",
+    id: "usou_lavoura", label: "Na lavoura, o que você mais usou no Da Porteira?", kind: "multi", required: true, when: (a) => a.perfil !== "Só gado",
     options: ["Lançar custo falando", "Foto do caderno", "Importar planilha", "Custos por talhão", "Lucro por hectare", "Preços das culturas", "Simulador", "Relatório em PDF", "Consultor IA", "Ainda não usei nada"],
   },
   {
-    id: "usou_gado", label: "No gado, o que você mais usou no AgroIntel?", kind: "multi", required: true, when: (a) => a.perfil !== "Só lavoura",
+    id: "usou_gado", label: "No gado, o que você mais usou no Da Porteira?", kind: "multi", required: true, when: (a) => a.perfil !== "Só lavoura",
     options: ["Cadastrar lotes", "Lançar custo falando", "Foto do caderno", "Importar planilha", "Registrar vendas", "Lucro por lote e simulação de venda", "Relatório e extrato", "Consultor IA", "Ainda não usei nada"],
   },
   { id: "contribui", label: "Quanto o uso do app contribui na administração da sua propriedade?", kind: "scale", required: true, min: 1, max: 5, minLabel: "Nada", maxLabel: "Muito" },
@@ -47,8 +47,8 @@ export const QUESTIONS: Question[] = [
   { id: "habito", label: "O uso do app no dia a dia se tornou natural, ou você tem dificuldade em lembrar de usar?", kind: "scale", required: true, min: 1, max: 5, minLabel: "Tenho dificuldade em lembrar", maxLabel: "Já é natural" },
   { id: "atrapalhou", label: "O que mais atrapalhou ou confundiu? (se nada, escreva \"nada\")", kind: "text", required: true, minChars: 4, placeholder: "Conte do seu jeito" },
   { id: "faltou", label: "Qual a primeira coisa que você gostaria que o app fizesse e ainda não faz?", kind: "text", required: true, minChars: 8, placeholder: "Conte do seu jeito" },
-  { id: "indicaria", label: "De 0 a 10, o quanto você indicaria o AgroIntel para outro produtor?", kind: "scale", required: true, min: 0, max: 10, minLabel: "Nada", maxLabel: "Com certeza" },
-  { id: "preco", label: "Quanto você acharia justo pagar por mês pelo AgroIntel? (em reais; se não pagaria, escreva 0)", kind: "number", required: true, min: 0, max: 100000, placeholder: "Ex.: 150" },
+  { id: "indicaria", label: "De 0 a 10, o quanto você indicaria o Da Porteira para outro produtor?", kind: "scale", required: true, min: 0, max: 10, minLabel: "Nada", maxLabel: "Com certeza" },
+  { id: "preco", label: "Quanto você acharia justo pagar por mês pelo Da Porteira? (em reais; se não pagaria, escreva 0)", kind: "number", required: true, min: 0, max: 100000, placeholder: "Ex.: 150" },
   { id: "contato", label: "Quer que a gente fale com você? Deixe seu WhatsApp (opcional)", kind: "text", required: false, placeholder: "(00) 00000-0000" },
 ];
 

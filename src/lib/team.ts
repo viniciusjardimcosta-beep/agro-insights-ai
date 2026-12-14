@@ -111,7 +111,7 @@ export const INVITE_STORAGE_KEY = "agrointel:convite";
 
 export function inviteWhatsappText(name: string, link: string): string {
   const first = name.trim().split(/\s+/)[0] || "";
-  return `Oi${first ? " " + first : ""}! Te dei acesso ao AgroIntel da minha fazenda para você lançar os custos. Crie sua conta por este link (vale 7 dias, serve para uma pessoa só) e use um e-mail que ainda não tenha conta no AgroIntel: ${link}`;
+  return `Oi${first ? " " + first : ""}! Te dei acesso ao Da Porteira da minha fazenda para você lançar os custos. Crie sua conta por este link (vale 7 dias, serve para uma pessoa só) e use um e-mail que ainda não tenha conta no Da Porteira: ${link}`;
 }
 
 /** Texto curto do limite por fazenda. null/vazio = todas. */

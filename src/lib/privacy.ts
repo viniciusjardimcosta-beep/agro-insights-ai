@@ -7,7 +7,7 @@ export const PRIVACY_VERSION = "2.2";
 export const LEGAL_UPDATED = "2 de dezembro de 2026";
 
 export const LEGAL_DISCLAIMER =
-  "As análises do AgroIntel são ferramentas de apoio à decisão e não substituem orientação profissional agronômica, contábil, financeira ou jurídica.";
+  "As análises do Da Porteira são ferramentas de apoio à decisão e não substituem orientação profissional agronômica, contábil, financeira ou jurídica.";
 
 export const PRIVACY_CONTACT = "agrointelgerenciador@gmail.com";
 
@@ -17,7 +17,7 @@ export const PRIVACY_CONTACT = "agrointelgerenciador@gmail.com";
  * Enquanto vazios, as páginas legais simplesmente não mostram essas linhas.
  */
 export const COMPANY = {
-  brand: "AgroIntel AI",
+  brand: "Da Porteira",
   legalName: "Sistemas Inteligentes",
   email: PRIVACY_CONTACT,
   document: "", // ex.: "CNPJ 00.000.000/0001-00"

@@ -10,7 +10,7 @@ describe("indicação", () => {
     expect(normalizeReferralCode("../../x")).toBe(null);
   });
   it("link", () => {
-    expect(referralLink("ABCD2345")).toBe("https://agrointelai.com.br/auth?ind=ABCD2345");
+    expect(referralLink("ABCD2345")).toBe("https://daporteira.com.br/auth?ind=ABCD2345");
   });
   it("crédito = 50% de uma mensalidade do plano de quem indicou", () => {
     expect(referralCreditCents("pro_monthly")).toBe(4995);

@@ -13,7 +13,7 @@ import { useFarm } from "@/lib/farm-selection";
 const q = queryOptions({ queryKey: ["threads"], queryFn: () => listThreads() });
 
 export const Route = createFileRoute("/_authenticated/consultor")({
-  head: () => ({ meta: [{ title: "Consultor IA — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Consultor IA — Da Porteira" }] }),
   component: () => (
     <PremiumRouteGuard feature={FEATURES.AI_CONSULTANT}>
       <Page />

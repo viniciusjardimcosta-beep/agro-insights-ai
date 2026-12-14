@@ -55,7 +55,7 @@ export class StripeRequestError extends Error {
   }
 }
 
-const PORTAL_CONFIG_MARKER = "agrointel_v1";
+const PORTAL_CONFIG_MARKER = "daporteira_v1";
 
 export function createStripeProvider(cfg: StripeConfig): BillingProvider {
   const call = async (
@@ -90,7 +90,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
   async function portalConfigurationId(): Promise<string> {
     const list = await call("/billing_portal/configurations?active=true&limit=100");
     const found = ((list["data"] ?? []) as Record<string, unknown>[]).find(
-      (c) => ((c["metadata"] ?? {}) as Record<string, unknown>)["agrointel"] === PORTAL_CONFIG_MARKER,
+      (c) => ((c["metadata"] ?? {}) as Record<string, unknown>)["daporteira"] === PORTAL_CONFIG_MARKER,
     );
     if (found && typeof found["id"] === "string") return found["id"];
     // Portal: troca de cartão, faturas e cancelamento SEMPRE no fim do período.
@@ -99,9 +99,9 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       idempotencyKey: `portal-config-${PORTAL_CONFIG_MARKER}`,
       body: {
         business_profile: {
-          headline: "AgroIntel AI — gerencie sua assinatura",
-          privacy_policy_url: "https://agrointelai.com.br/privacidade",
-          terms_of_service_url: "https://agrointelai.com.br/termos",
+          headline: "Da Porteira — gerencie sua assinatura",
+          privacy_policy_url: "https://daporteira.com.br/privacidade",
+          terms_of_service_url: "https://daporteira.com.br/termos",
         },
         features: {
           payment_method_update: { enabled: true },
@@ -110,7 +110,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
           subscription_update: { enabled: false },
           subscription_cancel: { enabled: true, mode: "at_period_end", proration_behavior: "none" },
         },
-        metadata: { agrointel: PORTAL_CONFIG_MARKER },
+        metadata: { daporteira: PORTAL_CONFIG_MARKER },
       },
     });
     return String(created["id"]);
@@ -126,7 +126,7 @@ export function createStripeProvider(cfg: StripeConfig): BillingProvider {
       // Idempotency-Key por usuário: chamadas concorrentes retornam o MESMO customer.
       const data = await call("/customers", {
         idempotencyKey: `agrointel-customer-${userId}`,
-        body: { ...(email ? { email } : {}), metadata: { agrointel_ref: userId.slice(0, 8) } },
+        body: { ...(email ? { email } : {}), metadata: { daporteira_ref: userId.slice(0, 8) } },
       });
       if (typeof data["id"] !== "string") throw new StripeRequestError(502);
       return data["id"];

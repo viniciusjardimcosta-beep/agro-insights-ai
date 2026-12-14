@@ -1,6 +1,6 @@
 # Agro Insights AI
 
-Crie um SaaS web chamado AgroIntel AI.
+Crie um SaaS web chamado Da Porteira.
 
 Objetivo:
 
@@ -30,7 +30,7 @@ Funcionalidades principais:
 
 Criar uma página de apresentação com:
 
-- Título: AgroIntel AI
+- Título: Da Porteira
 
 - Subtítulo: O copiloto inteligente do produtor rural
 

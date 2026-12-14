@@ -9,14 +9,14 @@ import { PREMIUM_FEATURES, SUBSCRIPTION_STATUS } from "@/lib/entitlements";
 export const Route = createFileRoute("/_authenticated/configuracoes_/assinatura")({
   head: () => ({
     meta: [
-      { title: "Assinatura e teste gratuito — AgroIntel AI" },
+      { title: "Assinatura e teste gratuito — Da Porteira" },
       {
         name: "description",
         content:
-          "Acompanhe o status da sua assinatura AgroIntel AI, os dias restantes do teste gratuito e os recursos incluídos.",
+          "Acompanhe o status da sua assinatura Da Porteira, os dias restantes do teste gratuito e os recursos incluídos.",
       },
-      { property: "og:title", content: "Assinatura e teste gratuito — AgroIntel AI" },
-      { property: "og:description", content: "Status da assinatura e do teste gratuito do AgroIntel AI." },
+      { property: "og:title", content: "Assinatura e teste gratuito — Da Porteira" },
+      { property: "og:description", content: "Status da assinatura e do teste gratuito do Da Porteira." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -63,7 +63,7 @@ function SubscriptionPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Assinatura</h1>
         <p className="text-muted-foreground">
-          Acompanhe seu acesso ao AgroIntel AI e escolha seu plano.
+          Acompanhe seu acesso ao Da Porteira e escolha seu plano.
         </p>
       </div>
 

@@ -1,4 +1,4 @@
-# Assinaturas, Trial e Entitlements — AgroIntel AI
+# Assinaturas, Trial e Entitlements — Da Porteira
 
 > **Nenhum gateway financeiro está conectado nesta etapa.**
 > Não há checkout, cobrança, cartão ou webhook de pagamento. Esta é a fundação

@@ -68,7 +68,7 @@ export function LegalGate({ children }: { children: ReactNode }) {
       <div className="w-full max-w-md space-y-4 rounded-lg border bg-card p-5">
         <h1 className="text-lg font-semibold">Termos de Uso e Privacidade atualizados</h1>
         <p className="text-sm text-muted-foreground">
-          Para continuar usando o AgroIntel AI, leia e aceite a versão {TERMS_VERSION} dos documentos. Entre as mudanças estão as regras da equipe e do “Indique e ganhe”.
+          Para continuar usando o Da Porteira, leia e aceite a versão {TERMS_VERSION} dos documentos. Entre as mudanças estão as regras da equipe e do “Indique e ganhe”.
         </p>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} className="mt-0.5" />

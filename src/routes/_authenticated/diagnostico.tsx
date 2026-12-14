@@ -32,7 +32,7 @@ import { PremiumRouteGuard } from "@/components/premium-route-guard";
 import { FEATURES } from "@/lib/entitlements";
 
 export const Route = createFileRoute("/_authenticated/diagnostico")({
-  head: () => ({ meta: [{ title: "Diagnóstico — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Diagnóstico — Da Porteira" }] }),
   component: () => (
     <PremiumRouteGuard feature={FEATURES.DIAGNOSTIC}>
       <DiagnosticoPage />

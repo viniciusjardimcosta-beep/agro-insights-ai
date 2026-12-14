@@ -5,13 +5,13 @@ import { LegalCompany } from "@/components/legal-company";
 export const Route = createFileRoute("/termos")({
   head: () => ({
     meta: [
-      { title: "Termos de Uso — AgroIntel AI" },
+      { title: "Termos de Uso — Da Porteira" },
       {
         name: "description",
-        content: "Regras de uso do AgroIntel AI: teste grátis, assinatura, cancelamento, responsabilidades e seus dados.",
+        content: "Regras de uso do Da Porteira: teste grátis, assinatura, cancelamento, responsabilidades e seus dados.",
       },
-      { property: "og:title", content: "Termos de Uso — AgroIntel AI" },
-      { property: "og:description", content: "Condições de uso da plataforma AgroIntel AI." },
+      { property: "og:title", content: "Termos de Uso — Da Porteira" },
+      { property: "og:description", content: "Condições de uso da plataforma Da Porteira." },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -40,7 +40,7 @@ function TermsPage() {
       <section className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
         <h2 className="text-lg font-semibold">Resumo do que você precisa saber</h2>
         <ul className="list-disc space-y-1 pl-6 text-sm text-muted-foreground">
-          <li>O AgroIntel organiza seus custos, lotes e resultados. É uma ferramenta de apoio: <b>não substitui</b> agrônomo, veterinário, contador ou advogado, e as respostas da inteligência artificial podem errar.</li>
+          <li>O Da Porteira organiza seus custos, lotes e resultados. É uma ferramenta de apoio: <b>não substitui</b> agrônomo, veterinário, contador ou advogado, e as respostas da inteligência artificial podem errar.</li>
           <li>Os resultados dependem dos dados que <b>você</b> lança. Você decide o que fazer com eles.</li>
           <li>Teste grátis de 7 dias. Depois, a assinatura é cobrada de forma recorrente até você cancelar.</li>
           <li>Você pode cancelar quando quiser, e tem <b>7 dias para desistir</b> de uma contratação feita pela internet, com devolução do valor pago.</li>
@@ -51,7 +51,7 @@ function TermsPage() {
 
       <Sec title="1. O serviço">
         <p>
-          O {`AgroIntel AI`} é uma plataforma de gestão e análise financeira rural (lavoura e pecuária), acessada pelo
+          O {`Da Porteira`} é uma plataforma de gestão e análise financeira rural (lavoura e pecuária), acessada pelo
           navegador ou pelo ícone instalado no celular. Ele calcula custos, resultados e simulações a partir dos dados
           que você cadastra e pode gerar textos e análises com apoio de inteligência artificial.
         </p>
@@ -122,7 +122,7 @@ function TermsPage() {
         <ul className="list-disc space-y-1 pl-6">
           <li>Os dados que você cadastra continuam sendo seus. Você nos autoriza a tratá-los apenas para prestar o serviço, como descrito na Política de Privacidade.</li>
           <li>Você pode exportar tudo em arquivo (Configurações) e apagar a conta a qualquer momento. A exclusão é definitiva.</li>
-          <li>O software, a marca, os textos e o design do AgroIntel pertencem a nós. Você recebe uma licença de uso pessoal, não exclusiva e intransferível, enquanto a conta estiver ativa.</li>
+          <li>O software, a marca, os textos e o design do Da Porteira pertencem a nós. Você recebe uma licença de uso pessoal, não exclusiva e intransferível, enquanto a conta estiver ativa.</li>
           <li>Preços de mercado, clima e outras informações de terceiros são exibidos como referência, conforme a disponibilidade da fonte, sem garantia de exatidão.</li>
         </ul>
       </Sec>
@@ -132,7 +132,7 @@ function TermsPage() {
           <li>Trabalhamos para manter o serviço no ar, mas não prometemos funcionamento ininterrupto nem livre de erros. Pode haver manutenção, falhas de terceiros (internet, hospedagem, pagamento, IA) e eventos fora do nosso controle.</li>
           <li>Faça exportações periódicas dos dados que são importantes para você.</li>
           <li>Na medida permitida pela lei, não respondemos por decisões tomadas com base nas informações do app, por prejuízos decorrentes de dados incorretos ou incompletos lançados pelo usuário, nem por lucros cessantes e danos indiretos.</li>
-          <li>Quando houver responsabilidade nossa reconhecida em lei ou decisão judicial, ela se limita, na medida permitida, ao valor que você pagou ao AgroIntel nos 12 meses anteriores ao fato.</li>
+          <li>Quando houver responsabilidade nossa reconhecida em lei ou decisão judicial, ela se limita, na medida permitida, ao valor que você pagou ao Da Porteira nos 12 meses anteriores ao fato.</li>
           <li><b>Nada nestes Termos exclui ou reduz direitos que o Código de Defesa do Consumidor ou outra lei imperativa garantem a você.</b></li>
         </ul>
       </Sec>

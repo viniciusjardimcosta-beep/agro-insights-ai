@@ -5,12 +5,12 @@ import { LegalCompany } from "@/components/legal-company";
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
     meta: [
-      { title: "Política de Privacidade — AgroIntel AI" },
+      { title: "Política de Privacidade — Da Porteira" },
       {
         name: "description",
-        content: "Como o AgroIntel AI coleta, usa, compartilha, retém, exporta e exclui os dados da sua propriedade rural (LGPD).",
+        content: "Como o Da Porteira coleta, usa, compartilha, retém, exporta e exclui os dados da sua propriedade rural (LGPD).",
       },
-      { property: "og:title", content: "Política de Privacidade — AgroIntel AI" },
+      { property: "og:title", content: "Política de Privacidade — Da Porteira" },
       { property: "og:description", content: "Coleta, uso de IA, compartilhamento, retenção, exportação e exclusão de dados." },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
@@ -50,7 +50,7 @@ function PrivacyPage() {
 
       <Sec title="1. Quem é o responsável">
         <p>
-          O responsável (controlador) pelos seus dados pessoais é o AgroIntel AI, operado por Sistemas Inteligentes. O
+          O responsável (controlador) pelos seus dados pessoais é o Da Porteira, operado por Sistemas Inteligentes. O
           canal para exercer seus direitos e tirar dúvidas é {PRIVACY_CONTACT}.
         </p>
       </Sec>

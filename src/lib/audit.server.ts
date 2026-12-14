@@ -1,4 +1,4 @@
-// Server-only: auditoria operacional do AgroIntel.
+// Server-only: auditoria operacional do Da Porteira.
 //
 // PRIVACIDADE (regras invioláveis):
 // - Nunca armazenar JWT, senha, service role, prompts, respostas da IA,

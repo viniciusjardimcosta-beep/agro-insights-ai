@@ -141,7 +141,7 @@ export function TeamCard() {
             <DialogTitle>Convite pronto</DialogTitle>
             <DialogDescription>
               Mande para {created?.name}. O link vale 7 dias e serve para uma pessoa só. Ela cria a conta (com um e-mail
-              que ainda não tenha cadastro no AgroIntel) e já entra na sua equipe.
+              que ainda não tenha cadastro no Da Porteira) e já entra na sua equipe.
             </DialogDescription>
           </DialogHeader>
           {created && (

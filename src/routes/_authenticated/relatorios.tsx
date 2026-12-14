@@ -13,7 +13,7 @@ import { FEATURES } from "@/lib/entitlements";
 const q = queryOptions({ queryKey: ["farm-snapshot"], queryFn: () => getFarmSnapshot() });
 
 export const Route = createFileRoute("/_authenticated/relatorios")({
-  head: () => ({ meta: [{ title: "Relatórios — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Relatórios — Da Porteira" }] }),
   component: () => (
     <PremiumRouteGuard feature={FEATURES.EXECUTIVE_REPORT}>
       <Page />

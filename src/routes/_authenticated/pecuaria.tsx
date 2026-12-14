@@ -41,7 +41,7 @@ const qCattle = queryOptions({ queryKey: ["cattle"], queryFn: () => listCattle()
 const qFieldsLite = queryOptions({ queryKey: ["fields"], queryFn: () => listFields() });
 
 export const Route = createFileRoute("/_authenticated/pecuaria")({
-  head: () => ({ meta: [{ title: "Pecuária — AgroIntel AI" }] }),
+  head: () => ({ meta: [{ title: "Pecuária — Da Porteira" }] }),
   // ?acao=novo abre o cadastro do primeiro lote direto (vem da entrada de quem cria gado).
   validateSearch: (s: Record<string, unknown>): { acao?: "novo" } => (s.acao === "novo" ? { acao: "novo" } : {}),
   component: Page,

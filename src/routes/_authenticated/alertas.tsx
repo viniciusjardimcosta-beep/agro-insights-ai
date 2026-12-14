@@ -16,13 +16,13 @@ import { useFarm } from "@/lib/farm-selection";
 export const Route = createFileRoute("/_authenticated/alertas")({
   head: () => ({
     meta: [
-      { title: "Alertas Inteligentes — AgroIntel AI" },
+      { title: "Alertas Inteligentes — Da Porteira" },
       {
         name: "description",
         content:
           "Alertas persistentes e rastreáveis da sua propriedade: problemas ativos, reconhecidos e resolvidos.",
       },
-      { property: "og:title", content: "Alertas Inteligentes — AgroIntel AI" },
+      { property: "og:title", content: "Alertas Inteligentes — Da Porteira" },
       {
         property: "og:description",
         content: "Acompanhe os problemas financeiros da fazenda do início até a resolução.",

@@ -19,8 +19,8 @@ import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referral";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — AgroIntel AI" },
-      { name: "description", content: "Acesse sua conta no AgroIntel AI." },
+      { title: "Entrar — Da Porteira" },
+      { name: "description", content: "Acesse sua conta no Da Porteira." },
     ],
   }),
   // /auth?modo=criar abre direto a aba "Criar conta" (botões "Começar" da página inicial).
@@ -38,7 +38,7 @@ function InviteNotice() {
     <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
       <p className="font-medium">Você recebeu um convite para trabalhar na equipe de uma fazenda.</p>
       <p className="mt-1 text-muted-foreground">
-        Crie sua conta com um e-mail que ainda não tenha cadastro no AgroIntel. Depois, confirme o e-mail e entre pelo
+        Crie sua conta com um e-mail que ainda não tenha cadastro no Da Porteira. Depois, confirme o e-mail e entre pelo
         aplicativo: você entra na equipe automaticamente (neste mesmo aparelho). Se confirmar em outro aparelho, abra o
         link do convite de novo.
       </p>
@@ -69,7 +69,7 @@ function AuthPage() {
   const [tab, setTab] = useState(modo === "criar" ? "signup" : "signin");
   // O título da aba do navegador acompanha a aba do formulário.
   useEffect(() => {
-    document.title = tab === "signup" ? "Criar conta — AgroIntel AI" : "Entrar — AgroIntel AI";
+    document.title = tab === "signup" ? "Criar conta — Da Porteira" : "Entrar — Da Porteira";
   }, [tab]);
   const [loading, setLoading] = useState(false);
   // Checkbox NUNCA pré-marcado: o aceite é ação explícita do usuário.
@@ -260,7 +260,7 @@ function AuthPage() {
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
             <Sprout className="h-5 w-5" />
           </span>
-          AgroIntel AI
+          Da Porteira
         </div>
         <div className="space-y-4">
           <h2 className="text-3xl font-bold">Decisões mais inteligentes na sua lavoura.</h2>
@@ -268,7 +268,7 @@ function AuthPage() {
             Acompanhe lucro por hectare, simule preços e pergunte ao Consultor IA o que importa para a sua safra.
           </p>
         </div>
-        <p className="text-sm text-sidebar-foreground/60">© {new Date().getFullYear()} AgroIntel AI</p>
+        <p className="text-sm text-sidebar-foreground/60">© {new Date().getFullYear()} Da Porteira</p>
       </div>
 
       <div className="flex items-center justify-center p-6 md:p-12">
@@ -280,7 +280,7 @@ function AuthPage() {
             <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Sprout className="h-5 w-5" />
             </span>
-            <span className="text-xl font-bold">AgroIntel AI</span>
+            <span className="text-xl font-bold">Da Porteira</span>
           </div>
           {recovering ? (
             <form onSubmit={handleNewPassword} className="space-y-4">

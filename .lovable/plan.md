@@ -1,4 +1,4 @@
-## AgroIntel AI — Plano de construção
+## Da Porteira — Plano de construção
 
 SaaS para produtores rurais controlarem talhões, custos e lucro, com Consultor IA conectado aos dados via Lovable AI Gateway.
 
@@ -45,7 +45,7 @@ Trigger `handle_new_user` cria profile automático. GRANTs explícitos para `aut
 ### Funcionalidades
 
 **1. Landing (`/`)**
-Hero "AgroIntel AI — O copiloto inteligente do produtor rural", CTA "Começar agora" → `/auth`. Seções: Controle de custos, Lucro por hectare, Gestão de talhões, Consultor IA. SEO completo (title, description, og).
+Hero "Da Porteira — O copiloto inteligente do produtor rural", CTA "Começar agora" → `/auth`. Seções: Controle de custos, Lucro por hectare, Gestão de talhões, Consultor IA. SEO completo (title, description, og).
 
 **2. Auth (`/auth`)**
 Email + senha (signUp com `emailRedirectTo`, signIn, signOut). Listener `onAuthStateChange` no root invalida queries. Layout `_authenticated/route.tsx` (`ssr:false`) gateia com `getUser()` → redirect `/auth`.

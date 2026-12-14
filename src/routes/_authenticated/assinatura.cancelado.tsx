@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const Route = createFileRoute("/_authenticated/assinatura/cancelado")({
   head: () => ({
     meta: [
-      { title: "Contratação não concluída — AgroIntel AI" },
-      { name: "description", content: "A contratação do plano AgroIntel AI não foi concluída. Nenhuma cobrança foi feita." },
-      { property: "og:title", content: "Contratação não concluída — AgroIntel AI" },
+      { title: "Contratação não concluída — Da Porteira" },
+      { name: "description", content: "A contratação do plano Da Porteira não foi concluída. Nenhuma cobrança foi feita." },
+      { property: "og:title", content: "Contratação não concluída — Da Porteira" },
       { property: "og:description", content: "Nenhuma cobrança foi feita." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

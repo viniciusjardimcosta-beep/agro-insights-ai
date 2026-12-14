@@ -196,7 +196,7 @@ async function rewardReferrer(admin: AnySupabase, provider: BillingProvider, ref
       await provider.addCustomerCredit({
         providerCustomerId: s.provider_customer_id,
         amountCents: credit,
-        description: "Indique e ganhe AgroIntel AI: 50% de desconto em 1 mensalidade",
+        description: "Indique e ganhe Da Porteira: 50% de desconto em 1 mensalidade",
         idempotencyKey: `agrointel-referral-${id}`,
       });
       await admin.from("referrals").update({ status: "rewarded", rewarded_at: new Date().toISOString() }).eq("id", id);

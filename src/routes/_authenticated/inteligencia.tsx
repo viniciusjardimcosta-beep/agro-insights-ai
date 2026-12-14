@@ -40,13 +40,13 @@ import { FEATURES } from "@/lib/entitlements";
 export const Route = createFileRoute("/_authenticated/inteligencia")({
   head: () => ({
     meta: [
-      { title: "Central de Inteligência — AgroIntel AI" },
+      { title: "Central de Inteligência — Da Porteira" },
       {
         name: "description",
         content:
           "Prioridades objetivas da sua fazenda: principal problema, maior oportunidade e próxima ação recomendada.",
       },
-      { property: "og:title", content: "Central de Inteligência — AgroIntel AI" },
+      { property: "og:title", content: "Central de Inteligência — Da Porteira" },
       {
         property: "og:description",
         content: "O que merece sua atenção hoje, com base nos dados da sua fazenda.",

@@ -649,7 +649,7 @@ function drawCover(args: {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("AgroIntel AI", 100, 66);
+  doc.text("Da Porteira", 100, 66);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text("Inteligência financeira rural", 100, 82);
@@ -712,7 +712,7 @@ function drawCover(args: {
   doc.rect(0, pageH - 40, pageW, 40, "F");
   doc.setTextColor(...MUTED);
   doc.setFontSize(9);
-  doc.text("Relatório gerado automaticamente pelo AgroIntel AI", 40, pageH - 16);
+  doc.text("Relatório gerado automaticamente pelo Da Porteira", 40, pageH - 16);
   doc.text(`v${REPORT_VERSION}`, pageW - 40, pageH - 16, { align: "right" });
 }
 
@@ -722,7 +722,7 @@ function drawPageChrome(doc: jsPDF, pageW: number, _pageH: number, margin: numbe
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  const brand = "AgroIntel AI · Relatório Executivo";
+  const brand = "Da Porteira · Relatório Executivo";
   doc.text(brand, margin, 26);
   const brandW = doc.getTextWidth(brand);
 
@@ -772,7 +772,7 @@ function drawFooter(doc: jsPDF, pageW: number, pageH: number, margin: number, pa
   doc.setTextColor(...MUTED);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`Relatório gerado pelo AgroIntel AI · ${dateTimeLabel} · v${REPORT_VERSION}`, margin, pageH - 18);
+  doc.text(`Relatório gerado pelo Da Porteira · ${dateTimeLabel} · v${REPORT_VERSION}`, margin, pageH - 18);
   doc.text(`Página ${page - 1} de ${total - 1}`, pageW - margin, pageH - 18, { align: "right" });
 }
 
@@ -925,7 +925,7 @@ function splitFieldSeries(
     {
       title: "10 menores resultados",
       data: sorted.slice(-10),
-      note: "Exibição resumida. Consulte o AgroIntel para visualizar todos os talhões.",
+      note: "Exibição resumida. Consulte o Da Porteira para visualizar todos os talhões.",
     },
   ];
 }
