@@ -375,8 +375,8 @@ function ShareCard() {
               <FeedbackBonusButton size="default" variant="outline" />
             </div>
             <p className="text-muted-foreground">
-              Amigos que entraram: <strong>{r.invited}</strong> · Já assinaram: <strong>{r.paid}</strong> · Descontos recebidos: <strong>{r.rewarded}</strong>
-              {r.waiting > 0 ? ` · Aguardando você assinar: ${r.waiting}` : ""}
+              Amigos que entraram: <strong>{r?.invited}</strong> · Já assinaram: <strong>{r?.paid}</strong> · Descontos recebidos: <strong>{r?.rewarded}</strong>
+              {(r?.waiting ?? 0) > 0 ? ` · Aguardando você assinar: ${r?.waiting}` : ""}
             </p>
           </>
         )}
