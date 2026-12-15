@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ensureMySubscription } from "@/lib/subscription.functions";
 import { getBillingStatus } from "@/lib/billing/billing.functions";
+import { track } from "@/lib/tracking";
 
 export const Route = createFileRoute("/_authenticated/assinatura/sucesso")({
   head: () => ({
@@ -43,6 +44,18 @@ function SuccessPage() {
   const confirmed =
     (!!s && ["active", "past_due", "canceled", "expired"].includes(s.status)) || !!billing.data?.recurrenceScheduled;
   const polling = !confirmed && !timedOut;
+
+  // Conversão para os anúncios: só depois que o webhook confirmou, e uma vez por navegador/sessão.
+  useEffect(() => {
+    if (!(s?.status === "active" || billing.data?.recurrenceScheduled)) return;
+    try {
+      if (window.sessionStorage.getItem("dp.subscribe_tracked")) return;
+      window.sessionStorage.setItem("dp.subscribe_tracked", "1");
+    } catch {
+      /* sem storage: pode contar de novo ao recarregar, sem prejuízo */
+    }
+    track("Subscribe");
+  }, [s?.status, billing.data?.recurrenceScheduled]);
 
   useEffect(() => {
     if (!polling) return;

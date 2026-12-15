@@ -3,8 +3,8 @@
 // aceita por usuário (`profiles.terms_version` / `privacy_version`), o que
 // permite, no futuro, exigir novo aceite comparando com estas constantes.
 export const TERMS_VERSION = "2.2";
-export const PRIVACY_VERSION = "2.2";
-export const LEGAL_UPDATED = "2 de dezembro de 2026";
+export const PRIVACY_VERSION = "2.3";
+export const LEGAL_UPDATED = "15 de dezembro de 2026";
 
 export const LEGAL_DISCLAIMER =
   "As análises do Da Porteira são ferramentas de apoio à decisão e não substituem orientação profissional agronômica, contábil, financeira ou jurídica.";

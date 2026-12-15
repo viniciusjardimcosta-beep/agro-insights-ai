@@ -15,6 +15,7 @@ import { acceptLegalTerms } from "@/lib/account.functions";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/privacy";
 import { INVITE_STORAGE_KEY } from "@/lib/team";
 import { REFERRAL_STORAGE_KEY, normalizeReferralCode } from "@/lib/referral";
+import { track } from "@/lib/tracking";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -246,6 +247,7 @@ function AuthPage() {
       window.localStorage.setItem("agrointel.pending_terms_accept", "1");
     }
     if (!signUpData.session) setPendingEmail(email);
+    track("CompleteRegistration");
     toast.success("Conta criada!", {
       description: signUpData.session
         ? "Bem-vindo!"

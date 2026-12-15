@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { captureError, installBrowserMonitoring, setMonitoringUser, clearMonitoringUser } from "@/lib/monitoring";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { CookieBanner } from "@/components/cookie-banner";
 
 function NotFoundComponent() {
   return (
@@ -168,6 +169,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster richColors position="top-right" />
+      <CookieBanner />
     </QueryClientProvider>
   );
 }
