@@ -28,6 +28,7 @@ import { annualSavingsCents, formatBRL } from "@/lib/billing/plans";
 import { cancelScheduledMessage } from "@/lib/billing/copy";
 import { toUserMessage } from "@/lib/errors";
 import { useSubscription } from "@/hooks/use-subscription";
+import { track } from "@/lib/tracking";
 
 const PRICE_SUFFIX = { month: "/mês", year: "/ano" } as const;
 
@@ -77,6 +78,7 @@ export function BillingActions() {
     setBusy(planCode);
     try {
       const { url } = await checkout({ data: { planCode } });
+      track("InitiateCheckout");
       window.location.assign(url);
     } catch (err) {
       toast.error(toUserMessage(err));

@@ -41,7 +41,7 @@ function PrivacyPage() {
         <h2 className="text-lg font-semibold">Em resumo</h2>
         <ul className="list-disc space-y-1 pl-6 text-sm text-muted-foreground">
           <li>Usamos seus dados para fazer o app funcionar: calcular custos e resultados, gerar relatórios e proteger a conta.</li>
-          <li>Não vendemos seus dados e não os usamos para publicidade de terceiros.</li>
+          <li>Não vendemos seus dados e não os usamos para publicidade de terceiros. Se você aceitar, usamos um cookie de medição de anúncios (Meta) só para saber se nossa divulgação funciona.</li>
           <li>Cartão de crédito: quem recebe é o Stripe, não nós.</li>
           <li>Parte do conteúdo vai para provedores de inteligência artificial quando você usa o Consultor IA, o Diagnóstico ou a leitura de foto/voz.</li>
           <li>Você pode ver, corrigir, exportar e apagar seus dados quando quiser.</li>
@@ -130,7 +130,14 @@ function PrivacyPage() {
       <Sec title="9. Armazenamento no aparelho e crianças">
         <p>
           Guardamos no seu aparelho apenas o necessário para manter você conectado e lembrar preferências, como a
-          fazenda escolhida. Não usamos cookies de publicidade. O serviço é destinado a maiores de 18 anos.
+          fazenda escolhida. O serviço é destinado a maiores de 18 anos.
+        </p>
+        <p>
+          <strong>Medição de anúncios.</strong> Se você clicar em “Aceitar” no aviso de cookies, carregamos o Pixel do
+          Meta (Facebook/Instagram). Ele registra que uma página foi vista e quando alguém cria conta ou assina, para
+          medirmos o resultado dos nossos anúncios. Não enviamos seu e-mail, seu nome nem dados da sua fazenda. Se você
+          clicar em “Recusar”, nada disso é carregado, e o app funciona igual. Para mudar de ideia, limpe os dados do
+          site no seu navegador e o aviso volta a aparecer.
         </p>
       </Sec>
 
