@@ -9,7 +9,7 @@ export const LEGAL_UPDATED = "15 de dezembro de 2026";
 export const LEGAL_DISCLAIMER =
   "As análises do Da Porteira são ferramentas de apoio à decisão e não substituem orientação profissional agronômica, contábil, financeira ou jurídica.";
 
-export const PRIVACY_CONTACT = "agrointelgerenciador@gmail.com";
+export const PRIVACY_CONTACT = "contato@daporteira.com.br";
 
 /**
  * Quem está por trás do serviço. Preencha `document` (CNPJ ou CPF) e `address` assim que existirem:

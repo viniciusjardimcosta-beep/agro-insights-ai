@@ -12,7 +12,7 @@
 |---|---|---|
 | Controlador | Da Porteira (a empresa/responsável ainda **não está identificada** nos textos) | **[confirmar]** razão social, CNPJ, endereço |
 | Encarregado (DPO) | Não indicado nos textos | **[confirmar]** necessidade e nome |
-| Contato de privacidade | `agrointelgerenciador@gmail.com` (definido em `src/lib/privacy.ts`) | caixa confirmada pelo responsável em 26/11/2026; trocar por e-mail do domínio quando existir |
+| Contato de privacidade | `contato@daporteira.com.br` (definido em `src/lib/privacy.ts`) | encaminha via ImprovMX para a caixa do responsável; testado em 15/12/2026 |
 
 ## 2. Dados tratados
 
