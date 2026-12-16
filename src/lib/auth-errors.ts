@@ -41,3 +41,24 @@ export function isExistingAccountSignUp(
 }
 
 export const MIN_PASSWORD_LENGTH = 8;
+
+/**
+ * O link do e-mail (confirmação, recuperação) volta para o site com o resultado na URL:
+ * "#error=access_denied&error_code=otp_expired&error_description=..." (ou na query).
+ * Devolve só o código (nunca tokens) e a mensagem em português; null quando não há erro.
+ */
+export function parseAuthLinkError(hash: string, search: string): { code: string; message: string } | null {
+  const params = new URLSearchParams((hash.startsWith("#") ? hash.slice(1) : hash) || (search.startsWith("?") ? search.slice(1) : search));
+  const fromSearch = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const err = params.get("error") ?? fromSearch.get("error");
+  const code = params.get("error_code") ?? fromSearch.get("error_code");
+  if (!err && !code) return null;
+  const c = (code ?? err ?? "unknown").toLowerCase();
+  if (c === "otp_expired" || c === "access_denied") {
+    return {
+      code: c,
+      message: "O link do e-mail expirou ou já foi usado. Entre com seu e-mail e senha e peça um novo e-mail de confirmação.",
+    };
+  }
+  return { code: c, message: "Não foi possível validar o link do e-mail. Entre com seu e-mail e senha e peça um novo e-mail de confirmação." };
+}

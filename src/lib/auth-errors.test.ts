@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GENERIC_AUTH_ERROR, isExistingAccountSignUp, translateAuthError } from "@/lib/auth-errors";
+import { GENERIC_AUTH_ERROR, isExistingAccountSignUp, parseAuthLinkError, translateAuthError } from "@/lib/auth-errors";
 
 describe("translateAuthError", () => {
   it("limite de e-mails por hora não diz 'aguarde um minuto'", () => {
@@ -45,5 +45,20 @@ describe("isExistingAccountSignUp", () => {
     expect(isExistingAccountSignUp({ user: {} })).toBe(false);
     expect(isExistingAccountSignUp({ user: null })).toBe(false);
     expect(isExistingAccountSignUp(null)).toBe(false);
+  });
+});
+
+describe("parseAuthLinkError", () => {
+  it("link expirado ou já usado (hash)", () => {
+    const r = parseAuthLinkError("#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", "");
+    expect(r?.code).toBe("otp_expired");
+    expect(r?.message).toMatch(/expirou ou já foi usado/);
+  });
+  it("erro na query também é reconhecido", () => {
+    expect(parseAuthLinkError("", "?error=access_denied&error_code=otp_expired")?.code).toBe("otp_expired");
+  });
+  it("sem erro devolve null, inclusive com tokens no hash", () => {
+    expect(parseAuthLinkError("#access_token=abc&type=signup", "")).toBeNull();
+    expect(parseAuthLinkError("", "")).toBeNull();
   });
 });
