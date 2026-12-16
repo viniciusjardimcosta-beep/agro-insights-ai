@@ -7,7 +7,7 @@
 //  - O aceite fica só neste aparelho (localStorage); "Recusar" também é lembrado.
 
 /** ID público do Pixel (Meta Events Manager → Fontes de dados → Pixel). Não é segredo. */
-export const META_PIXEL_ID = "";
+export const META_PIXEL_ID = "1175227778235462";
 
 const CONSENT_KEY = "dp.cookie_consent";
 
