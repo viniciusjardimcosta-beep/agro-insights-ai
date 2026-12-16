@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { isExistingAccountSignUp, MIN_PASSWORD_LENGTH, translateAuthError } from "@/lib/auth-errors";
+import { isExistingAccountSignUp, MIN_PASSWORD_LENGTH, parseAuthLinkError, translateAuthError } from "@/lib/auth-errors";
 import { ArrowLeft, Eye, EyeOff, Sprout } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,15 @@ function AuthPage() {
     document.title = tab === "signup" ? "Criar conta — Da Porteira" : "Entrar — Da Porteira";
   }, [tab]);
   const [loading, setLoading] = useState(false);
+  // Link do e-mail que falhou (expirado, já usado): mostra o motivo em vez de cair em silêncio na tela de entrar.
+  useEffect(() => {
+    const r = parseAuthLinkError(window.location.hash, window.location.search);
+    if (!r) return;
+    captureMessage(`auth link error: ${r.code}`);
+    toast.error("Link do e-mail não funcionou", { description: r.message, duration: 12000 });
+    setTab("signin");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   // Checkbox NUNCA pré-marcado: o aceite é ação explícita do usuário.
   const [accepted, setAccepted] = useState(false);
   // Recuperação de senha: o link do e-mail volta para /auth com "type=recovery".
