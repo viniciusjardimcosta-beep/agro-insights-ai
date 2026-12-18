@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { HeroField } from "@/components/hero-field";
 import { Reveal } from "@/components/reveal";
 import { PRIVACY_CONTACT } from "@/lib/privacy";
+import { WHATSAPP_DISPLAY, whatsappUrl } from "@/lib/contact";
 import { AiChat, BeforeAfter, DashboardPanel, LotePanel, TalhaoPanel, TrustCards } from "@/components/lp-sections";
 
 export const Route = createFileRoute("/")({
@@ -189,6 +190,7 @@ function Index() {
             <p className="font-semibold text-foreground">Ajuda</p>
             <nav className="mt-3 flex flex-col gap-2 text-muted-foreground">
               <a href="#faq" className="hover:text-foreground">Perguntas frequentes</a>
+              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp {WHATSAPP_DISPLAY}</a>
               <a href={`mailto:${PRIVACY_CONTACT}`} className="break-all hover:text-foreground">{PRIVACY_CONTACT}</a>
             </nav>
           </div>
