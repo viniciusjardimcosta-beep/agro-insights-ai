@@ -16,6 +16,7 @@ import { exportFileName } from "@/lib/account-export";
 import { clearMonitoringUser } from "@/lib/monitoring";
 import { toUserMessage } from "@/lib/errors";
 import { LEGAL_DISCLAIMER, PRIVACY_CONTACT } from "@/lib/privacy";
+import { WHATSAPP_DISPLAY, whatsappUrl } from "@/lib/contact";
 import { useSubscription } from "@/hooks/use-subscription";
 import { CreditCard } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -137,6 +138,10 @@ function SettingsPage() {
             <Link to="/termos" className="-my-3 inline-block py-3 text-primary underline">
               Termos de Uso
             </Link>
+          </p>
+          <p className="text-muted-foreground">
+            Suporte por WhatsApp:{" "}
+            <a className="text-primary underline" href={whatsappUrl()} target="_blank" rel="noopener noreferrer">{WHATSAPP_DISPLAY}</a>
           </p>
           <p className="text-muted-foreground">Contato para privacidade: {PRIVACY_CONTACT}</p>
         </CardContent>
